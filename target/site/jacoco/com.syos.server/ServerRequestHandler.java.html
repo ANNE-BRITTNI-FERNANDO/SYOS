@@ -1,0 +1,690 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServerRequestHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.server</a> &gt; <span class="el_source">ServerRequestHandler.java</span></div><h1>ServerRequestHandler.java</h1><pre class="source lang-java linenums">package com.syos.server;
+
+import com.syos.facade.SyosSystemFacade;
+import com.syos.model.*;
+import com.syos.model.enums.BillType;
+import com.syos.network.*;
+import com.syos.util.ApplicationLogger;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+/**
+ * Server-side request handler.
+ * Processes requests and delegates to SyosSystemFacade (Clean Architecture).
+ * 
+ * Clean Architecture: Interface Adapters layer
+ * - Converts network requests to use case calls
+ * - Maintains separation between network layer and business logic
+ */
+public class ServerRequestHandler implements RequestHandler {
+    
+<span class="nc" id="L22">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final SyosSystemFacade facade;
+    
+<span class="nc" id="L25">    public ServerRequestHandler(SyosSystemFacade facade) {</span>
+<span class="nc" id="L26">        this.facade = facade;</span>
+<span class="nc" id="L27">    }</span>
+    
+    @Override
+    public Response handle(Request request) {
+<span class="nc" id="L31">        logger.debug(&quot;Handling request: {} - {}&quot;, request.getType(), request.getAction());</span>
+        
+        try {
+<span class="nc bnc" id="L34" title="All 17 branches missed.">            return switch (request.getType()) {</span>
+<span class="nc" id="L35">                case LOGIN -&gt; handleLogin(request);</span>
+<span class="nc" id="L36">                case LOGOUT -&gt; handleLogout(request);</span>
+<span class="nc" id="L37">                case GET_ITEM -&gt; handleGetItem(request);</span>
+<span class="nc" id="L38">                case SEARCH_ITEMS -&gt; handleSearchItems(request);</span>
+<span class="nc" id="L39">                case GET_STOCK -&gt; handleGetStock(request);</span>
+<span class="nc" id="L40">                case CREATE_BILL -&gt; handleCreateBill(request);</span>
+<span class="nc" id="L41">                case ADD_ITEM_TO_BILL -&gt; handleAddItemToBill(request);</span>
+<span class="nc" id="L42">                case FINALIZE_BILL -&gt; handleFinalizeBill(request);</span>
+<span class="nc" id="L43">                case PROCESS_PAYMENT -&gt; handleProcessPayment(request);</span>
+<span class="nc" id="L44">                case USER_MANAGEMENT -&gt; handleUserManagement(request);</span>
+<span class="nc" id="L45">                case PRODUCT_MANAGEMENT -&gt; handleProductManagement(request);</span>
+<span class="nc" id="L46">                case INVENTORY_MANAGEMENT -&gt; handleInventoryManagement(request);</span>
+<span class="nc" id="L47">                case CUSTOMER_MANAGEMENT -&gt; handleCustomerManagement(request);</span>
+<span class="nc" id="L48">                case REPORTS -&gt; handleReports(request);</span>
+<span class="nc" id="L49">                case PING -&gt; handlePing(request);</span>
+<span class="nc" id="L50">                case GET_SERVER_STATUS -&gt; handleGetServerStatus(request);</span>
+<span class="nc" id="L51">                default -&gt; Response.error(request.getRequestId(), &quot;Unknown request type: &quot; + request.getType());</span>
+            };
+<span class="nc" id="L53">        } catch (Exception e) {</span>
+<span class="nc" id="L54">            logger.error(&quot;Error handling request: &quot; + request.getRequestId(), e);</span>
+<span class="nc" id="L55">            return Response.error(request.getRequestId(), &quot;Server error: &quot; + e.getMessage(), &quot;SERVER_ERROR&quot;);</span>
+        }
+    }
+    
+    /**
+     * Handle login request.
+     */
+    private Response handleLogin(Request request) {
+<span class="nc" id="L63">        String username = (String) request.getParameter(&quot;username&quot;);</span>
+<span class="nc" id="L64">        String password = (String) request.getParameter(&quot;password&quot;);</span>
+        
+        try {
+<span class="nc" id="L67">            User user = facade.login(username, password);</span>
+            
+            // Determine role name from role ID
+<span class="nc bnc" id="L70" title="All 4 branches missed.">            String roleName = switch (user.getRoleId()) {</span>
+<span class="nc" id="L71">                case 1 -&gt; &quot;ADMIN&quot;;</span>
+<span class="nc" id="L72">                case 2 -&gt; &quot;CASHIER&quot;;</span>
+<span class="nc" id="L73">                case 3 -&gt; &quot;CUSTOMER&quot;;</span>
+<span class="nc" id="L74">                default -&gt; &quot;UNKNOWN&quot;;</span>
+<span class="nc" id="L75">            };</span>
+            
+<span class="nc" id="L77">            Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L78">            response.setMessage(&quot;Login successful&quot;);</span>
+<span class="nc" id="L79">            response.addData(&quot;user&quot;, user);</span>
+<span class="nc" id="L80">            response.addData(&quot;userId&quot;, user.getUserId());</span>
+<span class="nc" id="L81">            response.addData(&quot;username&quot;, user.getUsername());</span>
+<span class="nc" id="L82">            response.addData(&quot;fullName&quot;, user.getFullName());</span>
+<span class="nc" id="L83">            response.addData(&quot;roleId&quot;, user.getRoleId());</span>
+<span class="nc" id="L84">            response.addData(&quot;roleName&quot;, roleName);</span>
+            
+<span class="nc" id="L86">            return response;</span>
+            
+<span class="nc" id="L88">        } catch (Exception e) {</span>
+<span class="nc" id="L89">            return Response.error(request.getRequestId(), &quot;Login failed: &quot; + e.getMessage(), &quot;AUTH_FAILED&quot;);</span>
+        }
+    }
+    
+    /**
+     * Handle logout request.
+     */
+    private Response handleLogout(Request request) {
+        try {
+<span class="nc" id="L98">            facade.logout();</span>
+            
+<span class="nc" id="L100">            Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L101">            response.setMessage(&quot;Logout successful&quot;);</span>
+<span class="nc" id="L102">            return response;</span>
+            
+<span class="nc" id="L104">        } catch (Exception e) {</span>
+<span class="nc" id="L105">            return Response.error(request.getRequestId(), &quot;Logout failed: &quot; + e.getMessage());</span>
+        }
+    }
+    
+    /**
+     * Handle get item request.
+     */
+    private Response handleGetItem(Request request) {
+<span class="nc" id="L113">        String itemCode = (String) request.getParameter(&quot;itemCode&quot;);</span>
+        
+        try {
+<span class="nc" id="L116">            Item item = facade.findItemByCode(itemCode);</span>
+            
+<span class="nc bnc" id="L118" title="All 2 branches missed.">            if (item == null) {</span>
+<span class="nc" id="L119">                return Response.error(request.getRequestId(), &quot;Item not found: &quot; + itemCode, &quot;NOT_FOUND&quot;);</span>
+            }
+            
+<span class="nc" id="L122">            logger.debug(&quot;Found item: code={}, name={}, price={}&quot;, </span>
+<span class="nc" id="L123">                        item.getItemCode(), item.getItemName(), item.getCurrentSellingPrice());</span>
+            
+<span class="nc" id="L125">            Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L126">            response.addData(&quot;item&quot;, item);</span>
+<span class="nc" id="L127">            response.addData(&quot;itemCode&quot;, item.getItemCode());</span>
+<span class="nc" id="L128">            response.addData(&quot;itemName&quot;, item.getItemName());</span>
+<span class="nc" id="L129">            response.addData(&quot;price&quot;, item.getCurrentSellingPrice());</span>
+            
+<span class="nc" id="L131">            logger.debug(&quot;Response data added - itemName: {}, price: {}&quot;, </span>
+<span class="nc" id="L132">                        response.getData(&quot;itemName&quot;), response.getData(&quot;price&quot;));</span>
+            
+<span class="nc" id="L134">            return response;</span>
+            
+<span class="nc" id="L136">        } catch (Exception e) {</span>
+<span class="nc" id="L137">            return Response.error(request.getRequestId(), &quot;Error getting item: &quot; + e.getMessage());</span>
+        }
+    }
+    
+    /**
+     * Handle search items request.
+     */
+    private Response handleSearchItems(Request request) {
+<span class="nc" id="L145">        String searchTerm = (String) request.getParameter(&quot;searchTerm&quot;);</span>
+        
+        try {
+<span class="nc" id="L148">            List&lt;Item&gt; items = facade.searchItemsByName(searchTerm);</span>
+            
+<span class="nc" id="L150">            Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L151">            response.addData(&quot;items&quot;, items);</span>
+<span class="nc" id="L152">            response.addData(&quot;count&quot;, items.size());</span>
+            
+<span class="nc" id="L154">            return response;</span>
+            
+<span class="nc" id="L156">        } catch (Exception e) {</span>
+<span class="nc" id="L157">            return Response.error(request.getRequestId(), &quot;Error searching items: &quot; + e.getMessage());</span>
+        }
+    }
+    
+    /**
+     * Handle get stock request.
+     */
+    private Response handleGetStock(Request request) {
+<span class="nc" id="L165">        String itemCode = (String) request.getParameter(&quot;itemCode&quot;);</span>
+        
+        try {
+<span class="nc" id="L168">            int stock = facade.getCurrentStock(itemCode);</span>
+            
+<span class="nc" id="L170">            Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L171">            response.addData(&quot;stock&quot;, stock);</span>
+<span class="nc" id="L172">            response.addData(&quot;itemCode&quot;, itemCode);</span>
+            
+<span class="nc" id="L174">            return response;</span>
+            
+<span class="nc" id="L176">        } catch (Exception e) {</span>
+<span class="nc" id="L177">            return Response.error(request.getRequestId(), &quot;Error getting stock: &quot; + e.getMessage());</span>
+        }
+    }
+    
+    /**
+     * Handle create bill request.
+     */
+    private Response handleCreateBill(Request request) {
+<span class="nc" id="L185">        String billTypeStr = (String) request.getParameter(&quot;billType&quot;);</span>
+<span class="nc" id="L186">        BillType billType = BillType.valueOf(billTypeStr);</span>
+        
+        try {
+<span class="nc" id="L189">            Bill bill = facade.createBill(billType, null);</span>
+            
+<span class="nc" id="L191">            Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L192">            response.setMessage(&quot;Bill created: &quot; + bill.getSerialNo());</span>
+<span class="nc" id="L193">            response.addData(&quot;bill&quot;, bill);</span>
+<span class="nc" id="L194">            response.addData(&quot;billId&quot;, bill.getBillId());</span>
+<span class="nc" id="L195">            response.addData(&quot;serialNo&quot;, bill.getSerialNo());</span>
+            
+<span class="nc" id="L197">            return response;</span>
+            
+<span class="nc" id="L199">        } catch (Exception e) {</span>
+<span class="nc" id="L200">            return Response.error(request.getRequestId(), &quot;Error creating bill: &quot; + e.getMessage());</span>
+        }
+    }
+    
+    /**
+     * Handle add item to bill request.
+     */
+    private Response handleAddItemToBill(Request request) {
+<span class="nc" id="L208">        Integer billId = (Integer) request.getParameter(&quot;billId&quot;);</span>
+<span class="nc" id="L209">        String itemCode = (String) request.getParameter(&quot;itemCode&quot;);</span>
+<span class="nc" id="L210">        Integer quantity = (Integer) request.getParameter(&quot;quantity&quot;);</span>
+        
+        try {
+<span class="nc" id="L213">            Item item = facade.findItemByCode(itemCode);</span>
+<span class="nc bnc" id="L214" title="All 2 branches missed.">            if (item == null) {</span>
+<span class="nc" id="L215">                return Response.error(request.getRequestId(), &quot;Item not found: &quot; + itemCode, &quot;NOT_FOUND&quot;);</span>
+            }
+            
+<span class="nc" id="L218">            BillItem billItem = facade.addItemToBill(billId, item, quantity);</span>
+            
+<span class="nc" id="L220">            Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L221">            response.setMessage(&quot;Item added to bill&quot;);</span>
+<span class="nc" id="L222">            response.addData(&quot;billItem&quot;, billItem);</span>
+            
+<span class="nc" id="L224">            return response;</span>
+            
+<span class="nc" id="L226">        } catch (Exception e) {</span>
+<span class="nc" id="L227">            return Response.error(request.getRequestId(), &quot;Error adding item to bill: &quot; + e.getMessage());</span>
+        }
+    }
+    
+    /**
+     * Handle finalize bill request.
+     */
+    private Response handleFinalizeBill(Request request) {
+<span class="nc" id="L235">        Integer billId = (Integer) request.getParameter(&quot;billId&quot;);</span>
+        
+        try {
+<span class="nc" id="L238">            Bill bill = facade.finalizeBill(billId);</span>
+            
+<span class="nc" id="L240">            Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L241">            response.setMessage(&quot;Bill finalized&quot;);</span>
+<span class="nc" id="L242">            response.addData(&quot;bill&quot;, bill);</span>
+<span class="nc" id="L243">            response.addData(&quot;subtotal&quot;, bill.getSubtotal());</span>
+<span class="nc" id="L244">            response.addData(&quot;taxAmount&quot;, bill.getTaxAmount());</span>
+<span class="nc" id="L245">            response.addData(&quot;totalAmount&quot;, bill.getTotalAmount());</span>
+            
+<span class="nc" id="L247">            return response;</span>
+            
+<span class="nc" id="L249">        } catch (Exception e) {</span>
+<span class="nc" id="L250">            return Response.error(request.getRequestId(), &quot;Error finalizing bill: &quot; + e.getMessage());</span>
+        }
+    }
+    
+    /**
+     * Handle process payment request.
+     */
+    private Response handleProcessPayment(Request request) {
+<span class="nc" id="L258">        Integer billId = (Integer) request.getParameter(&quot;billId&quot;);</span>
+<span class="nc" id="L259">        Object amountParam = request.getParameter(&quot;amountTendered&quot;);</span>
+        
+<span class="nc bnc" id="L261" title="All 2 branches missed.">        if (amountParam == null) {</span>
+<span class="nc" id="L262">            return Response.error(request.getRequestId(), &quot;Amount tendered is required&quot;);</span>
+        }
+        
+<span class="nc" id="L265">        BigDecimal amountTendered = new BigDecimal(amountParam.toString());</span>
+        
+        try {
+<span class="nc" id="L268">            Payment payment = facade.processCashPayment(billId, amountTendered);</span>
+            
+<span class="nc" id="L270">            Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L271">            response.setMessage(&quot;Payment processed&quot;);</span>
+<span class="nc" id="L272">            response.addData(&quot;payment&quot;, payment);</span>
+<span class="nc" id="L273">            response.addData(&quot;changeAmount&quot;, payment.getChangeAmount());</span>
+            
+<span class="nc" id="L275">            return response;</span>
+            
+<span class="nc" id="L277">        } catch (Exception e) {</span>
+<span class="nc" id="L278">            return Response.error(request.getRequestId(), &quot;Error processing payment: &quot; + e.getMessage());</span>
+        }
+    }
+    
+    /**
+     * Handle ping request.
+     */
+    private Response handlePing(Request request) {
+<span class="nc" id="L286">        Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L287">        response.setMessage(&quot;pong&quot;);</span>
+<span class="nc" id="L288">        response.addData(&quot;serverTime&quot;, System.currentTimeMillis());</span>
+<span class="nc" id="L289">        return response;</span>
+    }
+    
+    /**
+     * Handle get server status request.
+     */
+    private Response handleGetServerStatus(Request request) {
+<span class="nc" id="L296">        Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L297">        response.setMessage(&quot;Server is running&quot;);</span>
+<span class="nc" id="L298">        response.addData(&quot;status&quot;, &quot;RUNNING&quot;);</span>
+<span class="nc" id="L299">        response.addData(&quot;serverTime&quot;, System.currentTimeMillis());</span>
+<span class="nc" id="L300">        return response;</span>
+    }
+    
+    /**
+     * Handle user management requests (Admin only).
+     */
+    private Response handleUserManagement(Request request) {
+<span class="nc" id="L307">        String action = request.getAction();</span>
+        
+        try {
+<span class="nc bnc" id="L310" title="All 4 branches missed.">            switch (action) {</span>
+                case &quot;registerCustomer&quot;:
+                case &quot;createUser&quot;: {
+<span class="nc" id="L313">                    String username = (String) request.getParameter(&quot;username&quot;);</span>
+<span class="nc" id="L314">                    String password = (String) request.getParameter(&quot;password&quot;);</span>
+<span class="nc" id="L315">                    String name = (String) request.getParameter(&quot;name&quot;);</span>
+<span class="nc" id="L316">                    String email = (String) request.getParameter(&quot;email&quot;);</span>
+<span class="nc" id="L317">                    String phone = (String) request.getParameter(&quot;phone&quot;);</span>
+<span class="nc" id="L318">                    String role = (String) request.getParameter(&quot;role&quot;);</span>
+                    
+                    // Create user based on role
+<span class="nc" id="L321">                    User user = facade.registerUser(username, password, name, email, phone, </span>
+<span class="nc bnc" id="L322" title="All 2 branches missed.">                            role != null ? role : &quot;CUSTOMER&quot;);</span>
+                    
+<span class="nc" id="L324">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L325">                    response.setMessage(&quot;User created successfully&quot;);</span>
+<span class="nc" id="L326">                    response.addData(&quot;userId&quot;, user.getUserId());</span>
+<span class="nc" id="L327">                    return response;</span>
+                }
+                
+                case &quot;listUsers&quot;: {
+<span class="nc" id="L331">                    Boolean activeOnly = (Boolean) request.getParameter(&quot;activeOnly&quot;);</span>
+                    List&lt;User&gt; users;
+<span class="nc bnc" id="L333" title="All 4 branches missed.">                    if (activeOnly != null &amp;&amp; activeOnly) {</span>
+<span class="nc" id="L334">                        users = facade.getActiveUsers();</span>
+                    } else {
+<span class="nc" id="L336">                        users = facade.getAllUsers();</span>
+                    }
+                    
+<span class="nc" id="L339">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L340">                    response.addData(&quot;users&quot;, users);</span>
+<span class="nc" id="L341">                    return response;</span>
+                }
+                
+                case &quot;deleteUser&quot;: {
+<span class="nc" id="L345">                    Integer userId = (Integer) request.getParameter(&quot;userId&quot;);</span>
+<span class="nc" id="L346">                    facade.deleteUser(userId);</span>
+                    
+<span class="nc" id="L348">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L349">                    response.setMessage(&quot;User deleted successfully&quot;);</span>
+<span class="nc" id="L350">                    return response;</span>
+                }
+                
+                default:
+<span class="nc" id="L354">                    return Response.error(request.getRequestId(), &quot;Unknown user management action: &quot; + action);</span>
+            }
+<span class="nc" id="L356">        } catch (Exception e) {</span>
+<span class="nc" id="L357">            return Response.error(request.getRequestId(), &quot;User management error: &quot; + e.getMessage());</span>
+        }
+    }
+    
+    /**
+     * Handle product management requests (Admin only).
+     */
+    private Response handleProductManagement(Request request) {
+<span class="nc" id="L365">        String action = request.getAction();</span>
+        
+        try {
+<span class="nc bnc" id="L368" title="All 5 branches missed.">            switch (action) {</span>
+                case &quot;listProducts&quot;: {
+<span class="nc" id="L370">                    String search = (String) request.getParameter(&quot;search&quot;);</span>
+                    List&lt;Item&gt; items;
+<span class="nc bnc" id="L372" title="All 4 branches missed.">                    if (search != null &amp;&amp; !search.isEmpty()) {</span>
+                        // Try searching by code first
+<span class="nc" id="L374">                        Item itemByCode = facade.findItemByCode(search);</span>
+<span class="nc bnc" id="L375" title="All 2 branches missed.">                        if (itemByCode != null) {</span>
+<span class="nc" id="L376">                            items = java.util.Collections.singletonList(itemByCode);</span>
+                        } else {
+                            // Fall back to searching by name
+<span class="nc" id="L379">                            items = facade.searchItemsByName(search);</span>
+                        }
+<span class="nc" id="L381">                    } else {</span>
+<span class="nc" id="L382">                        items = facade.getAllItems();</span>
+                    }
+                    
+<span class="nc" id="L385">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L386">                    response.addData(&quot;products&quot;, items);</span>
+<span class="nc" id="L387">                    return response;</span>
+                }
+                
+                case &quot;addProduct&quot;: {
+<span class="nc" id="L391">                    String itemCode = (String) request.getParameter(&quot;itemCode&quot;);</span>
+<span class="nc" id="L392">                    String itemName = (String) request.getParameter(&quot;itemName&quot;);</span>
+<span class="nc" id="L393">                    String description = (String) request.getParameter(&quot;description&quot;);</span>
+<span class="nc" id="L394">                    Integer categoryId = (Integer) request.getParameter(&quot;categoryId&quot;);</span>
+<span class="nc" id="L395">                    java.math.BigDecimal sellingPrice = (java.math.BigDecimal) request.getParameter(&quot;sellingPrice&quot;);</span>
+<span class="nc" id="L396">                    Integer reorderLevel = (Integer) request.getParameter(&quot;reorderLevel&quot;);</span>
+                    
+<span class="nc" id="L398">                    Item newItem = facade.createItem(itemCode, itemName, description, categoryId, </span>
+<span class="nc bnc" id="L399" title="All 2 branches missed.">                            sellingPrice, reorderLevel != null ? reorderLevel : 10);</span>
+                    
+<span class="nc" id="L401">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L402">                    response.setMessage(&quot;Product added successfully&quot;);</span>
+<span class="nc" id="L403">                    response.addData(&quot;item&quot;, newItem);</span>
+<span class="nc" id="L404">                    return response;</span>
+                }
+                
+                case &quot;findByCode&quot;: {
+<span class="nc" id="L408">                    String itemCode = (String) request.getParameter(&quot;itemCode&quot;);</span>
+<span class="nc" id="L409">                    Item item = facade.findItemByCode(itemCode);</span>
+                    
+<span class="nc bnc" id="L411" title="All 2 branches missed.">                    if (item != null) {</span>
+<span class="nc" id="L412">                        Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L413">                        response.addData(&quot;itemName&quot;, item.getItemName());</span>
+<span class="nc" id="L414">                        response.addData(&quot;item&quot;, item);</span>
+<span class="nc" id="L415">                        return response;</span>
+                    } else {
+<span class="nc" id="L417">                        return Response.error(request.getRequestId(), &quot;Item not found&quot;);</span>
+                    }
+                }
+                
+                case &quot;listCategories&quot;: {
+                    // Return categories for dropdown
+<span class="nc" id="L423">                    java.util.List&lt;java.util.Map&lt;String, Object&gt;&gt; categories = new java.util.ArrayList&lt;&gt;();</span>
+                    
+<span class="nc" id="L425">                    java.util.Map&lt;String, Object&gt; cat1 = new java.util.HashMap&lt;&gt;();</span>
+<span class="nc" id="L426">                    cat1.put(&quot;categoryId&quot;, 1);</span>
+<span class="nc" id="L427">                    cat1.put(&quot;categoryName&quot;, &quot;Beverages&quot;);</span>
+<span class="nc" id="L428">                    categories.add(cat1);</span>
+                    
+<span class="nc" id="L430">                    java.util.Map&lt;String, Object&gt; cat2 = new java.util.HashMap&lt;&gt;();</span>
+<span class="nc" id="L431">                    cat2.put(&quot;categoryId&quot;, 2);</span>
+<span class="nc" id="L432">                    cat2.put(&quot;categoryName&quot;, &quot;Dairy&quot;);</span>
+<span class="nc" id="L433">                    categories.add(cat2);</span>
+                    
+<span class="nc" id="L435">                    java.util.Map&lt;String, Object&gt; cat3 = new java.util.HashMap&lt;&gt;();</span>
+<span class="nc" id="L436">                    cat3.put(&quot;categoryId&quot;, 3);</span>
+<span class="nc" id="L437">                    cat3.put(&quot;categoryName&quot;, &quot;Bakery&quot;);</span>
+<span class="nc" id="L438">                    categories.add(cat3);</span>
+                    
+<span class="nc" id="L440">                    java.util.Map&lt;String, Object&gt; cat4 = new java.util.HashMap&lt;&gt;();</span>
+<span class="nc" id="L441">                    cat4.put(&quot;categoryId&quot;, 4);</span>
+<span class="nc" id="L442">                    cat4.put(&quot;categoryName&quot;, &quot;Snacks&quot;);</span>
+<span class="nc" id="L443">                    categories.add(cat4);</span>
+                    
+<span class="nc" id="L445">                    java.util.Map&lt;String, Object&gt; cat5 = new java.util.HashMap&lt;&gt;();</span>
+<span class="nc" id="L446">                    cat5.put(&quot;categoryId&quot;, 5);</span>
+<span class="nc" id="L447">                    cat5.put(&quot;categoryName&quot;, &quot;Cleaning&quot;);</span>
+<span class="nc" id="L448">                    categories.add(cat5);</span>
+                    
+<span class="nc" id="L450">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L451">                    response.addData(&quot;categories&quot;, categories);</span>
+<span class="nc" id="L452">                    return response;</span>
+                }
+                
+                default:
+<span class="nc" id="L456">                    return Response.error(request.getRequestId(), &quot;Unknown product management action: &quot; + action);</span>
+            }
+<span class="nc" id="L458">        } catch (Exception e) {</span>
+<span class="nc" id="L459">            return Response.error(request.getRequestId(), &quot;Product management error: &quot; + e.getMessage());</span>
+        }
+    }
+    
+    /**
+     * Handle inventory management requests (Admin only).
+     */
+    private Response handleInventoryManagement(Request request) {
+<span class="nc" id="L467">        String action = request.getAction();</span>
+        
+        try {
+<span class="nc bnc" id="L470" title="All 12 branches missed.">            switch (action) {</span>
+                case &quot;listInventory&quot;: {
+<span class="nc" id="L472">                    List&lt;Item&gt; items = facade.getAllItems();</span>
+                    
+<span class="nc" id="L474">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L475">                    response.addData(&quot;inventory&quot;, items);</span>
+<span class="nc" id="L476">                    return response;</span>
+                }
+                
+                case &quot;listInventoryWithLocations&quot;: {
+<span class="nc" id="L480">                    List&lt;java.util.Map&lt;String, Object&gt;&gt; inventoryData = facade.getInventoryWithLocations();</span>
+                    
+<span class="nc" id="L482">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L483">                    response.addData(&quot;inventory&quot;, inventoryData);</span>
+<span class="nc" id="L484">                    return response;</span>
+                }
+                
+                case &quot;createBatch&quot;: {
+<span class="nc" id="L488">                    String itemCode = (String) request.getParameter(&quot;itemCode&quot;);</span>
+<span class="nc" id="L489">                    String batchNumber = (String) request.getParameter(&quot;batchNumber&quot;);</span>
+<span class="nc" id="L490">                    Integer locationId = (Integer) request.getParameter(&quot;locationId&quot;);</span>
+<span class="nc" id="L491">                    String expiryDateStr = (String) request.getParameter(&quot;expiryDate&quot;);</span>
+<span class="nc" id="L492">                    String buyingPriceStr = (String) request.getParameter(&quot;buyingPrice&quot;);</span>
+<span class="nc" id="L493">                    Integer quantity = (Integer) request.getParameter(&quot;quantity&quot;);</span>
+                    
+                    // Get item ID from item code
+<span class="nc" id="L496">                    Item item = facade.findItemByCode(itemCode);</span>
+<span class="nc bnc" id="L497" title="All 2 branches missed.">                    if (item == null) {</span>
+<span class="nc" id="L498">                        return Response.error(request.getRequestId(), &quot;Item not found: &quot; + itemCode);</span>
+                    }
+                    
+<span class="nc" id="L501">                    java.time.LocalDate receivedDate = java.time.LocalDate.now();</span>
+                    java.time.LocalDate expiryDate;
+                    
+                    // Parse date - support both dd/MM/yyyy and yyyy-MM-dd formats
+                    try {
+<span class="nc bnc" id="L506" title="All 2 branches missed.">                        if (expiryDateStr.contains(&quot;/&quot;)) {</span>
+<span class="nc" id="L507">                            java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy&quot;);</span>
+<span class="nc" id="L508">                            expiryDate = java.time.LocalDate.parse(expiryDateStr, formatter);</span>
+<span class="nc" id="L509">                        } else {</span>
+<span class="nc" id="L510">                            expiryDate = java.time.LocalDate.parse(expiryDateStr);</span>
+                        }
+<span class="nc" id="L512">                    } catch (Exception e) {</span>
+<span class="nc" id="L513">                        return Response.error(request.getRequestId(), &quot;Invalid date format. Use dd/MM/yyyy&quot;);</span>
+<span class="nc" id="L514">                    }</span>
+                    
+<span class="nc" id="L516">                    BigDecimal buyingPrice = new BigDecimal(buyingPriceStr);</span>
+                    
+<span class="nc" id="L518">                    Batch batch = facade.createBatch(itemCode, batchNumber, locationId, </span>
+                                                    receivedDate, expiryDate, buyingPrice, quantity);
+                    
+<span class="nc" id="L521">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L522">                    response.setMessage(&quot;Batch created successfully&quot;);</span>
+<span class="nc" id="L523">                    response.addData(&quot;batch&quot;, batch);</span>
+<span class="nc" id="L524">                    return response;</span>
+                }
+                
+                case &quot;listBatches&quot;: {
+<span class="nc" id="L528">                    List&lt;Batch&gt; batches = facade.getAllBatches();</span>
+                    
+<span class="nc" id="L530">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L531">                    response.addData(&quot;batches&quot;, batches);</span>
+<span class="nc" id="L532">                    return response;</span>
+                }
+                
+                case &quot;listBatchesByLocation&quot;: {
+<span class="nc" id="L536">                    Integer locationId = (Integer) request.getParameter(&quot;locationId&quot;);</span>
+<span class="nc" id="L537">                    List&lt;Batch&gt; batches = facade.getBatchesByLocation(locationId);</span>
+                    
+<span class="nc" id="L539">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L540">                    response.addData(&quot;batches&quot;, batches);</span>
+<span class="nc" id="L541">                    return response;</span>
+                }
+                
+                case &quot;listBatchesByItem&quot;: {
+<span class="nc" id="L545">                    String itemCode = (String) request.getParameter(&quot;itemCode&quot;);</span>
+<span class="nc" id="L546">                    List&lt;Batch&gt; batches = facade.getBatchesByItemCode(itemCode);</span>
+                    
+<span class="nc" id="L548">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L549">                    response.addData(&quot;batches&quot;, batches);</span>
+<span class="nc" id="L550">                    return response;</span>
+                }
+                
+                case &quot;listExpiringBatches&quot;: {
+<span class="nc" id="L554">                    Integer withinDays = (Integer) request.getParameter(&quot;withinDays&quot;);</span>
+<span class="nc bnc" id="L555" title="All 2 branches missed.">                    if (withinDays == null) withinDays = 30;</span>
+                    
+<span class="nc" id="L557">                    List&lt;Batch&gt; batches = facade.getExpiringBatches(withinDays);</span>
+                    
+<span class="nc" id="L559">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L560">                    response.addData(&quot;batches&quot;, batches);</span>
+<span class="nc" id="L561">                    return response;</span>
+                }
+                
+                case &quot;transferStock&quot;: {
+<span class="nc" id="L565">                    Integer fromBatchId = (Integer) request.getParameter(&quot;fromBatchId&quot;);</span>
+<span class="nc" id="L566">                    Integer toLocationId = (Integer) request.getParameter(&quot;toLocationId&quot;);</span>
+<span class="nc" id="L567">                    Integer quantity = (Integer) request.getParameter(&quot;quantity&quot;);</span>
+                    
+<span class="nc" id="L569">                    Batch newBatch = facade.transferStock(fromBatchId, toLocationId, quantity);</span>
+                    
+<span class="nc" id="L571">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L572">                    response.setMessage(&quot;Stock transferred successfully&quot;);</span>
+<span class="nc" id="L573">                    response.addData(&quot;newBatch&quot;, newBatch);</span>
+<span class="nc" id="L574">                    return response;</span>
+                }
+                
+                case &quot;createLocation&quot;: {
+<span class="nc" id="L578">                    String name = (String) request.getParameter(&quot;name&quot;);</span>
+<span class="nc" id="L579">                    String type = (String) request.getParameter(&quot;type&quot;);</span>
+<span class="nc" id="L580">                    String description = (String) request.getParameter(&quot;description&quot;);</span>
+                    
+<span class="nc" id="L582">                    InventoryLocation location = facade.createLocation(name, type, description);</span>
+                    
+<span class="nc" id="L584">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L585">                    response.setMessage(&quot;Location created successfully&quot;);</span>
+<span class="nc" id="L586">                    response.addData(&quot;location&quot;, location);</span>
+<span class="nc" id="L587">                    return response;</span>
+                }
+                
+                case &quot;listLocations&quot;: {
+<span class="nc" id="L591">                    List&lt;InventoryLocation&gt; locations = facade.getAllLocations();</span>
+                    
+<span class="nc" id="L593">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L594">                    response.addData(&quot;locations&quot;, locations);</span>
+<span class="nc" id="L595">                    return response;</span>
+                }
+                
+                case &quot;getNextBatchSequence&quot;: {
+<span class="nc" id="L599">                    String itemCode = (String) request.getParameter(&quot;itemCode&quot;);</span>
+<span class="nc" id="L600">                    int sequence = facade.getNextBatchSequence(itemCode);</span>
+                    
+<span class="nc" id="L602">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L603">                    response.addData(&quot;sequence&quot;, sequence);</span>
+<span class="nc" id="L604">                    return response;</span>
+                }
+                
+                default:
+<span class="nc" id="L608">                    return Response.error(request.getRequestId(), &quot;Unknown inventory management action: &quot; + action);</span>
+            }
+<span class="nc" id="L610">        } catch (Exception e) {</span>
+<span class="nc" id="L611">            logger.error(&quot;Inventory management error&quot;, e);</span>
+<span class="nc" id="L612">            return Response.error(request.getRequestId(), &quot;Inventory management error: &quot; + e.getMessage());</span>
+        }
+    }
+    
+    /**
+     * Handle customer management requests.
+     */
+    private Response handleCustomerManagement(Request request) {
+<span class="nc" id="L620">        String action = request.getAction();</span>
+        
+        try {
+<span class="nc bnc" id="L623" title="All 3 branches missed.">            switch (action) {</span>
+                case &quot;searchByPhone&quot;: {
+<span class="nc" id="L625">                    String phone = (String) request.getParameter(&quot;phone&quot;);</span>
+<span class="nc" id="L626">                    Customer customer = facade.findCustomerByPhone(phone);</span>
+                    
+<span class="nc bnc" id="L628" title="All 2 branches missed.">                    if (customer != null) {</span>
+<span class="nc" id="L629">                        Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L630">                        response.addData(&quot;name&quot;, customer.getName());</span>
+<span class="nc" id="L631">                        response.addData(&quot;email&quot;, customer.getEmail());</span>
+<span class="nc" id="L632">                        response.addData(&quot;phone&quot;, customer.getPhone());</span>
+<span class="nc" id="L633">                        return response;</span>
+                    } else {
+<span class="nc" id="L635">                        return Response.error(request.getRequestId(), &quot;Customer not found&quot;, &quot;NOT_FOUND&quot;);</span>
+                    }
+                }
+                
+                case &quot;getProfile&quot;: {
+<span class="nc" id="L640">                    String username = (String) request.getParameter(&quot;username&quot;);</span>
+<span class="nc" id="L641">                    User user = facade.findUserByUsername(username);</span>
+                    
+<span class="nc bnc" id="L643" title="All 2 branches missed.">                    if (user != null) {</span>
+<span class="nc" id="L644">                        Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L645">                        response.addData(&quot;username&quot;, user.getUsername());</span>
+<span class="nc" id="L646">                        response.addData(&quot;name&quot;, user.getFullName());</span>
+<span class="nc" id="L647">                        response.addData(&quot;email&quot;, user.getEmail());</span>
+<span class="nc" id="L648">                        response.addData(&quot;phone&quot;, user.getPhoneNumber());</span>
+<span class="nc" id="L649">                        return response;</span>
+                    } else {
+<span class="nc" id="L651">                        return Response.error(request.getRequestId(), &quot;User not found&quot;, &quot;NOT_FOUND&quot;);</span>
+                    }
+                }
+                
+                default:
+<span class="nc" id="L656">                    return Response.error(request.getRequestId(), &quot;Unknown customer management action: &quot; + action);</span>
+            }
+<span class="nc" id="L658">        } catch (Exception e) {</span>
+<span class="nc" id="L659">            return Response.error(request.getRequestId(), &quot;Customer management error: &quot; + e.getMessage());</span>
+        }
+    }
+    
+    /**
+     * Handle reports requests (Admin only).
+     */
+    private Response handleReports(Request request) {
+<span class="nc" id="L667">        String action = request.getAction();</span>
+        
+        try {
+<span class="nc bnc" id="L670" title="All 2 branches missed.">            switch (action) {</span>
+                case &quot;generate&quot;: {
+<span class="nc" id="L672">                    String reportType = (String) request.getParameter(&quot;reportType&quot;);</span>
+                    
+                    // Simplified report generation
+<span class="nc" id="L675">                    Response response = Response.success(request.getRequestId());</span>
+<span class="nc" id="L676">                    response.addData(&quot;columns&quot;, List.of(&quot;Column 1&quot;, &quot;Column 2&quot;, &quot;Column 3&quot;));</span>
+<span class="nc" id="L677">                    response.addData(&quot;rows&quot;, List.of());</span>
+<span class="nc" id="L678">                    response.addData(&quot;summary&quot;, &quot;Report generated successfully (placeholder)&quot;);</span>
+<span class="nc" id="L679">                    return response;</span>
+                }
+                
+                default:
+<span class="nc" id="L683">                    return Response.error(request.getRequestId(), &quot;Unknown reports action: &quot; + action);</span>
+            }
+<span class="nc" id="L685">        } catch (Exception e) {</span>
+<span class="nc" id="L686">            return Response.error(request.getRequestId(), &quot;Reports error: &quot; + e.getMessage());</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

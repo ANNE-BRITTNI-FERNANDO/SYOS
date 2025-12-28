@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthenticationService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.service</a> &gt; <span class="el_source">AuthenticationService.java</span></div><h1>AuthenticationService.java</h1><pre class="source lang-java linenums">package com.syos.service;
+
+import com.syos.exception.AuthenticationException;
+import com.syos.exception.ValidationException;
+import com.syos.model.Role;
+import com.syos.model.User;
+import com.syos.repository.RoleRepository;
+import com.syos.repository.UserRepository;
+import com.syos.util.ApplicationLogger;
+import com.syos.util.PasswordHasher;
+import com.syos.util.Validator;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+/**
+ * Service for authentication and session management.
+ * Handles login, logout, and session validation.
+ * Implements SRP - focused only on authentication concerns.
+ */
+public class AuthenticationService {
+    
+<span class="nc" id="L23">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
+    private final PasswordHasher passwordHasher;
+    private User currentUser;
+    
+    /**
+     * Constructor with dependency injection.
+     * @param userRepository repository for user data access
+     * @param roleRepository repository for role data access
+     */
+<span class="nc" id="L34">    public AuthenticationService(UserRepository userRepository, RoleRepository roleRepository) {</span>
+<span class="nc" id="L35">        this.userRepository = userRepository;</span>
+<span class="nc" id="L36">        this.roleRepository = roleRepository;</span>
+<span class="nc" id="L37">        this.passwordHasher = PasswordHasher.getInstance();</span>
+<span class="nc" id="L38">        this.currentUser = null;</span>
+<span class="nc" id="L39">    }</span>
+    
+    /**
+     * Authenticate user with username and password.
+     * 
+     * @param username user's username
+     * @param password user's plain-text password
+     * @return authenticated user
+     * @throws AuthenticationException if authentication fails
+     */
+    public User login(String username, String password) {
+        // Validate inputs
+<span class="nc bnc" id="L51" title="All 4 branches missed.">        if (!Validator.isValidString(username) || !Validator.isValidString(password)) {</span>
+<span class="nc" id="L52">            logger.warn(&quot;Login attempt with invalid credentials&quot;);</span>
+<span class="nc" id="L53">            throw new ValidationException(&quot;Username and password cannot be empty&quot;);</span>
+        }
+        
+        // Find user by username
+<span class="nc" id="L57">        Optional&lt;User&gt; userOpt = userRepository.findByUsername(username);</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">        if (userOpt.isEmpty()) {</span>
+<span class="nc" id="L59">            logger.warn(&quot;Login failed: User '{}' not found&quot;, username);</span>
+<span class="nc" id="L60">            throw new AuthenticationException(&quot;Invalid username or password&quot;);</span>
+        }
+        
+<span class="nc" id="L63">        User user = userOpt.get();</span>
+        
+        // Check if user is active
+<span class="nc bnc" id="L66" title="All 2 branches missed.">        if (!user.isActive()) {</span>
+<span class="nc" id="L67">            logger.warn(&quot;Login failed: User '{}' is inactive&quot;, username);</span>
+<span class="nc" id="L68">            throw new AuthenticationException(&quot;User account is inactive. Contact administrator.&quot;);</span>
+        }
+        
+        // Verify password
+<span class="nc" id="L72">        String storedHash = user.getPasswordHash();</span>
+<span class="nc" id="L73">        logger.debug(&quot;Stored hash for user '{}': {}&quot;, username, storedHash);</span>
+<span class="nc" id="L74">        logger.debug(&quot;Plain password length: {}&quot;, password.length());</span>
+        
+<span class="nc bnc" id="L76" title="All 2 branches missed.">        if (!passwordHasher.verify(password, storedHash)) {</span>
+<span class="nc" id="L77">            logger.warn(&quot;Login failed: Invalid password for user '{}'&quot;, username);</span>
+<span class="nc" id="L78">            logger.debug(&quot;Password verification failed - stored hash: {}&quot;, storedHash);</span>
+<span class="nc" id="L79">            throw new AuthenticationException(&quot;Invalid username or password&quot;);</span>
+        }
+        
+        // Update last login timestamp
+<span class="nc" id="L83">        user.setLastLogin(LocalDateTime.now());</span>
+<span class="nc" id="L84">        userRepository.update(user);</span>
+        
+        // Load user's role
+<span class="nc" id="L87">        logger.debug(&quot;Attempting to load role with roleId: {}&quot;, user.getRoleId());</span>
+<span class="nc" id="L88">        Optional&lt;Role&gt; roleOpt = roleRepository.findById(user.getRoleId());</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">        logger.debug(&quot;Role findById returned: {}&quot;, roleOpt.isPresent() ? &quot;found&quot; : &quot;empty&quot;);</span>
+<span class="nc bnc" id="L90" title="All 2 branches missed.">        if (roleOpt.isPresent()) {</span>
+<span class="nc" id="L91">            Role loadedRole = roleOpt.get();</span>
+<span class="nc" id="L92">            logger.debug(&quot;Loaded role: {} with permissions: {}&quot;, loadedRole.getName(), loadedRole.getPermissions());</span>
+<span class="nc" id="L93">            user.setRole(loadedRole);</span>
+<span class="nc" id="L94">        } else {</span>
+<span class="nc" id="L95">            logger.warn(&quot;Role not found for user '{}' with roleId: {}&quot;, username, user.getRoleId());</span>
+        }
+        
+        // Set current user session
+<span class="nc" id="L99">        this.currentUser = user;</span>
+        
+<span class="nc" id="L101">        logger.debug(&quot;Checking user role before logging: user.getRole() = {}&quot;, user.getRole());</span>
+<span class="nc bnc" id="L102" title="All 2 branches missed.">        if (user.getRole() != null) {</span>
+<span class="nc" id="L103">            logger.debug(&quot;Role name from user object: {}&quot;, user.getRole().getName());</span>
+        }
+<span class="nc bnc" id="L105" title="All 2 branches missed.">        String roleName = user.getRole() != null ? user.getRole().getRoleName() : &quot;Unknown&quot;;</span>
+<span class="nc" id="L106">        logger.info(&quot;User '{}' logged in successfully (Role: {})&quot;, user.getUsername(), roleName);</span>
+        
+<span class="nc" id="L108">        return user;</span>
+    }
+    
+    /**
+     * Log out the current user.
+     */
+    public void logout() {
+<span class="nc bnc" id="L115" title="All 2 branches missed.">        if (currentUser != null) {</span>
+<span class="nc" id="L116">            logger.info(&quot;User '{}' logged out&quot;, currentUser.getUsername());</span>
+<span class="nc" id="L117">            this.currentUser = null;</span>
+        }
+<span class="nc" id="L119">    }</span>
+    
+    /**
+     * Get the currently logged-in user.
+     * 
+     * @return current user or null if no user is logged in
+     */
+    public User getCurrentUser() {
+<span class="nc" id="L127">        return currentUser;</span>
+    }
+    
+    /**
+     * Check if a user is currently logged in.
+     * 
+     * @return true if user is logged in
+     */
+    public boolean isLoggedIn() {
+<span class="nc bnc" id="L136" title="All 2 branches missed.">        return currentUser != null;</span>
+    }
+    
+    /**
+     * Require that a user is logged in.
+     * 
+     * @throws AuthenticationException if no user is logged in
+     */
+    public void requireLogin() {
+<span class="nc bnc" id="L145" title="All 2 branches missed.">        if (!isLoggedIn()) {</span>
+<span class="nc" id="L146">            throw new AuthenticationException(&quot;You must be logged in to perform this action&quot;);</span>
+        }
+<span class="nc" id="L148">    }</span>
+    
+    /**
+     * Require that the current user has a specific role.
+     * 
+     * @param roleName required role name
+     * @throws AuthenticationException if user doesn't have the role
+     */
+    public void requireRole(String roleName) {
+<span class="nc" id="L157">        requireLogin();</span>
+        
+<span class="nc bnc" id="L159" title="All 2 branches missed.">        if (!currentUser.getRole().getRoleName().equalsIgnoreCase(roleName)) {</span>
+<span class="nc" id="L160">            logger.warn(&quot;User '{}' attempted action requiring role '{}' but has role '{}'&quot;,</span>
+<span class="nc" id="L161">                    currentUser.getUsername(), roleName, currentUser.getRole().getRoleName());</span>
+<span class="nc" id="L162">            throw new AuthenticationException(&quot;Insufficient permissions. Required role: &quot; + roleName);</span>
+        }
+<span class="nc" id="L164">    }</span>
+    
+    /**
+     * Check if current user has a specific permission.
+     * 
+     * @param permission permission to check
+     * @return true if user has permission
+     */
+    public boolean hasPermission(String permission) {
+<span class="nc bnc" id="L173" title="All 2 branches missed.">        return isLoggedIn() &amp;&amp; </span>
+<span class="nc bnc" id="L174" title="All 2 branches missed.">               userRepository.hasPermission(currentUser.getUserId(), permission);</span>
+    }
+    
+    /**
+     * Require that current user has a specific permission.
+     * 
+     * @param permission required permission
+     * @throws AuthenticationException if user doesn't have permission
+     */
+    public void requirePermission(String permission) {
+<span class="nc" id="L184">        requireLogin();</span>
+        
+<span class="nc bnc" id="L186" title="All 2 branches missed.">        if (!hasPermission(permission)) {</span>
+<span class="nc" id="L187">            logger.warn(&quot;User '{}' attempted action requiring permission '{}' but lacks it&quot;,</span>
+<span class="nc" id="L188">                    currentUser.getUsername(), permission);</span>
+<span class="nc" id="L189">            throw new AuthenticationException(&quot;Insufficient permissions. Required: &quot; + permission);</span>
+        }
+<span class="nc" id="L191">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

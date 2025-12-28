@@ -1,0 +1,343 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ComprehensiveInventoryPanel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.gui.panels</a> &gt; <span class="el_source">ComprehensiveInventoryPanel.java</span></div><h1>ComprehensiveInventoryPanel.java</h1><pre class="source lang-java linenums">package com.syos.gui.panels;
+
+import com.syos.client.ServerConnection;
+import com.syos.model.Batch;
+import com.syos.model.InventoryLocation;
+import com.syos.network.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.util.List;
+
+/**
+ * Comprehensive Batch and Inventory Management Panel.
+ * Replace InventoryManagementPanel with this file.
+ */
+public class ComprehensiveInventoryPanel extends JPanel {
+    
+<span class="nc" id="L21">    private static final Logger logger = LoggerFactory.getLogger(&quot;SYOS_APPLICATION&quot;);</span>
+    
+    private ServerConnection serverConnection;
+    private String username;
+    
+    private JTabbedPane tabbedPane;
+    private JTable batchesTable;
+    private DefaultTableModel batchesTableModel;
+    private JTable locationsTable;
+    private DefaultTableModel locationsTableModel;
+    private JComboBox&lt;String&gt; locationFilterCombo;
+    
+<span class="nc" id="L33">    public ComprehensiveInventoryPanel(ServerConnection serverConnection, String username) {</span>
+<span class="nc" id="L34">        this.serverConnection = serverConnection;</span>
+<span class="nc" id="L35">        this.username = username;</span>
+        
+<span class="nc" id="L37">        initializeUI();</span>
+<span class="nc" id="L38">        loadBatches();</span>
+<span class="nc" id="L39">        loadLocations();</span>
+<span class="nc" id="L40">    }</span>
+    
+    private void initializeUI() {
+<span class="nc" id="L43">        setLayout(new BorderLayout(10, 10));</span>
+<span class="nc" id="L44">        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));</span>
+        
+<span class="nc" id="L46">        tabbedPane = new JTabbedPane();</span>
+        
+<span class="nc" id="L48">        tabbedPane.addTab(&quot;Batch Management&quot;, createBatchesPanel());</span>
+<span class="nc" id="L49">        tabbedPane.addTab(&quot;Locations&quot;, createLocationsPanel());</span>
+        
+<span class="nc" id="L51">        add(tabbedPane, BorderLayout.CENTER);</span>
+<span class="nc" id="L52">    }</span>
+    
+    private JPanel createBatchesPanel() {
+<span class="nc" id="L55">        JPanel panel = new JPanel(new BorderLayout(10, 10));</span>
+        
+<span class="nc" id="L57">        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));</span>
+        
+<span class="nc" id="L59">        topPanel.add(new JLabel(&quot;Filter:&quot;));</span>
+<span class="nc" id="L60">        locationFilterCombo = new JComboBox&lt;&gt;();</span>
+<span class="nc" id="L61">        locationFilterCombo.addItem(&quot;All Locations&quot;);</span>
+<span class="nc" id="L62">        locationFilterCombo.addActionListener(e -&gt; filterBatchesByLocation());</span>
+<span class="nc" id="L63">        topPanel.add(locationFilterCombo);</span>
+        
+<span class="nc" id="L65">        JButton addBatchButton = new JButton(&quot;Add Batch&quot;);</span>
+<span class="nc" id="L66">        addBatchButton.setBackground(new Color(76, 175, 80));</span>
+<span class="nc" id="L67">        addBatchButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L68">        addBatchButton.addActionListener(e -&gt; showAddBatchDialog());</span>
+<span class="nc" id="L69">        topPanel.add(addBatchButton);</span>
+        
+<span class="nc" id="L71">        JButton transferButton = new JButton(&quot;Transfer Stock&quot;);</span>
+<span class="nc" id="L72">        transferButton.setBackground(new Color(33, 150, 243));</span>
+<span class="nc" id="L73">        transferButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L74">        transferButton.addActionListener(e -&gt; showTransferDialog());</span>
+<span class="nc" id="L75">        topPanel.add(transferButton);</span>
+        
+<span class="nc" id="L77">        JButton refreshButton = new JButton(&quot;Refresh&quot;);</span>
+<span class="nc" id="L78">        refreshButton.addActionListener(e -&gt; loadBatches());</span>
+<span class="nc" id="L79">        topPanel.add(refreshButton);</span>
+        
+<span class="nc" id="L81">        JButton expiringButton = new JButton(&quot;Expiring Soon&quot;);</span>
+<span class="nc" id="L82">        expiringButton.setBackground(new Color(255, 152, 0));</span>
+<span class="nc" id="L83">        expiringButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L84">        expiringButton.addActionListener(e -&gt; showExpiringBatches());</span>
+<span class="nc" id="L85">        topPanel.add(expiringButton);</span>
+        
+<span class="nc" id="L87">        String[] columns = {&quot;Batch ID&quot;, &quot;Item Code&quot;, &quot;Batch #&quot;, &quot;Location&quot;, &quot;Received&quot;, &quot;Expiry&quot;, </span>
+                           &quot;Price&quot;, &quot;Initial Qty&quot;, &quot;Stock&quot;};
+<span class="nc" id="L89">        batchesTableModel = new DefaultTableModel(columns, 0) {</span>
+            @Override
+<span class="nc" id="L91">            public boolean isCellEditable(int row, int column) { return false; }</span>
+        };
+<span class="nc" id="L93">        batchesTable = new JTable(batchesTableModel);</span>
+        
+<span class="nc" id="L95">        panel.add(topPanel, BorderLayout.NORTH);</span>
+<span class="nc" id="L96">        panel.add(new JScrollPane(batchesTable), BorderLayout.CENTER);</span>
+        
+<span class="nc" id="L98">        return panel;</span>
+    }
+    
+    private JPanel createLocationsPanel() {
+<span class="nc" id="L102">        JPanel panel = new JPanel(new BorderLayout(10, 10));</span>
+        
+<span class="nc" id="L104">        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));</span>
+        
+<span class="nc" id="L106">        JButton addLocationButton = new JButton(&quot;Add Location&quot;);</span>
+<span class="nc" id="L107">        addLocationButton.setBackground(new Color(76, 175, 80));</span>
+<span class="nc" id="L108">        addLocationButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L109">        addLocationButton.addActionListener(e -&gt; showAddLocationDialog());</span>
+<span class="nc" id="L110">        topPanel.add(addLocationButton);</span>
+        
+<span class="nc" id="L112">        JButton refreshButton = new JButton(&quot;Refresh&quot;);</span>
+<span class="nc" id="L113">        refreshButton.addActionListener(e -&gt; loadLocations());</span>
+<span class="nc" id="L114">        topPanel.add(refreshButton);</span>
+        
+<span class="nc" id="L116">        String[] columns = {&quot;ID&quot;, &quot;Name&quot;, &quot;Type&quot;, &quot;Description&quot;, &quot;Active&quot;};</span>
+<span class="nc" id="L117">        locationsTableModel = new DefaultTableModel(columns, 0) {</span>
+            @Override
+<span class="nc" id="L119">            public boolean isCellEditable(int row, int column) { return false; }</span>
+        };
+<span class="nc" id="L121">        locationsTable = new JTable(locationsTableModel);</span>
+        
+<span class="nc" id="L123">        panel.add(topPanel, BorderLayout.NORTH);</span>
+<span class="nc" id="L124">        panel.add(new JScrollPane(locationsTable), BorderLayout.CENTER);</span>
+        
+<span class="nc" id="L126">        return panel;</span>
+    }
+    
+    private void loadBatches() {
+<span class="nc" id="L130">        Request request = new Request(RequestType.INVENTORY_MANAGEMENT, &quot;listBatches&quot;);</span>
+<span class="nc" id="L131">        Response response = serverConnection.sendRequest(request);</span>
+        
+<span class="nc bnc" id="L133" title="All 2 branches missed.">        if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L134">            batchesTableModel.setRowCount(0);</span>
+            
+            @SuppressWarnings(&quot;unchecked&quot;)
+<span class="nc" id="L137">            List&lt;Batch&gt; batches = (List&lt;Batch&gt;) response.getData(&quot;batches&quot;);</span>
+            
+<span class="nc bnc" id="L139" title="All 2 branches missed.">            if (batches != null) {</span>
+<span class="nc bnc" id="L140" title="All 2 branches missed.">                for (Batch batch : batches) {</span>
+<span class="nc" id="L141">                    batchesTableModel.addRow(new Object[]{</span>
+<span class="nc" id="L142">                            batch.getBatchId(),</span>
+<span class="nc" id="L143">                            batch.getItemCode(),</span>
+<span class="nc" id="L144">                            batch.getBatchNumber(),</span>
+<span class="nc" id="L145">                            batch.getLocationId(),</span>
+<span class="nc" id="L146">                            batch.getReceivedDate(),</span>
+<span class="nc" id="L147">                            batch.getExpiryDate(),</span>
+<span class="nc" id="L148">                            &quot;Rs. &quot; + batch.getBuyingPrice(),</span>
+<span class="nc" id="L149">                            batch.getInitialQuantity(),</span>
+<span class="nc" id="L150">                            batch.getCurrentStock()</span>
+                    });
+<span class="nc" id="L152">                }</span>
+            }
+        }
+<span class="nc" id="L155">    }</span>
+    
+    private void loadLocations() {
+<span class="nc" id="L158">        Request request = new Request(RequestType.INVENTORY_MANAGEMENT, &quot;listLocations&quot;);</span>
+<span class="nc" id="L159">        Response response = serverConnection.sendRequest(request);</span>
+        
+<span class="nc bnc" id="L161" title="All 2 branches missed.">        if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L162">            locationsTableModel.setRowCount(0);</span>
+<span class="nc" id="L163">            locationFilterCombo.removeAllItems();</span>
+<span class="nc" id="L164">            locationFilterCombo.addItem(&quot;All Locations&quot;);</span>
+            
+            @SuppressWarnings(&quot;unchecked&quot;)
+<span class="nc" id="L167">            List&lt;InventoryLocation&gt; locations = (List&lt;InventoryLocation&gt;) response.getData(&quot;locations&quot;);</span>
+            
+<span class="nc bnc" id="L169" title="All 2 branches missed.">            if (locations != null) {</span>
+<span class="nc bnc" id="L170" title="All 2 branches missed.">                for (InventoryLocation loc : locations) {</span>
+<span class="nc" id="L171">                    locationsTableModel.addRow(new Object[]{</span>
+<span class="nc" id="L172">                            loc.getLocationId(),</span>
+<span class="nc" id="L173">                            loc.getLocationName(),</span>
+<span class="nc" id="L174">                            loc.getLocationType(),</span>
+<span class="nc" id="L175">                            loc.getDescription(),</span>
+<span class="nc bnc" id="L176" title="All 2 branches missed.">                            loc.isActive() ? &quot;Yes&quot; : &quot;No&quot;</span>
+                    });
+<span class="nc" id="L178">                    locationFilterCombo.addItem(loc.getLocationId() + &quot; - &quot; + loc.getLocationName());</span>
+<span class="nc" id="L179">                }</span>
+            }
+        }
+<span class="nc" id="L182">    }</span>
+    
+    private void filterBatchesByLocation() {
+<span class="nc" id="L185">        String selected = (String) locationFilterCombo.getSelectedItem();</span>
+<span class="nc bnc" id="L186" title="All 4 branches missed.">        if (selected == null || selected.equals(&quot;All Locations&quot;)) {</span>
+<span class="nc" id="L187">            loadBatches();</span>
+<span class="nc" id="L188">            return;</span>
+        }
+        
+<span class="nc" id="L191">        int locationId = Integer.parseInt(selected.split(&quot; - &quot;)[0]);</span>
+        
+<span class="nc" id="L193">        Request request = new Request(RequestType.INVENTORY_MANAGEMENT, &quot;listBatchesByLocation&quot;);</span>
+<span class="nc" id="L194">        request.addParameter(&quot;locationId&quot;, locationId);</span>
+<span class="nc" id="L195">        Response response = serverConnection.sendRequest(request);</span>
+        
+<span class="nc bnc" id="L197" title="All 2 branches missed.">        if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L198">            batchesTableModel.setRowCount(0);</span>
+            
+            @SuppressWarnings(&quot;unchecked&quot;)
+<span class="nc" id="L201">            List&lt;Batch&gt; batches = (List&lt;Batch&gt;) response.getData(&quot;batches&quot;);</span>
+            
+<span class="nc bnc" id="L203" title="All 2 branches missed.">            if (batches != null) {</span>
+<span class="nc bnc" id="L204" title="All 2 branches missed.">                for (Batch batch : batches) {</span>
+<span class="nc" id="L205">                    batchesTableModel.addRow(new Object[]{</span>
+<span class="nc" id="L206">                            batch.getBatchId(), batch.getItemCode(), batch.getBatchNumber(),</span>
+<span class="nc" id="L207">                            batch.getLocationId(), batch.getReceivedDate(), batch.getExpiryDate(),</span>
+<span class="nc" id="L208">                            &quot;Rs. &quot; + batch.getBuyingPrice(), batch.getInitialQuantity(), batch.getCurrentStock()</span>
+                    });
+<span class="nc" id="L210">                }</span>
+            }
+        }
+<span class="nc" id="L213">    }</span>
+    
+    private void showAddBatchDialog() {
+<span class="nc" id="L216">        BatchManagementDialog dialog = new BatchManagementDialog(</span>
+<span class="nc" id="L217">                (Frame) SwingUtilities.getWindowAncestor(this), serverConnection);</span>
+<span class="nc" id="L218">        dialog.setVisible(true);</span>
+<span class="nc bnc" id="L219" title="All 2 branches missed.">        if (dialog.isSuccess()) loadBatches();</span>
+<span class="nc" id="L220">    }</span>
+    
+    private void showTransferDialog() {
+<span class="nc" id="L223">        int selectedRow = batchesTable.getSelectedRow();</span>
+<span class="nc bnc" id="L224" title="All 2 branches missed.">        if (selectedRow &lt; 0) {</span>
+<span class="nc" id="L225">            JOptionPane.showMessageDialog(this, &quot;Please select a batch&quot;, &quot;Info&quot;, JOptionPane.INFORMATION_MESSAGE);</span>
+<span class="nc" id="L226">            return;</span>
+        }
+        
+<span class="nc" id="L229">        int batchId = (Integer) batchesTableModel.getValueAt(selectedRow, 0);</span>
+<span class="nc" id="L230">        int currentStock = (Integer) batchesTableModel.getValueAt(selectedRow, 8);</span>
+        
+<span class="nc" id="L232">        JPanel panel = new JPanel(new GridLayout(2, 2, 10, 10));</span>
+<span class="nc" id="L233">        JComboBox&lt;String&gt; destCombo = new JComboBox&lt;&gt;();</span>
+        
+        // Load locations
+<span class="nc" id="L236">        Request locRequest = new Request(RequestType.INVENTORY_MANAGEMENT, &quot;listLocations&quot;);</span>
+<span class="nc" id="L237">        Response locResponse = serverConnection.sendRequest(locRequest);</span>
+<span class="nc bnc" id="L238" title="All 2 branches missed.">        if (locResponse.getStatus() == ResponseStatus.SUCCESS) {</span>
+            @SuppressWarnings(&quot;unchecked&quot;)
+<span class="nc" id="L240">            List&lt;InventoryLocation&gt; locations = (List&lt;InventoryLocation&gt;) locResponse.getData(&quot;locations&quot;);</span>
+<span class="nc bnc" id="L241" title="All 2 branches missed.">            for (InventoryLocation loc : locations) {</span>
+<span class="nc" id="L242">                destCombo.addItem(loc.getLocationId() + &quot; - &quot; + loc.getLocationName());</span>
+<span class="nc" id="L243">            }</span>
+        }
+        
+<span class="nc" id="L246">        JTextField qtyField = new JTextField();</span>
+        
+<span class="nc" id="L248">        panel.add(new JLabel(&quot;To Location:&quot;));</span>
+<span class="nc" id="L249">        panel.add(destCombo);</span>
+<span class="nc" id="L250">        panel.add(new JLabel(&quot;Quantity (Max: &quot; + currentStock + &quot;):&quot;));</span>
+<span class="nc" id="L251">        panel.add(qtyField);</span>
+        
+<span class="nc" id="L253">        int result = JOptionPane.showConfirmDialog(this, panel, &quot;Transfer Stock&quot;, JOptionPane.OK_CANCEL_OPTION);</span>
+<span class="nc bnc" id="L254" title="All 2 branches missed.">        if (result == JOptionPane.OK_OPTION) {</span>
+            try {
+<span class="nc" id="L256">                String destStr = (String) destCombo.getSelectedItem();</span>
+<span class="nc" id="L257">                int destLocationId = Integer.parseInt(destStr.split(&quot; - &quot;)[0]);</span>
+<span class="nc" id="L258">                int quantity = Integer.parseInt(qtyField.getText().trim());</span>
+                
+<span class="nc bnc" id="L260" title="All 4 branches missed.">                if (quantity &lt;= 0 || quantity &gt; currentStock) {</span>
+<span class="nc" id="L261">                    JOptionPane.showMessageDialog(this, &quot;Invalid quantity&quot;, &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+<span class="nc" id="L262">                    return;</span>
+                }
+                
+<span class="nc" id="L265">                Request request = new Request(RequestType.INVENTORY_MANAGEMENT, &quot;transferStock&quot;);</span>
+<span class="nc" id="L266">                request.addParameter(&quot;fromBatchId&quot;, batchId);</span>
+<span class="nc" id="L267">                request.addParameter(&quot;toLocationId&quot;, destLocationId);</span>
+<span class="nc" id="L268">                request.addParameter(&quot;quantity&quot;, quantity);</span>
+                
+<span class="nc" id="L270">                Response response = serverConnection.sendRequest(request);</span>
+                
+<span class="nc bnc" id="L272" title="All 2 branches missed.">                if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L273">                    JOptionPane.showMessageDialog(this, &quot;Stock transferred!&quot;, &quot;Success&quot;, JOptionPane.INFORMATION_MESSAGE);</span>
+<span class="nc" id="L274">                    loadBatches();</span>
+                } else {
+<span class="nc" id="L276">                    JOptionPane.showMessageDialog(this, &quot;Error: &quot; + response.getMessage(), &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+                }
+<span class="nc" id="L278">            } catch (Exception ex) {</span>
+<span class="nc" id="L279">                JOptionPane.showMessageDialog(this, &quot;Invalid input: &quot; + ex.getMessage(), &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+<span class="nc" id="L280">            }</span>
+        }
+<span class="nc" id="L282">    }</span>
+    
+    private void showExpiringBatches() {
+<span class="nc" id="L285">        Request request = new Request(RequestType.INVENTORY_MANAGEMENT, &quot;listExpiringBatches&quot;);</span>
+<span class="nc" id="L286">        request.addParameter(&quot;withinDays&quot;, 30);</span>
+<span class="nc" id="L287">        Response response = serverConnection.sendRequest(request);</span>
+        
+<span class="nc bnc" id="L289" title="All 2 branches missed.">        if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+            @SuppressWarnings(&quot;unchecked&quot;)
+<span class="nc" id="L291">            List&lt;Batch&gt; batches = (List&lt;Batch&gt;) response.getData(&quot;batches&quot;);</span>
+            
+<span class="nc bnc" id="L293" title="All 4 branches missed.">            if (batches == null || batches.isEmpty()) {</span>
+<span class="nc" id="L294">                JOptionPane.showMessageDialog(this, &quot;No batches expiring in 30 days&quot;, &quot;Info&quot;, JOptionPane.INFORMATION_MESSAGE);</span>
+            } else {
+<span class="nc" id="L296">                StringBuilder msg = new StringBuilder(&quot;Batches expiring within 30 days:\n\n&quot;);</span>
+<span class="nc bnc" id="L297" title="All 2 branches missed.">                for (Batch b : batches) {</span>
+<span class="nc" id="L298">                    msg.append(String.format(&quot;Item: %s, Batch: %s, Expiry: %s, Stock: %d\n&quot;,</span>
+<span class="nc" id="L299">                            b.getItemCode(), b.getBatchNumber(), b.getExpiryDate(), b.getCurrentStock()));</span>
+<span class="nc" id="L300">                }</span>
+<span class="nc" id="L301">                JOptionPane.showMessageDialog(this, msg.toString(), &quot;Expiring Batches&quot;, JOptionPane.WARNING_MESSAGE);</span>
+            }
+        }
+<span class="nc" id="L304">    }</span>
+    
+    private void showAddLocationDialog() {
+<span class="nc" id="L307">        JPanel panel = new JPanel(new GridLayout(3, 2, 10, 10));</span>
+<span class="nc" id="L308">        JTextField nameField = new JTextField();</span>
+<span class="nc" id="L309">        JComboBox&lt;String&gt; typeCombo = new JComboBox&lt;&gt;(new String[]{&quot;WAREHOUSE&quot;, &quot;STORE&quot;, &quot;ONLINE&quot;});</span>
+<span class="nc" id="L310">        JTextField descField = new JTextField();</span>
+        
+<span class="nc" id="L312">        panel.add(new JLabel(&quot;Name:&quot;));</span>
+<span class="nc" id="L313">        panel.add(nameField);</span>
+<span class="nc" id="L314">        panel.add(new JLabel(&quot;Type:&quot;));</span>
+<span class="nc" id="L315">        panel.add(typeCombo);</span>
+<span class="nc" id="L316">        panel.add(new JLabel(&quot;Description:&quot;));</span>
+<span class="nc" id="L317">        panel.add(descField);</span>
+        
+<span class="nc" id="L319">        int result = JOptionPane.showConfirmDialog(this, panel, &quot;Add Location&quot;, JOptionPane.OK_CANCEL_OPTION);</span>
+<span class="nc bnc" id="L320" title="All 2 branches missed.">        if (result == JOptionPane.OK_OPTION) {</span>
+<span class="nc" id="L321">            String name = nameField.getText().trim();</span>
+<span class="nc bnc" id="L322" title="All 2 branches missed.">            if (name.isEmpty()) {</span>
+<span class="nc" id="L323">                JOptionPane.showMessageDialog(this, &quot;Enter name&quot;, &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+<span class="nc" id="L324">                return;</span>
+            }
+            
+<span class="nc" id="L327">            Request request = new Request(RequestType.INVENTORY_MANAGEMENT, &quot;createLocation&quot;);</span>
+<span class="nc" id="L328">            request.addParameter(&quot;name&quot;, name);</span>
+<span class="nc" id="L329">            request.addParameter(&quot;type&quot;, typeCombo.getSelectedItem());</span>
+<span class="nc" id="L330">            request.addParameter(&quot;description&quot;, descField.getText().trim());</span>
+            
+<span class="nc" id="L332">            Response response = serverConnection.sendRequest(request);</span>
+            
+<span class="nc bnc" id="L334" title="All 2 branches missed.">            if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L335">                JOptionPane.showMessageDialog(this, &quot;Location created!&quot;, &quot;Success&quot;, JOptionPane.INFORMATION_MESSAGE);</span>
+<span class="nc" id="L336">                loadLocations();</span>
+            } else {
+<span class="nc" id="L338">                JOptionPane.showMessageDialog(this, &quot;Error: &quot; + response.getMessage(), &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+            }
+        }
+<span class="nc" id="L341">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

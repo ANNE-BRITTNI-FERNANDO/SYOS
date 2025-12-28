@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProductManagementPanel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.gui.panels</a> &gt; <span class="el_source">ProductManagementPanel.java</span></div><h1>ProductManagementPanel.java</h1><pre class="source lang-java linenums">package com.syos.gui.panels;
+
+import com.syos.client.ServerConnection;
+import com.syos.network.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Product Management Panel for admin.
+ * Manage products and categories.
+ */
+public class ProductManagementPanel extends JPanel {
+    
+<span class="nc" id="L20">    private static final Logger logger = LoggerFactory.getLogger(&quot;SYOS_APPLICATION&quot;);</span>
+    
+    private ServerConnection serverConnection;
+    private String username;
+    
+    private JTable productsTable;
+    private DefaultTableModel productsTableModel;
+    private JTextField searchField;
+    
+<span class="nc" id="L29">    public ProductManagementPanel(ServerConnection serverConnection, String username) {</span>
+<span class="nc" id="L30">        this.serverConnection = serverConnection;</span>
+<span class="nc" id="L31">        this.username = username;</span>
+        
+<span class="nc" id="L33">        initializeUI();</span>
+<span class="nc" id="L34">        loadProducts();</span>
+<span class="nc" id="L35">    }</span>
+    
+    private void initializeUI() {
+<span class="nc" id="L38">        setLayout(new BorderLayout(10, 10));</span>
+<span class="nc" id="L39">        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));</span>
+        
+        // Top panel
+<span class="nc" id="L42">        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));</span>
+<span class="nc" id="L43">        topPanel.add(new JLabel(&quot;Search:&quot;));</span>
+<span class="nc" id="L44">        searchField = new JTextField(20);</span>
+<span class="nc" id="L45">        searchField.addActionListener(e -&gt; loadProducts());</span>
+<span class="nc" id="L46">        topPanel.add(searchField);</span>
+        
+<span class="nc" id="L48">        JButton searchButton = new JButton(&quot;Search&quot;);</span>
+<span class="nc" id="L49">        searchButton.addActionListener(e -&gt; loadProducts());</span>
+<span class="nc" id="L50">        topPanel.add(searchButton);</span>
+        
+<span class="nc" id="L52">        JButton addProductButton = new JButton(&quot;Add Product&quot;);</span>
+<span class="nc" id="L53">        addProductButton.setBackground(new Color(76, 175, 80));</span>
+<span class="nc" id="L54">        addProductButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L55">        addProductButton.addActionListener(e -&gt; showAddProductDialog());</span>
+<span class="nc" id="L56">        topPanel.add(addProductButton);</span>
+        
+<span class="nc" id="L58">        JButton refreshButton = new JButton(&quot;Refresh&quot;);</span>
+<span class="nc" id="L59">        refreshButton.addActionListener(e -&gt; loadProducts());</span>
+<span class="nc" id="L60">        topPanel.add(refreshButton);</span>
+        
+        // Products table
+<span class="nc" id="L63">        String[] columns = {&quot;Item Code&quot;, &quot;Name&quot;, &quot;Category&quot;, &quot;Unit&quot;, &quot;Selling Price (Rs.)&quot;, &quot;Stock&quot;};</span>
+<span class="nc" id="L64">        productsTableModel = new DefaultTableModel(columns, 0) {</span>
+            @Override
+            public boolean isCellEditable(int row, int column) {
+<span class="nc" id="L67">                return false;</span>
+            }
+        };
+<span class="nc" id="L70">        productsTable = new JTable(productsTableModel);</span>
+<span class="nc" id="L71">        JScrollPane scrollPane = new JScrollPane(productsTable);</span>
+        
+<span class="nc" id="L73">        add(topPanel, BorderLayout.NORTH);</span>
+<span class="nc" id="L74">        add(scrollPane, BorderLayout.CENTER);</span>
+<span class="nc" id="L75">    }</span>
+    
+    private void loadProducts() {
+<span class="nc" id="L78">        Request request = new Request(RequestType.PRODUCT_MANAGEMENT, &quot;listProducts&quot;);</span>
+<span class="nc" id="L79">        String search = searchField.getText().trim();</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">        if (!search.isEmpty()) {</span>
+<span class="nc" id="L81">            request.addParameter(&quot;search&quot;, search);</span>
+        }
+        
+<span class="nc" id="L84">        Response response = serverConnection.sendRequest(request);</span>
+        
+<span class="nc bnc" id="L86" title="All 2 branches missed.">        if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L87">            productsTableModel.setRowCount(0);</span>
+            
+            @SuppressWarnings(&quot;unchecked&quot;)
+<span class="nc" id="L90">            List&lt;com.syos.model.Item&gt; products = (List&lt;com.syos.model.Item&gt;) response.getData(&quot;products&quot;);</span>
+            
+<span class="nc bnc" id="L92" title="All 2 branches missed.">            if (products != null) {</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">                for (com.syos.model.Item item : products) {</span>
+<span class="nc" id="L94">                    productsTableModel.addRow(new Object[]{</span>
+<span class="nc" id="L95">                            item.getItemCode(),</span>
+<span class="nc" id="L96">                            item.getItemName(),</span>
+<span class="nc bnc" id="L97" title="All 2 branches missed.">                            item.getCategoryId() != null ? item.getCategoryId().toString() : &quot;&quot;,</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">                            item.getUnitOfMeasure() != null ? item.getUnitOfMeasure().toString() : &quot;&quot;,</span>
+<span class="nc" id="L99">                            item.getCurrentSellingPrice(),</span>
+<span class="nc" id="L100">                            0 // Stock will be from stock table</span>
+                    });
+<span class="nc" id="L102">                }</span>
+            }
+        }
+<span class="nc" id="L105">    }</span>
+    
+    private void showAddProductDialog() {
+<span class="nc" id="L108">        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), &quot;Add/Update Product&quot;, true);</span>
+<span class="nc" id="L109">        dialog.setLayout(new BorderLayout(10, 10));</span>
+<span class="nc" id="L110">        dialog.setSize(450, 450);</span>
+        
+<span class="nc" id="L112">        JPanel formPanel = new JPanel(new GridLayout(8, 2, 5, 10));</span>
+<span class="nc" id="L113">        formPanel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));</span>
+        
+<span class="nc" id="L115">        JTextField codeField = new JTextField();</span>
+<span class="nc" id="L116">        JTextField nameField = new JTextField();</span>
+<span class="nc" id="L117">        JTextField descField = new JTextField();</span>
+<span class="nc" id="L118">        JComboBox&lt;String&gt; categoryCombo = new JComboBox&lt;&gt;();</span>
+<span class="nc" id="L119">        JTextField unitField = new JTextField(&quot;UNIT&quot;);</span>
+<span class="nc" id="L120">        JTextField sellPriceField = new JTextField();</span>
+<span class="nc" id="L121">        JTextField reorderField = new JTextField(&quot;10&quot;);</span>
+        
+        // Load categories
+        try {
+<span class="nc" id="L125">            Request catRequest = new Request(RequestType.PRODUCT_MANAGEMENT, &quot;listCategories&quot;);</span>
+<span class="nc" id="L126">            Response catResponse = serverConnection.sendRequest(catRequest);</span>
+<span class="nc bnc" id="L127" title="All 2 branches missed.">            if (catResponse.getStatus() == ResponseStatus.SUCCESS) {</span>
+                @SuppressWarnings(&quot;unchecked&quot;)
+<span class="nc" id="L129">                java.util.List&lt;java.util.Map&lt;String, Object&gt;&gt; categories = </span>
+<span class="nc" id="L130">                    (java.util.List&lt;java.util.Map&lt;String, Object&gt;&gt;) catResponse.getData(&quot;categories&quot;);</span>
+<span class="nc bnc" id="L131" title="All 2 branches missed.">                if (categories != null) {</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">                    for (java.util.Map&lt;String, Object&gt; cat : categories) {</span>
+<span class="nc" id="L133">                        Integer id = (Integer) cat.get(&quot;categoryId&quot;);</span>
+<span class="nc" id="L134">                        String name = (String) cat.get(&quot;categoryName&quot;);</span>
+<span class="nc" id="L135">                        categoryCombo.addItem(id + &quot; - &quot; + name);</span>
+<span class="nc" id="L136">                    }</span>
+                }
+            }
+<span class="nc" id="L139">        } catch (Exception ex) {</span>
+<span class="nc" id="L140">            categoryCombo.addItem(&quot;1 - Beverages&quot;);</span>
+<span class="nc" id="L141">            categoryCombo.addItem(&quot;2 - Dairy&quot;);</span>
+<span class="nc" id="L142">            categoryCombo.addItem(&quot;3 - Bakery&quot;);</span>
+<span class="nc" id="L143">            categoryCombo.addItem(&quot;4 - Snacks&quot;);</span>
+<span class="nc" id="L144">            categoryCombo.addItem(&quot;5 - Cleaning&quot;);</span>
+<span class="nc" id="L145">        }</span>
+        
+<span class="nc" id="L147">        formPanel.add(new JLabel(&quot;Item Code:&quot;));</span>
+<span class="nc" id="L148">        formPanel.add(codeField);</span>
+<span class="nc" id="L149">        formPanel.add(new JLabel(&quot;Item Name:&quot;));</span>
+<span class="nc" id="L150">        formPanel.add(nameField);</span>
+<span class="nc" id="L151">        formPanel.add(new JLabel(&quot;Description:&quot;));</span>
+<span class="nc" id="L152">        formPanel.add(descField);</span>
+<span class="nc" id="L153">        formPanel.add(new JLabel(&quot;Category:&quot;));</span>
+<span class="nc" id="L154">        formPanel.add(categoryCombo);</span>
+<span class="nc" id="L155">        formPanel.add(new JLabel(&quot;Unit:&quot;));</span>
+<span class="nc" id="L156">        formPanel.add(unitField);</span>
+<span class="nc" id="L157">        formPanel.add(new JLabel(&quot;Selling Price (Rs.):&quot;));</span>
+<span class="nc" id="L158">        formPanel.add(sellPriceField);</span>
+<span class="nc" id="L159">        formPanel.add(new JLabel(&quot;Reorder Level:&quot;));</span>
+<span class="nc" id="L160">        formPanel.add(reorderField);</span>
+        
+<span class="nc" id="L162">        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));</span>
+<span class="nc" id="L163">        JButton saveBtn = new JButton(&quot;Save&quot;);</span>
+<span class="nc" id="L164">        JButton cancelBtn = new JButton(&quot;Cancel&quot;);</span>
+        
+<span class="nc" id="L166">        saveBtn.addActionListener(e -&gt; {</span>
+            try {
+<span class="nc" id="L168">                String catStr = (String) categoryCombo.getSelectedItem();</span>
+<span class="nc" id="L169">                int categoryId = 1;</span>
+<span class="nc bnc" id="L170" title="All 4 branches missed.">                if (catStr != null &amp;&amp; catStr.contains(&quot; - &quot;)) {</span>
+<span class="nc" id="L171">                    categoryId = Integer.parseInt(catStr.split(&quot; - &quot;)[0]);</span>
+                }
+                
+<span class="nc" id="L174">                Request request = new Request(RequestType.PRODUCT_MANAGEMENT, &quot;addProduct&quot;);</span>
+<span class="nc" id="L175">                request.addParameter(&quot;itemCode&quot;, codeField.getText().trim());</span>
+<span class="nc" id="L176">                request.addParameter(&quot;itemName&quot;, nameField.getText().trim());</span>
+<span class="nc" id="L177">                request.addParameter(&quot;description&quot;, descField.getText().trim());</span>
+<span class="nc" id="L178">                request.addParameter(&quot;categoryId&quot;, categoryId);</span>
+<span class="nc" id="L179">                request.addParameter(&quot;sellingPrice&quot;, new java.math.BigDecimal(sellPriceField.getText().trim()));</span>
+<span class="nc" id="L180">                request.addParameter(&quot;reorderLevel&quot;, Integer.parseInt(reorderField.getText().trim()));</span>
+                
+<span class="nc" id="L182">                Response response = serverConnection.sendRequest(request);</span>
+                
+<span class="nc bnc" id="L184" title="All 2 branches missed.">                if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L185">                    JOptionPane.showMessageDialog(dialog, &quot;Product added successfully!&quot;, &quot;Success&quot;, JOptionPane.INFORMATION_MESSAGE);</span>
+<span class="nc" id="L186">                    dialog.dispose();</span>
+<span class="nc" id="L187">                    loadProducts();</span>
+                } else {
+<span class="nc" id="L189">                    JOptionPane.showMessageDialog(dialog, response.getMessage(), &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+                }
+<span class="nc" id="L191">            } catch (Exception ex) {</span>
+<span class="nc" id="L192">                JOptionPane.showMessageDialog(dialog, &quot;Invalid input: &quot; + ex.getMessage(), &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+<span class="nc" id="L193">            }</span>
+<span class="nc" id="L194">        });</span>
+        
+<span class="nc" id="L196">        cancelBtn.addActionListener(e -&gt; dialog.dispose());</span>
+<span class="nc" id="L197">        buttonPanel.add(saveBtn);</span>
+<span class="nc" id="L198">        buttonPanel.add(cancelBtn);</span>
+        
+<span class="nc" id="L200">        dialog.add(formPanel, BorderLayout.CENTER);</span>
+<span class="nc" id="L201">        dialog.add(buttonPanel, BorderLayout.SOUTH);</span>
+<span class="nc" id="L202">        dialog.setLocationRelativeTo(this);</span>
+<span class="nc" id="L203">        dialog.setVisible(true);</span>
+<span class="nc" id="L204">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,328 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MySQLUserRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.repository.mysql</a> &gt; <span class="el_source">MySQLUserRepository.java</span></div><h1>MySQLUserRepository.java</h1><pre class="source lang-java linenums">package com.syos.repository.mysql;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import com.syos.exception.DatabaseException;
+import com.syos.model.User;
+import com.syos.repository.UserRepository;
+import com.syos.util.ApplicationLogger;
+import com.syos.util.DatabaseConnection;
+
+/**
+ * MySQL implementation of UserRepository.
+ * Implements DAO pattern with JDBC operations.
+ */
+public class MySQLUserRepository implements UserRepository {
+    
+<span class="nc" id="L26">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final DatabaseConnection dbConnection;
+    
+<span class="nc" id="L29">    public MySQLUserRepository() {</span>
+<span class="nc" id="L30">        this.dbConnection = DatabaseConnection.getInstance();</span>
+<span class="nc" id="L31">    }</span>
+    
+    @Override
+    public Optional&lt;User&gt; findByUsername(String username) {
+<span class="nc" id="L35">        String sql = &quot;SELECT * FROM user WHERE username = ?&quot;;</span>
+        
+<span class="nc" id="L37">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L38">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L40">            stmt.setString(1, username);</span>
+<span class="nc" id="L41">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L43" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L44">                return Optional.of(mapResultSetToUser(rs));</span>
+            }
+<span class="nc" id="L46">            return Optional.empty();</span>
+            
+<span class="nc bnc" id="L48" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L49">            logger.error(&quot;Error finding user by username: {}&quot;, username, e);</span>
+<span class="nc" id="L50">            throw new DatabaseException(&quot;Failed to find user by username: &quot; + username, e);</span>
+        }
+    }
+    
+    @Override
+    public Optional&lt;User&gt; findByEmail(String email) {
+<span class="nc" id="L56">        String sql = &quot;SELECT * FROM user WHERE email = ?&quot;;</span>
+        
+<span class="nc" id="L58">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L59">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L61">            stmt.setString(1, email);</span>
+<span class="nc" id="L62">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L64" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L65">                return Optional.of(mapResultSetToUser(rs));</span>
+            }
+<span class="nc" id="L67">            return Optional.empty();</span>
+            
+<span class="nc bnc" id="L69" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L70">            logger.error(&quot;Error finding user by email: {}&quot;, email, e);</span>
+<span class="nc" id="L71">            throw new DatabaseException(&quot;Failed to find user by email: &quot; + email, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;User&gt; findAllActive() {
+<span class="nc" id="L77">        String sql = &quot;SELECT * FROM user WHERE is_active = TRUE ORDER BY username&quot;;</span>
+<span class="nc" id="L78">        List&lt;User&gt; users = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L80">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L81">             Statement stmt = conn.createStatement();</span>
+<span class="nc" id="L82">             ResultSet rs = stmt.executeQuery(sql)) {</span>
+            
+<span class="nc bnc" id="L84" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L85">                users.add(mapResultSetToUser(rs));</span>
+            }
+<span class="nc" id="L87">            return users;</span>
+            
+<span class="nc" id="L89">        } catch (SQLException e) {</span>
+<span class="nc" id="L90">            logger.error(&quot;Error finding active users&quot;, e);</span>
+<span class="nc" id="L91">            throw new DatabaseException(&quot;Failed to retrieve active users&quot;, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;User&gt; findAll() {
+<span class="nc" id="L97">        String sql = &quot;SELECT * FROM user ORDER BY username&quot;;</span>
+<span class="nc" id="L98">        List&lt;User&gt; users = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L100">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L101">             Statement stmt = conn.createStatement();</span>
+<span class="nc" id="L102">             ResultSet rs = stmt.executeQuery(sql)) {</span>
+            
+<span class="nc bnc" id="L104" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L105">                users.add(mapResultSetToUser(rs));</span>
+            }
+<span class="nc" id="L107">            return users;</span>
+            
+<span class="nc" id="L109">        } catch (SQLException e) {</span>
+<span class="nc" id="L110">            logger.error(&quot;Error finding all users&quot;, e);</span>
+<span class="nc" id="L111">            throw new DatabaseException(&quot;Failed to retrieve all users&quot;, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;User&gt; findByRole(Integer roleId) {
+<span class="nc" id="L117">        String sql = &quot;SELECT * FROM user WHERE role_id = ? ORDER BY username&quot;;</span>
+<span class="nc" id="L118">        List&lt;User&gt; users = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L120">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L121">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L123">            stmt.setInt(1, roleId);</span>
+<span class="nc" id="L124">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L126" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L127">                users.add(mapResultSetToUser(rs));</span>
+            }
+<span class="nc" id="L129">            return users;</span>
+            
+<span class="nc" id="L131">        } catch (SQLException e) {</span>
+<span class="nc" id="L132">            logger.error(&quot;Error finding users by role: {}&quot;, roleId, e);</span>
+<span class="nc" id="L133">            throw new DatabaseException(&quot;Failed to find users by role: &quot; + roleId, e);</span>
+        }
+    }
+    
+    @Override
+    public User save(User user) {
+<span class="nc" id="L139">        String sql = &quot;INSERT INTO user (username, password_hash, full_name, email, role_id, is_active, created_at) &quot; +</span>
+                     &quot;VALUES (?, ?, ?, ?, ?, ?, ?)&quot;;
+        
+<span class="nc" id="L142">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L143">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L145">            stmt.setString(1, user.getUsername());</span>
+<span class="nc" id="L146">            stmt.setString(2, user.getPassword());</span>
+<span class="nc" id="L147">            stmt.setString(3, user.getFullName());</span>
+<span class="nc" id="L148">            stmt.setString(4, user.getEmail());</span>
+<span class="nc" id="L149">            stmt.setInt(5, user.getRoleId());</span>
+<span class="nc" id="L150">            stmt.setBoolean(6, user.getIsActive());</span>
+<span class="nc" id="L151">            stmt.setTimestamp(7, Timestamp.valueOf(user.getCreatedAt()));</span>
+            
+<span class="nc" id="L153">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L155" title="All 2 branches missed.">            if (affectedRows == 0) {</span>
+<span class="nc" id="L156">                throw new DatabaseException(&quot;Creating user failed, no rows affected.&quot;);</span>
+            }
+            
+<span class="nc" id="L159">            logger.info(&quot;User created successfully: {}&quot;, user.getUsername());</span>
+<span class="nc" id="L160">            return user;</span>
+            
+<span class="nc" id="L162">        } catch (SQLException e) {</span>
+<span class="nc" id="L163">            logger.error(&quot;Error saving user: {}&quot;, user.getUsername(), e);</span>
+<span class="nc" id="L164">            throw new DatabaseException(&quot;Failed to save user: &quot; + user.getUsername(), e);</span>
+        }
+    }
+    
+    @Override
+    public User create(User user) {
+<span class="nc" id="L170">        return save(user);</span>
+    }
+    
+    @Override
+    public Optional&lt;User&gt; findById(Integer userId) {
+<span class="nc" id="L175">        String sql = &quot;SELECT * FROM user WHERE username = ?&quot;;</span>
+        
+<span class="nc" id="L177">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L178">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+            // Note: User table uses username as primary key, not a numeric ID
+            // This method assumes userId is passed as a username string representation
+            // For proper implementation, the interface should use String for user lookup
+<span class="nc" id="L183">            return findByUsername(String.valueOf(userId));</span>
+            
+<span class="nc" id="L185">        } catch (Exception e) {</span>
+<span class="nc" id="L186">            logger.error(&quot;Error finding user by ID: {}&quot;, userId, e);</span>
+<span class="nc" id="L187">            return Optional.empty();</span>
+        }
+    }
+    
+    @Override
+    public List&lt;User&gt; findByRoleId(Integer roleId) {
+<span class="nc" id="L193">        return findByRole(roleId);</span>
+    }
+    
+    @Override
+    public List&lt;User&gt; findActiveUsers() {
+<span class="nc" id="L198">        return findAllActive();</span>
+    }
+    
+    @Override
+    public boolean hasPermission(Integer userId, String permission) {
+        // Implement permission check logic
+        // This is a placeholder - proper implementation would check role permissions
+<span class="nc" id="L205">        return false;</span>
+    }
+    
+    @Override
+    public User update(User user) {
+<span class="nc" id="L210">        String sql = &quot;UPDATE user SET password_hash = ?, full_name = ?, email = ?, role_id = ?, &quot; +</span>
+                     &quot;is_active = ?, updated_at = ? WHERE username = ?&quot;;
+        
+<span class="nc" id="L213">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L214">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L216">            stmt.setString(1, user.getPassword());</span>
+<span class="nc" id="L217">            stmt.setString(2, user.getFullName());</span>
+<span class="nc" id="L218">            stmt.setString(3, user.getEmail());</span>
+<span class="nc" id="L219">            stmt.setInt(4, user.getRoleId());</span>
+<span class="nc" id="L220">            stmt.setBoolean(5, user.getIsActive());</span>
+<span class="nc" id="L221">            stmt.setTimestamp(6, Timestamp.valueOf(user.getUpdatedAt()));</span>
+<span class="nc" id="L222">            stmt.setString(7, user.getUsername());</span>
+            
+<span class="nc" id="L224">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L226" title="All 2 branches missed.">            if (affectedRows == 0) {</span>
+<span class="nc" id="L227">                throw new DatabaseException(&quot;Updating user failed, no rows affected.&quot;);</span>
+            }
+            
+<span class="nc" id="L230">            logger.info(&quot;User updated successfully: {}&quot;, user.getUsername());</span>
+<span class="nc" id="L231">            return user;</span>
+            
+<span class="nc" id="L233">        } catch (SQLException e) {</span>
+<span class="nc" id="L234">            logger.error(&quot;Error updating user: {}&quot;, user.getUsername(), e);</span>
+<span class="nc" id="L235">            throw new DatabaseException(&quot;Failed to update user: &quot; + user.getUsername(), e);</span>
+        }
+    }
+    
+    @Override
+    public boolean delete(String username) {
+<span class="nc" id="L241">        String sql = &quot;DELETE FROM user WHERE username = ?&quot;;</span>
+        
+<span class="nc" id="L243">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L244">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L246">            stmt.setString(1, username);</span>
+<span class="nc" id="L247">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L249" title="All 2 branches missed.">            if (affectedRows &gt; 0) {</span>
+<span class="nc" id="L250">                logger.info(&quot;User deleted successfully: {}&quot;, username);</span>
+<span class="nc" id="L251">                return true;</span>
+            }
+<span class="nc" id="L253">            return false;</span>
+            
+<span class="nc bnc" id="L255" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L256">            logger.error(&quot;Error deleting user: {}&quot;, username, e);</span>
+<span class="nc" id="L257">            throw new DatabaseException(&quot;Failed to delete user: &quot; + username, e);</span>
+        }
+    }
+    
+    @Override
+    public Optional&lt;User&gt; authenticate(String username, String hashedPassword) {
+<span class="nc" id="L263">        String sql = &quot;SELECT * FROM user WHERE username = ? AND password_hash = ? AND is_active = TRUE&quot;;</span>
+        
+<span class="nc" id="L265">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L266">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L268">            stmt.setString(1, username);</span>
+<span class="nc" id="L269">            stmt.setString(2, hashedPassword);</span>
+<span class="nc" id="L270">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L272" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L273">                User user = mapResultSetToUser(rs);</span>
+<span class="nc" id="L274">                logger.info(&quot;User authenticated successfully: {}&quot;, username);</span>
+<span class="nc" id="L275">                return Optional.of(user);</span>
+            }
+<span class="nc" id="L277">            return Optional.empty();</span>
+            
+<span class="nc bnc" id="L279" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L280">            logger.error(&quot;Error authenticating user: {}&quot;, username, e);</span>
+<span class="nc" id="L281">            throw new DatabaseException(&quot;Failed to authenticate user: &quot; + username, e);</span>
+        }
+    }
+    
+    @Override
+    public void updateLastLogin(String username) {
+<span class="nc" id="L287">        String sql = &quot;UPDATE user SET last_login = ? WHERE username = ?&quot;;</span>
+        
+<span class="nc" id="L289">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L290">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L292">            stmt.setTimestamp(1, Timestamp.valueOf(LocalDateTime.now()));</span>
+<span class="nc" id="L293">            stmt.setString(2, username);</span>
+            
+<span class="nc" id="L295">            stmt.executeUpdate();</span>
+<span class="nc" id="L296">            logger.debug(&quot;Last login updated for user: {}&quot;, username);</span>
+            
+<span class="nc" id="L298">        } catch (SQLException e) {</span>
+<span class="nc" id="L299">            logger.error(&quot;Error updating last login for user: {}&quot;, username, e);</span>
+<span class="nc" id="L300">            throw new DatabaseException(&quot;Failed to update last login: &quot; + username, e);</span>
+<span class="nc" id="L301">        }</span>
+<span class="nc" id="L302">    }</span>
+    
+    private User mapResultSetToUser(ResultSet rs) throws SQLException {
+<span class="nc" id="L305">        User user = new User();</span>
+<span class="nc" id="L306">        user.setUserId(rs.getInt(&quot;user_id&quot;));</span>
+<span class="nc" id="L307">        user.setUsername(rs.getString(&quot;username&quot;));</span>
+<span class="nc" id="L308">        user.setPassword(rs.getString(&quot;password_hash&quot;));</span>
+<span class="nc" id="L309">        user.setFullName(rs.getString(&quot;full_name&quot;));</span>
+<span class="nc" id="L310">        user.setEmail(rs.getString(&quot;email&quot;));</span>
+<span class="nc" id="L311">        user.setRoleId(rs.getInt(&quot;role_id&quot;));</span>
+<span class="nc" id="L312">        user.setIsActive(rs.getBoolean(&quot;is_active&quot;));</span>
+<span class="nc" id="L313">        user.setCreatedAt(rs.getTimestamp(&quot;created_at&quot;).toLocalDateTime());</span>
+        
+<span class="nc" id="L315">        Timestamp updatedAt = rs.getTimestamp(&quot;updated_at&quot;);</span>
+<span class="nc bnc" id="L316" title="All 2 branches missed.">        if (updatedAt != null) {</span>
+<span class="nc" id="L317">            user.setUpdatedAt(updatedAt.toLocalDateTime());</span>
+        }
+        
+<span class="nc" id="L320">        Timestamp lastLogin = rs.getTimestamp(&quot;last_login&quot;);</span>
+<span class="nc bnc" id="L321" title="All 2 branches missed.">        if (lastLogin != null) {</span>
+<span class="nc" id="L322">            user.setLastLogin(lastLogin.toLocalDateTime());</span>
+        }
+        
+<span class="nc" id="L325">        return user;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

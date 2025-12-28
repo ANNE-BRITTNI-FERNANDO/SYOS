@@ -1,0 +1,342 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MySQLBillItemRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.repository.mysql</a> &gt; <span class="el_source">MySQLBillItemRepository.java</span></div><h1>MySQLBillItemRepository.java</h1><pre class="source lang-java linenums">package com.syos.repository.mysql;
+
+import com.syos.exception.DatabaseException;
+import com.syos.model.BillItem;
+import com.syos.model.Batch;
+import com.syos.model.Item;
+import com.syos.repository.BillItemRepository;
+import com.syos.repository.BatchRepository;
+import com.syos.repository.ItemRepository;
+import com.syos.util.ApplicationLogger;
+import com.syos.util.DatabaseConnection;
+
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * MySQL implementation of BillItemRepository.
+ * Implements DAO pattern with JDBC operations.
+ */
+public class MySQLBillItemRepository implements BillItemRepository {
+    
+<span class="nc" id="L24">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final DatabaseConnection dbConnection;
+    private final BatchRepository batchRepository;
+    private final ItemRepository itemRepository;
+    
+<span class="nc" id="L29">    public MySQLBillItemRepository() {</span>
+<span class="nc" id="L30">        this.dbConnection = DatabaseConnection.getInstance();</span>
+<span class="nc" id="L31">        this.batchRepository = new MySQLBatchRepository();</span>
+<span class="nc" id="L32">        this.itemRepository = new MySQLItemRepository();</span>
+<span class="nc" id="L33">    }</span>
+    
+    @Override
+    public Optional&lt;BillItem&gt; findById(Integer billItemId) {
+<span class="nc" id="L37">        String sql = &quot;SELECT * FROM BillItem WHERE bill_item_id = ?&quot;;</span>
+        
+<span class="nc" id="L39">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L40">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L42">            stmt.setInt(1, billItemId);</span>
+<span class="nc" id="L43">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L45" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L46">                return Optional.of(mapResultSetToBillItem(rs));</span>
+            }
+<span class="nc" id="L48">            return Optional.empty();</span>
+            
+<span class="nc bnc" id="L50" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L51">            logger.error(&quot;Error finding bill item by ID: {}&quot;, billItemId, e);</span>
+<span class="nc" id="L52">            throw new DatabaseException(&quot;Failed to find bill item by ID: &quot; + billItemId, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;BillItem&gt; findByBillSerialNo(Integer billSerialNo) {
+<span class="nc" id="L58">        String sql = &quot;SELECT * FROM BillItem WHERE bill_id = ? ORDER BY bill_item_id&quot;;</span>
+<span class="nc" id="L59">        List&lt;BillItem&gt; billItems = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L61">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L62">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L64">            stmt.setInt(1, billSerialNo);</span>
+<span class="nc" id="L65">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L67" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L68">                billItems.add(mapResultSetToBillItem(rs));</span>
+            }
+<span class="nc" id="L70">            return billItems;</span>
+            
+<span class="nc" id="L72">        } catch (SQLException e) {</span>
+<span class="nc" id="L73">            logger.error(&quot;Error finding bill items by bill serial number: {}&quot;, billSerialNo, e);</span>
+<span class="nc" id="L74">            throw new DatabaseException(&quot;Failed to find bill items by serial number: &quot; + billSerialNo, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;BillItem&gt; findByItemCode(String itemCode) {
+<span class="nc" id="L80">        String sql = &quot;SELECT * FROM BillItem WHERE item_id = ? ORDER BY bill_id DESC&quot;;</span>
+<span class="nc" id="L81">        List&lt;BillItem&gt; billItems = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L83">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L84">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L86">            stmt.setInt(1, Integer.parseInt(itemCode));</span>
+<span class="nc" id="L87">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L89" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L90">                billItems.add(mapResultSetToBillItem(rs));</span>
+            }
+<span class="nc" id="L92">            return billItems;</span>
+            
+<span class="nc" id="L94">        } catch (SQLException e) {</span>
+<span class="nc" id="L95">            logger.error(&quot;Error finding bill items by item code: {}&quot;, itemCode, e);</span>
+<span class="nc" id="L96">            throw new DatabaseException(&quot;Failed to find bill items by item code: &quot; + itemCode, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;BillItem&gt; findByBatchId(Integer batchId) {
+<span class="nc" id="L102">        String sql = &quot;SELECT * FROM BillItem WHERE batch_id = ? ORDER BY bill_id DESC&quot;;</span>
+<span class="nc" id="L103">        List&lt;BillItem&gt; billItems = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L105">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L106">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L108">            stmt.setInt(1, batchId);</span>
+<span class="nc" id="L109">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L111" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L112">                billItems.add(mapResultSetToBillItem(rs));</span>
+            }
+<span class="nc" id="L114">            return billItems;</span>
+            
+<span class="nc" id="L116">        } catch (SQLException e) {</span>
+<span class="nc" id="L117">            logger.error(&quot;Error finding bill items by batch ID: {}&quot;, batchId, e);</span>
+<span class="nc" id="L118">            throw new DatabaseException(&quot;Failed to find bill items by batch ID: &quot; + batchId, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;BillItem&gt; findAll() {
+<span class="nc" id="L124">        String sql = &quot;SELECT * FROM BillItem ORDER BY bill_id DESC, bill_item_id&quot;;</span>
+<span class="nc" id="L125">        List&lt;BillItem&gt; billItems = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L127">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L128">             Statement stmt = conn.createStatement();</span>
+<span class="nc" id="L129">             ResultSet rs = stmt.executeQuery(sql)) {</span>
+            
+<span class="nc bnc" id="L131" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L132">                billItems.add(mapResultSetToBillItem(rs));</span>
+            }
+<span class="nc" id="L134">            return billItems;</span>
+            
+<span class="nc" id="L136">        } catch (SQLException e) {</span>
+<span class="nc" id="L137">            logger.error(&quot;Error finding all bill items&quot;, e);</span>
+<span class="nc" id="L138">            throw new DatabaseException(&quot;Failed to retrieve all bill items&quot;, e);</span>
+        }
+    }
+    
+    @Override
+    public BillItem save(BillItem billItem) {
+<span class="nc" id="L144">        String sql = &quot;INSERT INTO BillItem (bill_id, item_id, batch_id, quantity, &quot; +</span>
+                     &quot;unit_price, total_amount) VALUES (?, ?, ?, ?, ?, ?)&quot;;
+        
+<span class="nc" id="L147">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L148">             PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {</span>
+            
+<span class="nc" id="L150">            stmt.setInt(1, billItem.getBillId());</span>
+<span class="nc" id="L151">            stmt.setInt(2, billItem.getItemId());</span>
+<span class="nc" id="L152">            stmt.setInt(3, billItem.getBatchId());</span>
+<span class="nc" id="L153">            stmt.setInt(4, billItem.getQuantity());</span>
+<span class="nc" id="L154">            stmt.setBigDecimal(5, billItem.getUnitPrice());</span>
+<span class="nc" id="L155">            stmt.setBigDecimal(6, billItem.getTotalAmount());</span>
+            
+<span class="nc" id="L157">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L159" title="All 2 branches missed.">            if (affectedRows == 0) {</span>
+<span class="nc" id="L160">                throw new DatabaseException(&quot;Creating bill item failed, no rows affected.&quot;);</span>
+            }
+            
+<span class="nc" id="L163">            try (ResultSet generatedKeys = stmt.getGeneratedKeys()) {</span>
+<span class="nc bnc" id="L164" title="All 2 branches missed.">                if (generatedKeys.next()) {</span>
+<span class="nc" id="L165">                    billItem.setBillItemId(generatedKeys.getInt(1));</span>
+<span class="nc" id="L166">                    logger.info(&quot;Bill item created successfully with ID: {}&quot;, billItem.getBillItemId());</span>
+<span class="nc" id="L167">                    return billItem;</span>
+                } else {
+<span class="nc" id="L169">                    throw new DatabaseException(&quot;Creating bill item failed, no ID obtained.&quot;);</span>
+                }
+            }
+            
+<span class="nc" id="L173">        } catch (SQLException e) {</span>
+<span class="nc" id="L174">            logger.error(&quot;Error saving bill item for bill: {}&quot;, billItem.getBillId(), e);</span>
+<span class="nc" id="L175">            throw new DatabaseException(&quot;Failed to save bill item&quot;, e);</span>
+        }
+    }
+    
+    @Override
+    public BillItem create(BillItem billItem) {
+<span class="nc" id="L181">        return save(billItem);</span>
+    }
+    
+    @Override
+    public List&lt;BillItem&gt; findByBillId(Integer billId) {
+<span class="nc" id="L186">        String sql = &quot;SELECT * FROM BillItem WHERE bill_id = ? ORDER BY bill_item_id&quot;;</span>
+<span class="nc" id="L187">        List&lt;BillItem&gt; billItems = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L189">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L190">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L192">            stmt.setInt(1, billId);</span>
+<span class="nc" id="L193">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L195" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L196">                billItems.add(mapResultSetToBillItem(rs));</span>
+            }
+<span class="nc" id="L198">            return billItems;</span>
+            
+<span class="nc" id="L200">        } catch (SQLException e) {</span>
+<span class="nc" id="L201">            logger.error(&quot;Error finding bill items by bill ID: {}&quot;, billId, e);</span>
+<span class="nc" id="L202">            throw new DatabaseException(&quot;Failed to find bill items by bill ID: &quot; + billId, e);</span>
+        }
+    }
+    
+    @Override
+    public BillItem update(BillItem billItem) {
+<span class="nc" id="L208">        String sql = &quot;UPDATE BillItem SET bill_id = ?, item_id = ?, batch_id = ?, &quot; +</span>
+                     &quot;quantity = ?, unit_price = ?, total_amount = ? &quot; +
+                     &quot;WHERE bill_item_id = ?&quot;;
+        
+<span class="nc" id="L212">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L213">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L215">            stmt.setInt(1, billItem.getBillId());</span>
+<span class="nc" id="L216">            stmt.setInt(2, billItem.getItemId());</span>
+<span class="nc" id="L217">            stmt.setInt(3, billItem.getBatchId());</span>
+<span class="nc" id="L218">            stmt.setInt(4, billItem.getQuantity());</span>
+<span class="nc" id="L219">            stmt.setBigDecimal(5, billItem.getUnitPrice());</span>
+<span class="nc" id="L220">            stmt.setBigDecimal(6, billItem.getTotalAmount());</span>
+<span class="nc" id="L221">            stmt.setInt(7, billItem.getBillItemId());</span>
+            
+<span class="nc" id="L223">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L225" title="All 2 branches missed.">            if (affectedRows == 0) {</span>
+<span class="nc" id="L226">                throw new DatabaseException(&quot;Updating bill item failed, no rows affected.&quot;);</span>
+            }
+            
+<span class="nc" id="L229">            logger.info(&quot;Bill item updated successfully: {}&quot;, billItem.getBillItemId());</span>
+<span class="nc" id="L230">            return billItem;</span>
+            
+<span class="nc" id="L232">        } catch (SQLException e) {</span>
+<span class="nc" id="L233">            logger.error(&quot;Error updating bill item: {}&quot;, billItem.getBillItemId(), e);</span>
+<span class="nc" id="L234">            throw new DatabaseException(&quot;Failed to update bill item: &quot; + billItem.getBillItemId(), e);</span>
+        }
+    }
+    
+    @Override
+    public boolean delete(Integer billItemId) {
+<span class="nc" id="L240">        String sql = &quot;DELETE FROM BillItem WHERE bill_item_id = ?&quot;;</span>
+        
+<span class="nc" id="L242">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L243">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L245">            stmt.setInt(1, billItemId);</span>
+<span class="nc" id="L246">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L248" title="All 2 branches missed.">            if (affectedRows &gt; 0) {</span>
+<span class="nc" id="L249">                logger.info(&quot;Bill item deleted successfully: {}&quot;, billItemId);</span>
+<span class="nc" id="L250">                return true;</span>
+            }
+<span class="nc" id="L252">            return false;</span>
+            
+<span class="nc bnc" id="L254" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L255">            logger.error(&quot;Error deleting bill item: {}&quot;, billItemId, e);</span>
+<span class="nc" id="L256">            throw new DatabaseException(&quot;Failed to delete bill item: &quot; + billItemId, e);</span>
+        }
+    }
+    
+    @Override
+    public boolean deleteByBillSerialNo(Integer billSerialNo) {
+<span class="nc" id="L262">        String sql = &quot;DELETE FROM BillItem WHERE bill_id = ?&quot;;</span>
+        
+<span class="nc" id="L264">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L265">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L267">            stmt.setInt(1, billSerialNo);</span>
+<span class="nc" id="L268">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L270" title="All 2 branches missed.">            if (affectedRows &gt; 0) {</span>
+<span class="nc" id="L271">                logger.info(&quot;Deleted {} bill items for bill: {}&quot;, affectedRows, billSerialNo);</span>
+<span class="nc" id="L272">                return true;</span>
+            }
+<span class="nc" id="L274">            return false;</span>
+            
+<span class="nc bnc" id="L276" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L277">            logger.error(&quot;Error deleting bill items for bill: {}&quot;, billSerialNo, e);</span>
+<span class="nc" id="L278">            throw new DatabaseException(&quot;Failed to delete bill items for bill: &quot; + billSerialNo, e);</span>
+        }
+    }
+    
+    @Override
+    public int getTotalQuantitySold(String itemCode) {
+<span class="nc" id="L284">        String sql = &quot;SELECT COALESCE(SUM(quantity), 0) as total_quantity FROM BillItem &quot; +</span>
+                     &quot;WHERE item_id = ?&quot;;
+        
+<span class="nc" id="L287">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L288">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L290">            stmt.setInt(1, Integer.parseInt(itemCode));</span>
+<span class="nc" id="L291">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L293" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L294">                return rs.getInt(&quot;total_quantity&quot;);</span>
+            }
+<span class="nc" id="L296">            return 0;</span>
+            
+<span class="nc bnc" id="L298" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L299">            logger.error(&quot;Error getting total quantity sold for item: {}&quot;, itemCode, e);</span>
+<span class="nc" id="L300">            throw new DatabaseException(&quot;Failed to get total quantity sold: &quot; + itemCode, e);</span>
+        }
+    }
+    
+    private BillItem mapResultSetToBillItem(ResultSet rs) throws SQLException {
+<span class="nc" id="L305">        BillItem billItem = new BillItem();</span>
+<span class="nc" id="L306">        billItem.setBillItemId(rs.getInt(&quot;bill_item_id&quot;));</span>
+<span class="nc" id="L307">        billItem.setBillId(rs.getInt(&quot;bill_id&quot;));</span>
+<span class="nc" id="L308">        billItem.setItemId(rs.getInt(&quot;item_id&quot;));</span>
+<span class="nc" id="L309">        billItem.setBatchId(rs.getInt(&quot;batch_id&quot;));</span>
+<span class="nc" id="L310">        billItem.setQuantity(rs.getInt(&quot;quantity&quot;));</span>
+<span class="nc" id="L311">        billItem.setUnitPrice(rs.getBigDecimal(&quot;unit_price&quot;));</span>
+<span class="nc" id="L312">        billItem.setTotalAmount(rs.getBigDecimal(&quot;total_amount&quot;));</span>
+        
+        // Load associated Batch object
+<span class="nc" id="L315">        int batchId = rs.getInt(&quot;batch_id&quot;);</span>
+<span class="nc" id="L316">        logger.debug(&quot;Loading Batch with ID {} for BillItem {}&quot;, batchId, billItem.getBillItemId());</span>
+<span class="nc" id="L317">        Optional&lt;Batch&gt; batchOpt = batchRepository.findById(batchId);</span>
+<span class="nc bnc" id="L318" title="All 2 branches missed.">        if (batchOpt.isPresent()) {</span>
+<span class="nc" id="L319">            billItem.setBatch(batchOpt.get());</span>
+<span class="nc" id="L320">            logger.debug(&quot;Successfully loaded Batch {} for BillItem {}&quot;, batchId, billItem.getBillItemId());</span>
+        } else {
+<span class="nc" id="L322">            logger.error(&quot;Failed to load Batch with ID {} for BillItem {} - Batch not found in database&quot;, </span>
+<span class="nc" id="L323">                batchId, billItem.getBillItemId());</span>
+        }
+        
+        // Load associated Item object using numeric item_id
+<span class="nc" id="L327">        int itemId = rs.getInt(&quot;item_id&quot;);</span>
+<span class="nc" id="L328">        logger.debug(&quot;Loading Item with ID {} for BillItem {}&quot;, itemId, billItem.getBillItemId());</span>
+<span class="nc" id="L329">        MySQLItemRepository mysqlItemRepo = (MySQLItemRepository) itemRepository;</span>
+<span class="nc" id="L330">        Optional&lt;Item&gt; itemOpt = mysqlItemRepo.findByNumericId(itemId);</span>
+<span class="nc bnc" id="L331" title="All 2 branches missed.">        if (itemOpt.isPresent()) {</span>
+<span class="nc" id="L332">            billItem.setItem(itemOpt.get());</span>
+<span class="nc" id="L333">            logger.debug(&quot;Successfully loaded Item {} for BillItem {}&quot;, itemId, billItem.getBillItemId());</span>
+        } else {
+<span class="nc" id="L335">            logger.error(&quot;Failed to load Item with ID {} for BillItem {} - Item not found in database&quot;, </span>
+<span class="nc" id="L336">                itemId, billItem.getBillItemId());</span>
+        }
+        
+<span class="nc" id="L339">        return billItem;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

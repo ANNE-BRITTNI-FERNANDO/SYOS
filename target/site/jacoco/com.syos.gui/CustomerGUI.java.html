@@ -1,0 +1,383 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CustomerGUI.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.gui</a> &gt; <span class="el_source">CustomerGUI.java</span></div><h1>CustomerGUI.java</h1><pre class="source lang-java linenums">package com.syos.gui;
+
+import com.syos.client.ServerConnection;
+import com.syos.network.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Customer GUI - Online shopping interface.
+ * Allows customers to browse products, manage cart, and view profile.
+ */
+public class CustomerGUI extends JFrame {
+    
+<span class="nc" id="L22">    private static final Logger logger = LoggerFactory.getLogger(&quot;SYOS_APPLICATION&quot;);</span>
+    
+    private ServerConnection serverConnection;
+    private String username;
+    
+    private JTabbedPane tabbedPane;
+    private JTable productsTable, cartTable;
+    private DefaultTableModel productsTableModel, cartTableModel;
+    private JTextField searchField;
+    private JLabel totalLabel;
+    private JTextArea profileArea;
+    
+    private List&lt;CartItem&gt; cartItems;
+    
+    public CustomerGUI(ServerConnection serverConnection, String username) {
+<span class="nc" id="L37">        super(&quot;SYOS Online Store - &quot; + username);</span>
+<span class="nc" id="L38">        this.serverConnection = serverConnection;</span>
+<span class="nc" id="L39">        this.username = username;</span>
+<span class="nc" id="L40">        this.cartItems = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L42">        initializeUI();</span>
+<span class="nc" id="L43">        loadProducts();</span>
+<span class="nc" id="L44">        loadProfile();</span>
+        
+<span class="nc" id="L46">        logger.info(&quot;Customer GUI launched for user: {}&quot;, username);</span>
+<span class="nc" id="L47">    }</span>
+    
+    private void initializeUI() {
+<span class="nc" id="L50">        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);</span>
+<span class="nc" id="L51">        setSize(1100, 700);</span>
+<span class="nc" id="L52">        setLocationRelativeTo(null);</span>
+        
+<span class="nc" id="L54">        JPanel mainPanel = new JPanel(new BorderLayout());</span>
+        
+        // Header
+<span class="nc" id="L57">        JPanel headerPanel = createHeaderPanel();</span>
+<span class="nc" id="L58">        mainPanel.add(headerPanel, BorderLayout.NORTH);</span>
+        
+        // Tabbed pane
+<span class="nc" id="L61">        tabbedPane = new JTabbedPane();</span>
+        
+        // Products tab
+<span class="nc" id="L64">        JPanel productsPanel = createProductsPanel();</span>
+<span class="nc" id="L65">        tabbedPane.addTab(&quot;Browse Products&quot;, productsPanel);</span>
+        
+        // Cart tab
+<span class="nc" id="L68">        JPanel cartPanel = createCartPanel();</span>
+<span class="nc" id="L69">        tabbedPane.addTab(&quot;My Cart&quot;, cartPanel);</span>
+        
+        // Profile tab
+<span class="nc" id="L72">        JPanel profilePanel = createProfilePanel();</span>
+<span class="nc" id="L73">        tabbedPane.addTab(&quot;My Profile&quot;, profilePanel);</span>
+        
+<span class="nc" id="L75">        mainPanel.add(tabbedPane, BorderLayout.CENTER);</span>
+        
+<span class="nc" id="L77">        add(mainPanel);</span>
+<span class="nc" id="L78">        setVisible(true);</span>
+<span class="nc" id="L79">    }</span>
+    
+    private JPanel createHeaderPanel() {
+<span class="nc" id="L82">        JPanel headerPanel = new JPanel(new BorderLayout());</span>
+<span class="nc" id="L83">        headerPanel.setBackground(new Color(33, 150, 243));</span>
+<span class="nc" id="L84">        headerPanel.setPreferredSize(new Dimension(0, 50));</span>
+<span class="nc" id="L85">        headerPanel.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));</span>
+        
+<span class="nc" id="L87">        JLabel titleLabel = new JLabel(&quot;SYOS ONLINE STORE&quot;);</span>
+<span class="nc" id="L88">        titleLabel.setFont(new Font(&quot;Arial&quot;, Font.BOLD, 18));</span>
+<span class="nc" id="L89">        titleLabel.setForeground(Color.WHITE);</span>
+        
+<span class="nc" id="L91">        JPanel userPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));</span>
+<span class="nc" id="L92">        userPanel.setBackground(new Color(33, 150, 243));</span>
+        
+<span class="nc" id="L94">        JLabel userLabel = new JLabel(&quot;Welcome, &quot; + username);</span>
+<span class="nc" id="L95">        userLabel.setFont(new Font(&quot;Arial&quot;, Font.PLAIN, 14));</span>
+<span class="nc" id="L96">        userLabel.setForeground(Color.WHITE);</span>
+        
+<span class="nc" id="L98">        JButton logoutButton = new JButton(&quot;Logout&quot;);</span>
+<span class="nc" id="L99">        logoutButton.setBackground(new Color(244, 67, 54));</span>
+<span class="nc" id="L100">        logoutButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L101">        logoutButton.setFocusPainted(false);</span>
+<span class="nc" id="L102">        logoutButton.setBorderPainted(false);</span>
+<span class="nc" id="L103">        logoutButton.addActionListener(e -&gt; handleLogout());</span>
+        
+<span class="nc" id="L105">        userPanel.add(userLabel);</span>
+<span class="nc" id="L106">        userPanel.add(Box.createHorizontalStrut(15));</span>
+<span class="nc" id="L107">        userPanel.add(logoutButton);</span>
+        
+<span class="nc" id="L109">        headerPanel.add(titleLabel, BorderLayout.WEST);</span>
+<span class="nc" id="L110">        headerPanel.add(userPanel, BorderLayout.EAST);</span>
+        
+<span class="nc" id="L112">        return headerPanel;</span>
+    }
+    
+    private JPanel createProductsPanel() {
+<span class="nc" id="L116">        JPanel panel = new JPanel(new BorderLayout(10, 10));</span>
+<span class="nc" id="L117">        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));</span>
+        
+        // Search panel
+<span class="nc" id="L120">        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));</span>
+<span class="nc" id="L121">        searchPanel.add(new JLabel(&quot;Search Products:&quot;));</span>
+<span class="nc" id="L122">        searchField = new JTextField(30);</span>
+<span class="nc" id="L123">        searchPanel.add(searchField);</span>
+<span class="nc" id="L124">        JButton searchButton = new JButton(&quot;Search&quot;);</span>
+<span class="nc" id="L125">        searchButton.addActionListener(e -&gt; loadProducts());</span>
+<span class="nc" id="L126">        searchPanel.add(searchButton);</span>
+        
+        // Products table
+<span class="nc" id="L129">        String[] columns = {&quot;Item Code&quot;, &quot;Product Name&quot;, &quot;Category&quot;, &quot;Price&quot;, &quot;In Stock&quot;};</span>
+<span class="nc" id="L130">        productsTableModel = new DefaultTableModel(columns, 0) {</span>
+            @Override
+            public boolean isCellEditable(int row, int column) {
+<span class="nc" id="L133">                return false;</span>
+            }
+        };
+<span class="nc" id="L136">        productsTable = new JTable(productsTableModel);</span>
+<span class="nc" id="L137">        JScrollPane scrollPane = new JScrollPane(productsTable);</span>
+        
+        // Add to cart button
+<span class="nc" id="L140">        JPanel actionsPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));</span>
+<span class="nc" id="L141">        JButton addToCartButton = new JButton(&quot;Add Selected to Cart&quot;);</span>
+<span class="nc" id="L142">        addToCartButton.setBackground(new Color(76, 175, 80));</span>
+<span class="nc" id="L143">        addToCartButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L144">        addToCartButton.addActionListener(e -&gt; handleAddToCart());</span>
+<span class="nc" id="L145">        actionsPanel.add(addToCartButton);</span>
+        
+<span class="nc" id="L147">        panel.add(searchPanel, BorderLayout.NORTH);</span>
+<span class="nc" id="L148">        panel.add(scrollPane, BorderLayout.CENTER);</span>
+<span class="nc" id="L149">        panel.add(actionsPanel, BorderLayout.SOUTH);</span>
+        
+<span class="nc" id="L151">        return panel;</span>
+    }
+    
+    private JPanel createCartPanel() {
+<span class="nc" id="L155">        JPanel panel = new JPanel(new BorderLayout(10, 10));</span>
+<span class="nc" id="L156">        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));</span>
+        
+        // Cart table
+<span class="nc" id="L159">        String[] columns = {&quot;Item Code&quot;, &quot;Product Name&quot;, &quot;Price&quot;, &quot;Quantity&quot;, &quot;Total&quot;};</span>
+<span class="nc" id="L160">        cartTableModel = new DefaultTableModel(columns, 0);</span>
+<span class="nc" id="L161">        cartTable = new JTable(cartTableModel);</span>
+<span class="nc" id="L162">        JScrollPane scrollPane = new JScrollPane(cartTable);</span>
+        
+        // Bottom panel - actions and total
+<span class="nc" id="L165">        JPanel bottomPanel = new JPanel(new BorderLayout());</span>
+        
+<span class="nc" id="L167">        JPanel actionsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));</span>
+<span class="nc" id="L168">        JButton updateButton = new JButton(&quot;Update Quantity&quot;);</span>
+<span class="nc" id="L169">        updateButton.addActionListener(e -&gt; handleUpdateQuantity());</span>
+<span class="nc" id="L170">        actionsPanel.add(updateButton);</span>
+        
+<span class="nc" id="L172">        JButton removeButton = new JButton(&quot;Remove Selected&quot;);</span>
+<span class="nc" id="L173">        removeButton.setBackground(new Color(244, 67, 54));</span>
+<span class="nc" id="L174">        removeButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L175">        removeButton.addActionListener(e -&gt; handleRemoveFromCart());</span>
+<span class="nc" id="L176">        actionsPanel.add(removeButton);</span>
+        
+<span class="nc" id="L178">        JButton clearButton = new JButton(&quot;Clear Cart&quot;);</span>
+<span class="nc" id="L179">        clearButton.addActionListener(e -&gt; handleClearCart());</span>
+<span class="nc" id="L180">        actionsPanel.add(clearButton);</span>
+        
+<span class="nc" id="L182">        JPanel totalPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));</span>
+<span class="nc" id="L183">        totalPanel.add(new JLabel(&quot;Total: &quot;));</span>
+<span class="nc" id="L184">        totalLabel = new JLabel(&quot;Rs. 0.00&quot;);</span>
+<span class="nc" id="L185">        totalLabel.setFont(new Font(&quot;Arial&quot;, Font.BOLD, 18));</span>
+<span class="nc" id="L186">        totalLabel.setForeground(new Color(0, 128, 0));</span>
+<span class="nc" id="L187">        totalPanel.add(totalLabel);</span>
+        
+<span class="nc" id="L189">        JButton checkoutButton = new JButton(&quot;Checkout&quot;);</span>
+<span class="nc" id="L190">        checkoutButton.setFont(new Font(&quot;Arial&quot;, Font.BOLD, 14));</span>
+<span class="nc" id="L191">        checkoutButton.setBackground(new Color(76, 175, 80));</span>
+<span class="nc" id="L192">        checkoutButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L193">        checkoutButton.addActionListener(e -&gt; handleCheckout());</span>
+<span class="nc" id="L194">        totalPanel.add(checkoutButton);</span>
+        
+<span class="nc" id="L196">        bottomPanel.add(actionsPanel, BorderLayout.WEST);</span>
+<span class="nc" id="L197">        bottomPanel.add(totalPanel, BorderLayout.EAST);</span>
+        
+<span class="nc" id="L199">        panel.add(scrollPane, BorderLayout.CENTER);</span>
+<span class="nc" id="L200">        panel.add(bottomPanel, BorderLayout.SOUTH);</span>
+        
+<span class="nc" id="L202">        return panel;</span>
+    }
+    
+    private JPanel createProfilePanel() {
+<span class="nc" id="L206">        JPanel panel = new JPanel(new BorderLayout(10, 10));</span>
+<span class="nc" id="L207">        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));</span>
+        
+<span class="nc" id="L209">        profileArea = new JTextArea(15, 50);</span>
+<span class="nc" id="L210">        profileArea.setEditable(false);</span>
+<span class="nc" id="L211">        profileArea.setFont(new Font(&quot;Monospaced&quot;, Font.PLAIN, 14));</span>
+<span class="nc" id="L212">        JScrollPane scrollPane = new JScrollPane(profileArea);</span>
+        
+<span class="nc" id="L214">        JButton refreshButton = new JButton(&quot;Refresh Profile&quot;);</span>
+<span class="nc" id="L215">        refreshButton.addActionListener(e -&gt; loadProfile());</span>
+        
+<span class="nc" id="L217">        panel.add(scrollPane, BorderLayout.CENTER);</span>
+<span class="nc" id="L218">        panel.add(refreshButton, BorderLayout.SOUTH);</span>
+        
+<span class="nc" id="L220">        return panel;</span>
+    }
+    
+    private void loadProducts() {
+<span class="nc" id="L224">        Request request = new Request(RequestType.PRODUCT_MANAGEMENT, &quot;listProducts&quot;);</span>
+<span class="nc" id="L225">        String search = searchField.getText().trim();</span>
+<span class="nc bnc" id="L226" title="All 2 branches missed.">        if (!search.isEmpty()) {</span>
+<span class="nc" id="L227">            request.addParameter(&quot;search&quot;, search);</span>
+        }
+        
+<span class="nc" id="L230">        Response response = serverConnection.sendRequest(request);</span>
+        
+<span class="nc bnc" id="L232" title="All 2 branches missed.">        if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L233">            productsTableModel.setRowCount(0);</span>
+            
+            @SuppressWarnings(&quot;unchecked&quot;)
+<span class="nc" id="L236">            List&lt;Map&lt;String, Object&gt;&gt; products = (List&lt;Map&lt;String, Object&gt;&gt;) response.getData(&quot;products&quot;);</span>
+            
+<span class="nc bnc" id="L238" title="All 2 branches missed.">            if (products != null) {</span>
+<span class="nc bnc" id="L239" title="All 2 branches missed.">                for (Map&lt;String, Object&gt; product : products) {</span>
+<span class="nc" id="L240">                    Integer stock = (Integer) product.get(&quot;stock&quot;);</span>
+<span class="nc" id="L241">                    productsTableModel.addRow(new Object[]{</span>
+<span class="nc" id="L242">                            product.get(&quot;itemCode&quot;),</span>
+<span class="nc" id="L243">                            product.get(&quot;itemName&quot;),</span>
+<span class="nc" id="L244">                            product.get(&quot;category&quot;),</span>
+<span class="nc" id="L245">                            &quot;Rs. &quot; + product.get(&quot;sellPrice&quot;),</span>
+<span class="nc bnc" id="L246" title="All 2 branches missed.">                            stock &gt; 0 ? &quot;Yes&quot; : &quot;Out of Stock&quot;</span>
+                    });
+<span class="nc" id="L248">                }</span>
+            }
+        }
+<span class="nc" id="L251">    }</span>
+    
+    private void loadProfile() {
+<span class="nc" id="L254">        Request request = new Request(RequestType.CUSTOMER_MANAGEMENT, &quot;getProfile&quot;);</span>
+<span class="nc" id="L255">        request.addParameter(&quot;username&quot;, username);</span>
+        
+<span class="nc" id="L257">        Response response = serverConnection.sendRequest(request);</span>
+        
+<span class="nc bnc" id="L259" title="All 2 branches missed.">        if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L260">            StringBuilder sb = new StringBuilder();</span>
+<span class="nc" id="L261">            sb.append(&quot;========== CUSTOMER PROFILE ==========\n\n&quot;);</span>
+<span class="nc" id="L262">            sb.append(&quot;Username: &quot;).append(response.getData(&quot;username&quot;)).append(&quot;\n&quot;);</span>
+<span class="nc" id="L263">            sb.append(&quot;Name: &quot;).append(response.getData(&quot;name&quot;)).append(&quot;\n&quot;);</span>
+<span class="nc" id="L264">            sb.append(&quot;Email: &quot;).append(response.getData(&quot;email&quot;)).append(&quot;\n&quot;);</span>
+<span class="nc" id="L265">            sb.append(&quot;Phone: &quot;).append(response.getData(&quot;phone&quot;)).append(&quot;\n&quot;);</span>
+<span class="nc" id="L266">            sb.append(&quot;\n========================================\n&quot;);</span>
+            
+<span class="nc" id="L268">            profileArea.setText(sb.toString());</span>
+        }
+<span class="nc" id="L270">    }</span>
+    
+    private void handleAddToCart() {
+<span class="nc" id="L273">        int selectedRow = productsTable.getSelectedRow();</span>
+<span class="nc bnc" id="L274" title="All 2 branches missed.">        if (selectedRow == -1) {</span>
+<span class="nc" id="L275">            JOptionPane.showMessageDialog(this, &quot;Please select a product&quot;, &quot;Info&quot;, JOptionPane.INFORMATION_MESSAGE);</span>
+<span class="nc" id="L276">            return;</span>
+        }
+        
+<span class="nc" id="L279">        String itemCode = (String) productsTableModel.getValueAt(selectedRow, 0);</span>
+<span class="nc" id="L280">        String itemName = (String) productsTableModel.getValueAt(selectedRow, 1);</span>
+<span class="nc" id="L281">        String priceStr = (String) productsTableModel.getValueAt(selectedRow, 3);</span>
+<span class="nc" id="L282">        BigDecimal price = new BigDecimal(priceStr.replace(&quot;Rs. &quot;, &quot;&quot;));</span>
+        
+<span class="nc" id="L284">        String qtyStr = JOptionPane.showInputDialog(this, &quot;Enter quantity:&quot;, &quot;1&quot;);</span>
+<span class="nc bnc" id="L285" title="All 2 branches missed.">        if (qtyStr != null) {</span>
+            try {
+<span class="nc" id="L287">                int quantity = Integer.parseInt(qtyStr);</span>
+<span class="nc" id="L288">                cartItems.add(new CartItem(itemCode, itemName, price, quantity));</span>
+<span class="nc" id="L289">                refreshCart();</span>
+<span class="nc" id="L290">                JOptionPane.showMessageDialog(this, &quot;Item added to cart!&quot;, &quot;Success&quot;, JOptionPane.INFORMATION_MESSAGE);</span>
+<span class="nc" id="L291">            } catch (NumberFormatException ex) {</span>
+<span class="nc" id="L292">                JOptionPane.showMessageDialog(this, &quot;Invalid quantity&quot;, &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+<span class="nc" id="L293">            }</span>
+        }
+<span class="nc" id="L295">    }</span>
+    
+    private void handleUpdateQuantity() {
+<span class="nc" id="L298">        int selectedRow = cartTable.getSelectedRow();</span>
+<span class="nc bnc" id="L299" title="All 2 branches missed.">        if (selectedRow == -1) return;</span>
+        
+<span class="nc" id="L301">        String qtyStr = JOptionPane.showInputDialog(this, &quot;Enter new quantity:&quot;, </span>
+<span class="nc" id="L302">                cartTableModel.getValueAt(selectedRow, 3));</span>
+<span class="nc bnc" id="L303" title="All 2 branches missed.">        if (qtyStr != null) {</span>
+            try {
+<span class="nc" id="L305">                int newQty = Integer.parseInt(qtyStr);</span>
+<span class="nc" id="L306">                cartItems.get(selectedRow).quantity = newQty;</span>
+<span class="nc" id="L307">                refreshCart();</span>
+<span class="nc" id="L308">            } catch (NumberFormatException ex) {</span>
+<span class="nc" id="L309">                JOptionPane.showMessageDialog(this, &quot;Invalid quantity&quot;, &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+<span class="nc" id="L310">            }</span>
+        }
+<span class="nc" id="L312">    }</span>
+    
+    private void handleRemoveFromCart() {
+<span class="nc" id="L315">        int selectedRow = cartTable.getSelectedRow();</span>
+<span class="nc bnc" id="L316" title="All 2 branches missed.">        if (selectedRow &gt;= 0) {</span>
+<span class="nc" id="L317">            cartItems.remove(selectedRow);</span>
+<span class="nc" id="L318">            refreshCart();</span>
+        }
+<span class="nc" id="L320">    }</span>
+    
+    private void handleClearCart() {
+<span class="nc" id="L323">        cartItems.clear();</span>
+<span class="nc" id="L324">        refreshCart();</span>
+<span class="nc" id="L325">    }</span>
+    
+    private void refreshCart() {
+<span class="nc" id="L328">        cartTableModel.setRowCount(0);</span>
+<span class="nc" id="L329">        BigDecimal total = BigDecimal.ZERO;</span>
+        
+<span class="nc bnc" id="L331" title="All 2 branches missed.">        for (CartItem item : cartItems) {</span>
+<span class="nc" id="L332">            BigDecimal itemTotal = item.price.multiply(new BigDecimal(item.quantity));</span>
+<span class="nc" id="L333">            total = total.add(itemTotal);</span>
+<span class="nc" id="L334">            cartTableModel.addRow(new Object[]{</span>
+                    item.itemCode,
+                    item.itemName,
+                    &quot;Rs. &quot; + item.price,
+<span class="nc" id="L338">                    item.quantity,</span>
+                    &quot;Rs. &quot; + itemTotal
+            });
+<span class="nc" id="L341">        }</span>
+        
+<span class="nc" id="L343">        totalLabel.setText(&quot;Rs. &quot; + total);</span>
+<span class="nc" id="L344">    }</span>
+    
+    private void handleCheckout() {
+<span class="nc bnc" id="L347" title="All 2 branches missed.">        if (cartItems.isEmpty()) {</span>
+<span class="nc" id="L348">            JOptionPane.showMessageDialog(this, &quot;Cart is empty&quot;, &quot;Info&quot;, JOptionPane.INFORMATION_MESSAGE);</span>
+<span class="nc" id="L349">            return;</span>
+        }
+        
+        // Create online bill and process payment
+<span class="nc" id="L353">        JOptionPane.showMessageDialog(this, &quot;Online checkout will be implemented here&quot;, </span>
+                &quot;Info&quot;, JOptionPane.INFORMATION_MESSAGE);
+<span class="nc" id="L355">    }</span>
+    
+    private void handleLogout() {
+<span class="nc" id="L358">        int confirm = JOptionPane.showConfirmDialog(this,</span>
+                &quot;Are you sure you want to logout?&quot;,
+                &quot;Confirm Logout&quot;,
+                JOptionPane.YES_NO_OPTION);
+        
+<span class="nc bnc" id="L363" title="All 2 branches missed.">        if (confirm == JOptionPane.YES_OPTION) {</span>
+<span class="nc" id="L364">            this.dispose();</span>
+<span class="nc" id="L365">            SwingUtilities.invokeLater(() -&gt; new SyosClientLauncher(&quot;localhost&quot;, 8889));</span>
+        }
+<span class="nc" id="L367">    }</span>
+    
+    private static class CartItem {
+        String itemCode;
+        String itemName;
+        BigDecimal price;
+        int quantity;
+        
+<span class="nc" id="L375">        CartItem(String itemCode, String itemName, BigDecimal price, int quantity) {</span>
+<span class="nc" id="L376">            this.itemCode = itemCode;</span>
+<span class="nc" id="L377">            this.itemName = itemName;</span>
+<span class="nc" id="L378">            this.price = price;</span>
+<span class="nc" id="L379">            this.quantity = quantity;</span>
+<span class="nc" id="L380">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

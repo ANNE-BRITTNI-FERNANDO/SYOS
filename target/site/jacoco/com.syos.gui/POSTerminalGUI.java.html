@@ -1,0 +1,834 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>POSTerminalGUI.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.gui</a> &gt; <span class="el_source">POSTerminalGUI.java</span></div><h1>POSTerminalGUI.java</h1><pre class="source lang-java linenums">package com.syos.gui;
+
+import com.syos.client.ServerConnection;
+import com.syos.network.*;
+import com.syos.util.ApplicationLogger;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.awt.event.*;
+import java.math.BigDecimal;
+import java.util.*;
+import java.util.List;
+
+/**
+ * Swing GUI for SYOS POS Terminal.
+ * Pure Java Swing implementation (no GUI builders).
+ * 
+ * Clean Architecture: Interface Adapters / Frameworks layer
+ * - User interface for POS operations
+ * - Adapts user actions to server requests
+ * 
+ * Features:
+ * - Login/logout
+ * - Item search and selection
+ * - Shopping cart management
+ * - Bill creation and payment
+ * - Real-time updates
+ */
+public class POSTerminalGUI extends JFrame {
+    
+<span class="nc" id="L32">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    
+    // Connection
+    private final ServerConnection serverConnection;
+    private String currentUser;
+    private String sessionToken;
+    
+    // UI Components - Login Panel
+    private JPanel loginPanel;
+    private JTextField usernameField;
+    private JPasswordField passwordField;
+    private JButton loginButton;
+    
+    // UI Components - Main Panel
+    private JPanel mainPanel;
+    private JTextField itemCodeField;
+    private JSpinner quantitySpinner;
+    private JButton addItemButton;
+    private JButton searchButton;
+    private JTable cartTable;
+    private DefaultTableModel cartTableModel;
+    private JLabel subtotalLabel;
+    private JLabel taxLabel;
+    private JLabel totalLabel;
+    private JButton checkoutButton;
+    private JButton clearCartButton;
+    private JButton logoutButton;
+    
+    // Shopping cart data
+    private List&lt;CartItem&gt; cartItems;
+    private BigDecimal currentBillId;
+    
+<span class="nc" id="L64">    public POSTerminalGUI(String serverHost, int serverPort) {</span>
+<span class="nc" id="L65">        this.serverConnection = new ServerConnection(serverHost, serverPort);</span>
+<span class="nc" id="L66">        this.cartItems = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L68">        initializeUI();</span>
+<span class="nc" id="L69">        setupEventHandlers();</span>
+<span class="nc" id="L70">    }</span>
+    
+    /**
+     * Initialize the UI components.
+     */
+    private void initializeUI() {
+<span class="nc" id="L76">        setTitle(&quot;SYOS POS Terminal&quot;);</span>
+<span class="nc" id="L77">        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);</span>
+<span class="nc" id="L78">        setSize(1000, 700);</span>
+<span class="nc" id="L79">        setLocationRelativeTo(null);</span>
+        
+        // Create panels
+<span class="nc" id="L82">        createLoginPanel();</span>
+<span class="nc" id="L83">        createMainPanel();</span>
+        
+        // Show login panel first
+<span class="nc" id="L86">        setContentPane(loginPanel);</span>
+        
+        // Window close handler
+<span class="nc" id="L89">        addWindowListener(new WindowAdapter() {</span>
+            @Override
+            public void windowClosing(WindowEvent e) {
+<span class="nc" id="L92">                handleWindowClose();</span>
+<span class="nc" id="L93">            }</span>
+        });
+<span class="nc" id="L95">    }</span>
+    
+    /**
+     * Create the login panel.
+     */
+    private void createLoginPanel() {
+<span class="nc" id="L101">        loginPanel = new JPanel(new GridBagLayout());</span>
+<span class="nc" id="L102">        loginPanel.setBackground(new Color(240, 240, 240));</span>
+        
+<span class="nc" id="L104">        GridBagConstraints gbc = new GridBagConstraints();</span>
+<span class="nc" id="L105">        gbc.insets = new Insets(10, 10, 10, 10);</span>
+<span class="nc" id="L106">        gbc.fill = GridBagConstraints.HORIZONTAL;</span>
+        
+        // Title
+<span class="nc" id="L109">        JLabel titleLabel = new JLabel(&quot;SYOS POS Terminal&quot;);</span>
+<span class="nc" id="L110">        titleLabel.setFont(new Font(&quot;Arial&quot;, Font.BOLD, 24));</span>
+<span class="nc" id="L111">        gbc.gridx = 0;</span>
+<span class="nc" id="L112">        gbc.gridy = 0;</span>
+<span class="nc" id="L113">        gbc.gridwidth = 2;</span>
+<span class="nc" id="L114">        gbc.anchor = GridBagConstraints.CENTER;</span>
+<span class="nc" id="L115">        loginPanel.add(titleLabel, gbc);</span>
+        
+        // Username
+<span class="nc" id="L118">        gbc.gridwidth = 1;</span>
+<span class="nc" id="L119">        gbc.gridy = 1;</span>
+<span class="nc" id="L120">        gbc.anchor = GridBagConstraints.EAST;</span>
+<span class="nc" id="L121">        loginPanel.add(new JLabel(&quot;Username:&quot;), gbc);</span>
+        
+<span class="nc" id="L123">        usernameField = new JTextField(20);</span>
+<span class="nc" id="L124">        gbc.gridx = 1;</span>
+<span class="nc" id="L125">        gbc.anchor = GridBagConstraints.WEST;</span>
+<span class="nc" id="L126">        loginPanel.add(usernameField, gbc);</span>
+        
+        // Password
+<span class="nc" id="L129">        gbc.gridx = 0;</span>
+<span class="nc" id="L130">        gbc.gridy = 2;</span>
+<span class="nc" id="L131">        gbc.anchor = GridBagConstraints.EAST;</span>
+<span class="nc" id="L132">        loginPanel.add(new JLabel(&quot;Password:&quot;), gbc);</span>
+        
+<span class="nc" id="L134">        passwordField = new JPasswordField(20);</span>
+<span class="nc" id="L135">        gbc.gridx = 1;</span>
+<span class="nc" id="L136">        gbc.anchor = GridBagConstraints.WEST;</span>
+<span class="nc" id="L137">        loginPanel.add(passwordField, gbc);</span>
+        
+        // Login button
+<span class="nc" id="L140">        loginButton = new JButton(&quot;Login&quot;);</span>
+<span class="nc" id="L141">        loginButton.setFont(new Font(&quot;Arial&quot;, Font.BOLD, 14));</span>
+<span class="nc" id="L142">        loginButton.setBackground(new Color(0, 120, 215));</span>
+<span class="nc" id="L143">        loginButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L144">        loginButton.setFocusPainted(false);</span>
+<span class="nc" id="L145">        gbc.gridx = 0;</span>
+<span class="nc" id="L146">        gbc.gridy = 3;</span>
+<span class="nc" id="L147">        gbc.gridwidth = 2;</span>
+<span class="nc" id="L148">        gbc.anchor = GridBagConstraints.CENTER;</span>
+<span class="nc" id="L149">        loginPanel.add(loginButton, gbc);</span>
+        
+        // Status label
+<span class="nc" id="L152">        JLabel statusLabel = new JLabel(&quot;Please login to continue&quot;);</span>
+<span class="nc" id="L153">        statusLabel.setForeground(Color.GRAY);</span>
+<span class="nc" id="L154">        gbc.gridy = 4;</span>
+<span class="nc" id="L155">        loginPanel.add(statusLabel, gbc);</span>
+<span class="nc" id="L156">    }</span>
+    
+    /**
+     * Create the main POS panel.
+     */
+    private void createMainPanel() {
+<span class="nc" id="L162">        mainPanel = new JPanel(new BorderLayout(10, 10));</span>
+<span class="nc" id="L163">        mainPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));</span>
+        
+        // Top panel - Item entry
+<span class="nc" id="L166">        JPanel topPanel = createTopPanel();</span>
+<span class="nc" id="L167">        mainPanel.add(topPanel, BorderLayout.NORTH);</span>
+        
+        // Center panel - Cart table
+<span class="nc" id="L170">        JPanel centerPanel = createCenterPanel();</span>
+<span class="nc" id="L171">        mainPanel.add(centerPanel, BorderLayout.CENTER);</span>
+        
+        // Bottom panel - Totals and actions
+<span class="nc" id="L174">        JPanel bottomPanel = createBottomPanel();</span>
+<span class="nc" id="L175">        mainPanel.add(bottomPanel, BorderLayout.SOUTH);</span>
+<span class="nc" id="L176">    }</span>
+    
+    /**
+     * Create the top panel with item entry fields.
+     */
+    private JPanel createTopPanel() {
+<span class="nc" id="L182">        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));</span>
+<span class="nc" id="L183">        panel.setBackground(Color.WHITE);</span>
+<span class="nc" id="L184">        panel.setBorder(BorderFactory.createTitledBorder(&quot;Add Item&quot;));</span>
+        
+<span class="nc" id="L186">        panel.add(new JLabel(&quot;Item Code:&quot;));</span>
+        
+<span class="nc" id="L188">        itemCodeField = new JTextField(15);</span>
+<span class="nc" id="L189">        panel.add(itemCodeField);</span>
+        
+<span class="nc" id="L191">        searchButton = new JButton(&quot;Search&quot;);</span>
+<span class="nc" id="L192">        panel.add(searchButton);</span>
+        
+<span class="nc" id="L194">        panel.add(Box.createHorizontalStrut(20));</span>
+        
+<span class="nc" id="L196">        panel.add(new JLabel(&quot;Quantity:&quot;));</span>
+        
+<span class="nc" id="L198">        SpinnerNumberModel spinnerModel = new SpinnerNumberModel(1, 1, 1000, 1);</span>
+<span class="nc" id="L199">        quantitySpinner = new JSpinner(spinnerModel);</span>
+<span class="nc" id="L200">        quantitySpinner.setPreferredSize(new Dimension(80, 25));</span>
+<span class="nc" id="L201">        panel.add(quantitySpinner);</span>
+        
+<span class="nc" id="L203">        addItemButton = new JButton(&quot;Add to Cart&quot;);</span>
+<span class="nc" id="L204">        addItemButton.setBackground(new Color(34, 139, 34));</span>
+<span class="nc" id="L205">        addItemButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L206">        addItemButton.setFocusPainted(false);</span>
+<span class="nc" id="L207">        panel.add(addItemButton);</span>
+        
+<span class="nc" id="L209">        logoutButton = new JButton(&quot;Logout&quot;);</span>
+<span class="nc" id="L210">        logoutButton.setBackground(new Color(220, 53, 69));</span>
+<span class="nc" id="L211">        logoutButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L212">        logoutButton.setFocusPainted(false);</span>
+<span class="nc" id="L213">        panel.add(logoutButton);</span>
+        
+<span class="nc" id="L215">        return panel;</span>
+    }
+    
+    /**
+     * Create the center panel with cart table.
+     */
+    private JPanel createCenterPanel() {
+<span class="nc" id="L222">        JPanel panel = new JPanel(new BorderLayout());</span>
+<span class="nc" id="L223">        panel.setBorder(BorderFactory.createTitledBorder(&quot;Shopping Cart&quot;));</span>
+        
+        // Table model
+<span class="nc" id="L226">        String[] columnNames = {&quot;Item Code&quot;, &quot;Name&quot;, &quot;Quantity&quot;, &quot;Price&quot;, &quot;Subtotal&quot;};</span>
+<span class="nc" id="L227">        cartTableModel = new DefaultTableModel(columnNames, 0) {</span>
+            @Override
+            public boolean isCellEditable(int row, int column) {
+<span class="nc" id="L230">                return false; // Make table read-only</span>
+            }
+        };
+        
+<span class="nc" id="L234">        cartTable = new JTable(cartTableModel);</span>
+<span class="nc" id="L235">        cartTable.setRowHeight(25);</span>
+<span class="nc" id="L236">        cartTable.getTableHeader().setFont(new Font(&quot;Arial&quot;, Font.BOLD, 12));</span>
+        
+        // Column widths
+<span class="nc" id="L239">        cartTable.getColumnModel().getColumn(0).setPreferredWidth(100);</span>
+<span class="nc" id="L240">        cartTable.getColumnModel().getColumn(1).setPreferredWidth(300);</span>
+<span class="nc" id="L241">        cartTable.getColumnModel().getColumn(2).setPreferredWidth(80);</span>
+<span class="nc" id="L242">        cartTable.getColumnModel().getColumn(3).setPreferredWidth(100);</span>
+<span class="nc" id="L243">        cartTable.getColumnModel().getColumn(4).setPreferredWidth(100);</span>
+        
+<span class="nc" id="L245">        JScrollPane scrollPane = new JScrollPane(cartTable);</span>
+<span class="nc" id="L246">        panel.add(scrollPane, BorderLayout.CENTER);</span>
+        
+        // Remove button
+<span class="nc" id="L249">        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));</span>
+<span class="nc" id="L250">        JButton removeButton = new JButton(&quot;Remove Selected&quot;);</span>
+<span class="nc" id="L251">        removeButton.addActionListener(e -&gt; handleRemoveItem());</span>
+<span class="nc" id="L252">        buttonPanel.add(removeButton);</span>
+        
+<span class="nc" id="L254">        clearCartButton = new JButton(&quot;Clear Cart&quot;);</span>
+<span class="nc" id="L255">        clearCartButton.setBackground(new Color(255, 193, 7));</span>
+<span class="nc" id="L256">        clearCartButton.setFocusPainted(false);</span>
+<span class="nc" id="L257">        buttonPanel.add(clearCartButton);</span>
+        
+<span class="nc" id="L259">        panel.add(buttonPanel, BorderLayout.SOUTH);</span>
+        
+<span class="nc" id="L261">        return panel;</span>
+    }
+    
+    /**
+     * Create the bottom panel with totals and checkout.
+     */
+    private JPanel createBottomPanel() {
+<span class="nc" id="L268">        JPanel panel = new JPanel(new BorderLayout());</span>
+        
+        // Totals panel
+<span class="nc" id="L271">        JPanel totalsPanel = new JPanel(new GridLayout(3, 2, 10, 5));</span>
+<span class="nc" id="L272">        totalsPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));</span>
+        
+<span class="nc" id="L274">        Font labelFont = new Font(&quot;Arial&quot;, Font.BOLD, 14);</span>
+<span class="nc" id="L275">        Font valueFont = new Font(&quot;Arial&quot;, Font.PLAIN, 14);</span>
+        
+<span class="nc" id="L277">        JLabel subtotalTitleLabel = new JLabel(&quot;Subtotal:&quot;);</span>
+<span class="nc" id="L278">        subtotalTitleLabel.setFont(labelFont);</span>
+<span class="nc" id="L279">        subtotalLabel = new JLabel(&quot;Rs. 0.00&quot;);</span>
+<span class="nc" id="L280">        subtotalLabel.setFont(valueFont);</span>
+<span class="nc" id="L281">        subtotalLabel.setHorizontalAlignment(SwingConstants.RIGHT);</span>
+<span class="nc" id="L282">        totalsPanel.add(subtotalTitleLabel);</span>
+<span class="nc" id="L283">        totalsPanel.add(subtotalLabel);</span>
+        
+<span class="nc" id="L285">        JLabel taxTitleLabel = new JLabel(&quot;Tax:&quot;);</span>
+<span class="nc" id="L286">        taxTitleLabel.setFont(labelFont);</span>
+<span class="nc" id="L287">        taxLabel = new JLabel(&quot;Rs. 0.00&quot;);</span>
+<span class="nc" id="L288">        taxLabel.setFont(valueFont);</span>
+<span class="nc" id="L289">        taxLabel.setHorizontalAlignment(SwingConstants.RIGHT);</span>
+<span class="nc" id="L290">        totalsPanel.add(taxTitleLabel);</span>
+<span class="nc" id="L291">        totalsPanel.add(taxLabel);</span>
+        
+<span class="nc" id="L293">        JLabel totalTitleLabel = new JLabel(&quot;Total:&quot;);</span>
+<span class="nc" id="L294">        totalTitleLabel.setFont(new Font(&quot;Arial&quot;, Font.BOLD, 16));</span>
+<span class="nc" id="L295">        totalLabel = new JLabel(&quot;Rs. 0.00&quot;);</span>
+<span class="nc" id="L296">        totalLabel.setFont(new Font(&quot;Arial&quot;, Font.BOLD, 16));</span>
+<span class="nc" id="L297">        totalLabel.setHorizontalAlignment(SwingConstants.RIGHT);</span>
+<span class="nc" id="L298">        totalsPanel.add(totalTitleLabel);</span>
+<span class="nc" id="L299">        totalsPanel.add(totalLabel);</span>
+        
+<span class="nc" id="L301">        panel.add(totalsPanel, BorderLayout.EAST);</span>
+        
+        // Checkout button
+<span class="nc" id="L304">        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));</span>
+<span class="nc" id="L305">        checkoutButton = new JButton(&quot;Checkout&quot;);</span>
+<span class="nc" id="L306">        checkoutButton.setFont(new Font(&quot;Arial&quot;, Font.BOLD, 16));</span>
+<span class="nc" id="L307">        checkoutButton.setPreferredSize(new Dimension(200, 50));</span>
+<span class="nc" id="L308">        checkoutButton.setBackground(new Color(0, 120, 215));</span>
+<span class="nc" id="L309">        checkoutButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L310">        checkoutButton.setFocusPainted(false);</span>
+<span class="nc" id="L311">        actionPanel.add(checkoutButton);</span>
+        
+<span class="nc" id="L313">        panel.add(actionPanel, BorderLayout.WEST);</span>
+        
+<span class="nc" id="L315">        return panel;</span>
+    }
+    
+    /**
+     * Setup event handlers for UI components.
+     */
+    private void setupEventHandlers() {
+        // Login button
+<span class="nc" id="L323">        loginButton.addActionListener(e -&gt; handleLogin());</span>
+        
+        // Login on Enter key
+<span class="nc" id="L326">        passwordField.addActionListener(e -&gt; handleLogin());</span>
+        
+        // Add item button
+<span class="nc" id="L329">        addItemButton.addActionListener(e -&gt; handleAddItem());</span>
+        
+        // Add item on Enter key
+<span class="nc" id="L332">        itemCodeField.addActionListener(e -&gt; handleAddItem());</span>
+        
+        // Search button
+<span class="nc" id="L335">        searchButton.addActionListener(e -&gt; handleSearchItem());</span>
+        
+        // Clear cart button
+<span class="nc" id="L338">        clearCartButton.addActionListener(e -&gt; handleClearCart());</span>
+        
+        // Checkout button
+<span class="nc" id="L341">        checkoutButton.addActionListener(e -&gt; handleCheckout());</span>
+        
+        // Logout button
+<span class="nc" id="L344">        logoutButton.addActionListener(e -&gt; handleLogout());</span>
+<span class="nc" id="L345">    }</span>
+    
+    /**
+     * Handle login action.
+     */
+    private void handleLogin() {
+<span class="nc" id="L351">        String username = usernameField.getText().trim();</span>
+<span class="nc" id="L352">        String password = new String(passwordField.getPassword());</span>
+        
+<span class="nc bnc" id="L354" title="All 4 branches missed.">        if (username.isEmpty() || password.isEmpty()) {</span>
+<span class="nc" id="L355">            JOptionPane.showMessageDialog(this,</span>
+                    &quot;Please enter username and password&quot;,
+                    &quot;Login Error&quot;,
+                    JOptionPane.ERROR_MESSAGE);
+<span class="nc" id="L359">            return;</span>
+        }
+        
+        // Connect to server
+<span class="nc bnc" id="L363" title="All 2 branches missed.">        if (!serverConnection.connect()) {</span>
+<span class="nc" id="L364">            JOptionPane.showMessageDialog(this,</span>
+                    &quot;Failed to connect to server.\nPlease ensure the server is running.&quot;,
+                    &quot;Connection Error&quot;,
+                    JOptionPane.ERROR_MESSAGE);
+<span class="nc" id="L368">            return;</span>
+        }
+        
+        // Send login request
+<span class="nc" id="L372">        Request loginRequest = new Request(RequestType.LOGIN, &quot;authenticate&quot;);</span>
+<span class="nc" id="L373">        loginRequest.addParameter(&quot;username&quot;, username);</span>
+<span class="nc" id="L374">        loginRequest.addParameter(&quot;password&quot;, password);</span>
+        
+<span class="nc" id="L376">        Response response = serverConnection.sendRequest(loginRequest);</span>
+        
+<span class="nc bnc" id="L378" title="All 2 branches missed.">        if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L379">            sessionToken = (String) response.getData(&quot;sessionToken&quot;);</span>
+<span class="nc" id="L380">            currentUser = username;</span>
+<span class="nc" id="L381">            serverConnection.setSessionToken(sessionToken);</span>
+            
+<span class="nc" id="L383">            logger.info(&quot;User {} logged in successfully&quot;, username);</span>
+            
+            // Switch to main panel
+<span class="nc" id="L386">            setContentPane(mainPanel);</span>
+<span class="nc" id="L387">            validate();</span>
+<span class="nc" id="L388">            repaint();</span>
+<span class="nc" id="L389">            itemCodeField.requestFocus();</span>
+            
+            // Initialize new bill
+<span class="nc" id="L392">            createNewBill();</span>
+            
+        } else {
+<span class="nc" id="L395">            JOptionPane.showMessageDialog(this,</span>
+<span class="nc" id="L396">                    response.getMessage(),</span>
+                    &quot;Login Failed&quot;,
+                    JOptionPane.ERROR_MESSAGE);
+        }
+<span class="nc" id="L400">    }</span>
+    
+    /**
+     * Create a new bill for the current session.
+     */
+    private void createNewBill() {
+<span class="nc" id="L406">        Request request = new Request(RequestType.CREATE_BILL, &quot;create&quot;);</span>
+<span class="nc" id="L407">        request.addParameter(&quot;billType&quot;, &quot;STORE&quot;);  // POS terminal creates STORE bills</span>
+<span class="nc" id="L408">        request.addParameter(&quot;processedByUsername&quot;, currentUser);</span>
+        
+<span class="nc" id="L410">        Response response = serverConnection.sendRequest(request);</span>
+        
+<span class="nc bnc" id="L412" title="All 2 branches missed.">        if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L413">            Integer billIdInt = (Integer) response.getData(&quot;billId&quot;);</span>
+<span class="nc" id="L414">            currentBillId = new BigDecimal(billIdInt);</span>
+<span class="nc" id="L415">            logger.info(&quot;New bill created: {}&quot;, currentBillId);</span>
+<span class="nc" id="L416">        } else {</span>
+<span class="nc" id="L417">            logger.error(&quot;Failed to create bill: {}&quot;, response.getMessage());</span>
+<span class="nc" id="L418">            JOptionPane.showMessageDialog(this,</span>
+<span class="nc" id="L419">                    &quot;Failed to create bill: &quot; + response.getMessage(),</span>
+                    &quot;Error&quot;,
+                    JOptionPane.ERROR_MESSAGE);
+        }
+<span class="nc" id="L423">    }</span>
+    
+    /**
+     * Handle add item to cart action.
+     */
+    private void handleAddItem() {
+<span class="nc" id="L429">        String itemCode = itemCodeField.getText().trim();</span>
+<span class="nc" id="L430">        int quantity = (Integer) quantitySpinner.getValue();</span>
+        
+<span class="nc bnc" id="L432" title="All 2 branches missed.">        if (itemCode.isEmpty()) {</span>
+<span class="nc" id="L433">            JOptionPane.showMessageDialog(this,</span>
+                    &quot;Please enter an item code&quot;,
+                    &quot;Input Error&quot;,
+                    JOptionPane.WARNING_MESSAGE);
+<span class="nc" id="L437">            return;</span>
+        }
+        
+        // Get item details from server
+<span class="nc" id="L441">        Request request = new Request(RequestType.GET_ITEM, &quot;getByCode&quot;);</span>
+<span class="nc" id="L442">        request.addParameter(&quot;itemCode&quot;, itemCode);</span>
+        
+<span class="nc" id="L444">        Response response = serverConnection.sendRequest(request);</span>
+        
+<span class="nc bnc" id="L446" title="All 2 branches missed.">        if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L447">            Map&lt;String, Object&gt; itemData = (Map&lt;String, Object&gt;) response.getData(&quot;item&quot;);</span>
+            
+<span class="nc" id="L449">            String name = (String) itemData.get(&quot;name&quot;);</span>
+<span class="nc" id="L450">            BigDecimal price = (BigDecimal) itemData.get(&quot;sellingPrice&quot;);</span>
+            
+            // Check if item already in cart
+<span class="nc" id="L453">            boolean found = false;</span>
+<span class="nc bnc" id="L454" title="All 2 branches missed.">            for (CartItem item : cartItems) {</span>
+<span class="nc bnc" id="L455" title="All 2 branches missed.">                if (item.itemCode.equals(itemCode)) {</span>
+<span class="nc" id="L456">                    item.quantity += quantity;</span>
+<span class="nc" id="L457">                    found = true;</span>
+<span class="nc" id="L458">                    break;</span>
+                }
+<span class="nc" id="L460">            }</span>
+            
+<span class="nc bnc" id="L462" title="All 2 branches missed.">            if (!found) {</span>
+<span class="nc" id="L463">                cartItems.add(new CartItem(itemCode, name, quantity, price));</span>
+            }
+            
+<span class="nc" id="L466">            updateCartTable();</span>
+<span class="nc" id="L467">            updateTotals();</span>
+            
+            // Clear fields
+<span class="nc" id="L470">            itemCodeField.setText(&quot;&quot;);</span>
+<span class="nc" id="L471">            quantitySpinner.setValue(1);</span>
+<span class="nc" id="L472">            itemCodeField.requestFocus();</span>
+            
+<span class="nc" id="L474">        } else {</span>
+<span class="nc" id="L475">            JOptionPane.showMessageDialog(this,</span>
+<span class="nc" id="L476">                    response.getMessage(),</span>
+                    &quot;Item Not Found&quot;,
+                    JOptionPane.ERROR_MESSAGE);
+        }
+<span class="nc" id="L480">    }</span>
+    
+    /**
+     * Handle search item action.
+     */
+    private void handleSearchItem() {
+<span class="nc" id="L486">        String searchTerm = JOptionPane.showInputDialog(this,</span>
+                &quot;Enter item name to search:&quot;,
+                &quot;Search Item&quot;,
+                JOptionPane.QUESTION_MESSAGE);
+        
+<span class="nc bnc" id="L491" title="All 4 branches missed.">        if (searchTerm == null || searchTerm.trim().isEmpty()) {</span>
+<span class="nc" id="L492">            return;</span>
+        }
+        
+        // Send search request
+<span class="nc" id="L496">        Request request = new Request(RequestType.SEARCH_ITEMS, &quot;searchByName&quot;);</span>
+<span class="nc" id="L497">        request.addParameter(&quot;name&quot;, searchTerm.trim());</span>
+        
+<span class="nc" id="L499">        Response response = serverConnection.sendRequest(request);</span>
+        
+<span class="nc bnc" id="L501" title="All 2 branches missed.">        if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L502">            List&lt;Map&lt;String, Object&gt;&gt; items = (List&lt;Map&lt;String, Object&gt;&gt;) response.getData(&quot;items&quot;);</span>
+            
+<span class="nc bnc" id="L504" title="All 2 branches missed.">            if (items.isEmpty()) {</span>
+<span class="nc" id="L505">                JOptionPane.showMessageDialog(this,</span>
+                        &quot;No items found&quot;,
+                        &quot;Search Results&quot;,
+                        JOptionPane.INFORMATION_MESSAGE);
+            } else {
+                // Show selection dialog
+<span class="nc" id="L511">                showItemSelectionDialog(items);</span>
+            }
+<span class="nc" id="L513">        } else {</span>
+<span class="nc" id="L514">            JOptionPane.showMessageDialog(this,</span>
+<span class="nc" id="L515">                    response.getMessage(),</span>
+                    &quot;Search Error&quot;,
+                    JOptionPane.ERROR_MESSAGE);
+        }
+<span class="nc" id="L519">    }</span>
+    
+    /**
+     * Show dialog for selecting items from search results.
+     */
+    private void showItemSelectionDialog(List&lt;Map&lt;String, Object&gt;&gt; items) {
+<span class="nc" id="L525">        String[] columnNames = {&quot;Code&quot;, &quot;Name&quot;, &quot;Price&quot;, &quot;Stock&quot;};</span>
+<span class="nc" id="L526">        Object[][] data = new Object[items.size()][4];</span>
+        
+<span class="nc bnc" id="L528" title="All 2 branches missed.">        for (int i = 0; i &lt; items.size(); i++) {</span>
+<span class="nc" id="L529">            Map&lt;String, Object&gt; item = items.get(i);</span>
+<span class="nc" id="L530">            data[i][0] = item.get(&quot;itemCode&quot;);</span>
+<span class="nc" id="L531">            data[i][1] = item.get(&quot;name&quot;);</span>
+<span class="nc" id="L532">            data[i][2] = String.format(&quot;Rs. %.2f&quot;, item.get(&quot;sellingPrice&quot;));</span>
+<span class="nc" id="L533">            data[i][3] = item.get(&quot;stockQuantity&quot;);</span>
+        }
+        
+<span class="nc" id="L536">        JTable table = new JTable(data, columnNames);</span>
+<span class="nc" id="L537">        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);</span>
+        
+<span class="nc" id="L539">        JScrollPane scrollPane = new JScrollPane(table);</span>
+<span class="nc" id="L540">        scrollPane.setPreferredSize(new Dimension(600, 300));</span>
+        
+<span class="nc" id="L542">        int result = JOptionPane.showConfirmDialog(this,</span>
+                scrollPane,
+                &quot;Search Results - Select an item&quot;,
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE);
+        
+<span class="nc bnc" id="L548" title="All 2 branches missed.">        if (result == JOptionPane.OK_OPTION) {</span>
+<span class="nc" id="L549">            int selectedRow = table.getSelectedRow();</span>
+<span class="nc bnc" id="L550" title="All 2 branches missed.">            if (selectedRow &gt;= 0) {</span>
+<span class="nc" id="L551">                String itemCode = (String) data[selectedRow][0];</span>
+<span class="nc" id="L552">                itemCodeField.setText(itemCode);</span>
+<span class="nc" id="L553">                itemCodeField.requestFocus();</span>
+            }
+        }
+<span class="nc" id="L556">    }</span>
+    
+    /**
+     * Handle remove item from cart.
+     */
+    private void handleRemoveItem() {
+<span class="nc" id="L562">        int selectedRow = cartTable.getSelectedRow();</span>
+        
+<span class="nc bnc" id="L564" title="All 2 branches missed.">        if (selectedRow &gt;= 0) {</span>
+<span class="nc" id="L565">            cartItems.remove(selectedRow);</span>
+<span class="nc" id="L566">            updateCartTable();</span>
+<span class="nc" id="L567">            updateTotals();</span>
+        } else {
+<span class="nc" id="L569">            JOptionPane.showMessageDialog(this,</span>
+                    &quot;Please select an item to remove&quot;,
+                    &quot;No Selection&quot;,
+                    JOptionPane.WARNING_MESSAGE);
+        }
+<span class="nc" id="L574">    }</span>
+    
+    /**
+     * Handle clear cart action.
+     */
+    private void handleClearCart() {
+<span class="nc bnc" id="L580" title="All 2 branches missed.">        if (cartItems.isEmpty()) {</span>
+<span class="nc" id="L581">            return;</span>
+        }
+        
+<span class="nc" id="L584">        int result = JOptionPane.showConfirmDialog(this,</span>
+                &quot;Are you sure you want to clear the cart?&quot;,
+                &quot;Clear Cart&quot;,
+                JOptionPane.YES_NO_OPTION);
+        
+<span class="nc bnc" id="L589" title="All 2 branches missed.">        if (result == JOptionPane.YES_OPTION) {</span>
+<span class="nc" id="L590">            cartItems.clear();</span>
+<span class="nc" id="L591">            updateCartTable();</span>
+<span class="nc" id="L592">            updateTotals();</span>
+        }
+<span class="nc" id="L594">    }</span>
+    
+    /**
+     * Handle checkout action.
+     */
+    private void handleCheckout() {
+<span class="nc bnc" id="L600" title="All 2 branches missed.">        if (cartItems.isEmpty()) {</span>
+<span class="nc" id="L601">            JOptionPane.showMessageDialog(this,</span>
+                    &quot;Cart is empty&quot;,
+                    &quot;Checkout Error&quot;,
+                    JOptionPane.WARNING_MESSAGE);
+<span class="nc" id="L605">            return;</span>
+        }
+        
+        // Calculate totals
+<span class="nc" id="L609">        BigDecimal subtotal = BigDecimal.ZERO;</span>
+<span class="nc bnc" id="L610" title="All 2 branches missed.">        for (CartItem item : cartItems) {</span>
+<span class="nc" id="L611">            subtotal = subtotal.add(item.getSubtotal());</span>
+<span class="nc" id="L612">        }</span>
+        
+        // For now, no tax
+<span class="nc" id="L615">        BigDecimal tax = BigDecimal.ZERO;</span>
+<span class="nc" id="L616">        BigDecimal total = subtotal.add(tax);</span>
+        
+        // Show payment dialog
+<span class="nc" id="L619">        String[] paymentMethods = {&quot;CASH&quot;, &quot;CARD&quot;, &quot;MOBILE&quot;};</span>
+<span class="nc" id="L620">        String method = (String) JOptionPane.showInputDialog(this,</span>
+<span class="nc" id="L621">                String.format(&quot;Total Amount: Rs. %.2f\nSelect payment method:&quot;, total),</span>
+                &quot;Payment&quot;,
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                paymentMethods,
+                paymentMethods[0]);
+        
+<span class="nc bnc" id="L628" title="All 2 branches missed.">        if (method == null) {</span>
+<span class="nc" id="L629">            return; // User cancelled</span>
+        }
+        
+        // Add items to bill
+<span class="nc bnc" id="L633" title="All 2 branches missed.">        for (CartItem item : cartItems) {</span>
+<span class="nc" id="L634">            Request addItemRequest = new Request(RequestType.ADD_ITEM_TO_BILL, &quot;addItem&quot;);</span>
+<span class="nc" id="L635">            addItemRequest.addParameter(&quot;billId&quot;, currentBillId);</span>
+<span class="nc" id="L636">            addItemRequest.addParameter(&quot;itemCode&quot;, item.itemCode);</span>
+<span class="nc" id="L637">            addItemRequest.addParameter(&quot;quantity&quot;, item.quantity);</span>
+<span class="nc" id="L638">            addItemRequest.addParameter(&quot;price&quot;, item.price);</span>
+            
+<span class="nc" id="L640">            Response response = serverConnection.sendRequest(addItemRequest);</span>
+            
+<span class="nc bnc" id="L642" title="All 2 branches missed.">            if (response.getStatus() != ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L643">                JOptionPane.showMessageDialog(this,</span>
+<span class="nc" id="L644">                        &quot;Error adding item: &quot; + response.getMessage(),</span>
+                        &quot;Error&quot;,
+                        JOptionPane.ERROR_MESSAGE);
+<span class="nc" id="L647">                return;</span>
+            }
+<span class="nc" id="L649">        }</span>
+        
+        // Finalize bill
+<span class="nc" id="L652">        Request finalizeRequest = new Request(RequestType.FINALIZE_BILL, &quot;finalize&quot;);</span>
+<span class="nc" id="L653">        finalizeRequest.addParameter(&quot;billId&quot;, currentBillId);</span>
+        
+<span class="nc" id="L655">        Response finalizeResponse = serverConnection.sendRequest(finalizeRequest);</span>
+        
+<span class="nc bnc" id="L657" title="All 2 branches missed.">        if (finalizeResponse.getStatus() != ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L658">            JOptionPane.showMessageDialog(this,</span>
+<span class="nc" id="L659">                    &quot;Error finalizing bill: &quot; + finalizeResponse.getMessage(),</span>
+                    &quot;Error&quot;,
+                    JOptionPane.ERROR_MESSAGE);
+<span class="nc" id="L662">            return;</span>
+        }
+        
+        // Process payment
+<span class="nc" id="L666">        Request paymentRequest = new Request(RequestType.PROCESS_PAYMENT, &quot;process&quot;);</span>
+<span class="nc" id="L667">        paymentRequest.addParameter(&quot;billId&quot;, currentBillId);</span>
+<span class="nc" id="L668">        paymentRequest.addParameter(&quot;amount&quot;, total);</span>
+<span class="nc" id="L669">        paymentRequest.addParameter(&quot;paymentMethod&quot;, method);</span>
+        
+<span class="nc" id="L671">        Response paymentResponse = serverConnection.sendRequest(paymentRequest);</span>
+        
+<span class="nc bnc" id="L673" title="All 2 branches missed.">        if (paymentResponse.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L674">            String serialNo = (String) finalizeResponse.getData(&quot;serialNo&quot;);</span>
+            
+<span class="nc" id="L676">            JOptionPane.showMessageDialog(this,</span>
+<span class="nc" id="L677">                    String.format(&quot;Payment successful!\nBill No: %s\nTotal: Rs. %.2f&quot;,</span>
+                            serialNo, total),
+                    &quot;Success&quot;,
+                    JOptionPane.INFORMATION_MESSAGE);
+            
+            // Clear cart and create new bill
+<span class="nc" id="L683">            cartItems.clear();</span>
+<span class="nc" id="L684">            updateCartTable();</span>
+<span class="nc" id="L685">            updateTotals();</span>
+<span class="nc" id="L686">            createNewBill();</span>
+            
+<span class="nc" id="L688">        } else {</span>
+<span class="nc" id="L689">            JOptionPane.showMessageDialog(this,</span>
+<span class="nc" id="L690">                    &quot;Payment failed: &quot; + paymentResponse.getMessage(),</span>
+                    &quot;Error&quot;,
+                    JOptionPane.ERROR_MESSAGE);
+        }
+<span class="nc" id="L694">    }</span>
+    
+    /**
+     * Handle logout action.
+     */
+    private void handleLogout() {
+<span class="nc" id="L700">        int result = JOptionPane.showConfirmDialog(this,</span>
+                &quot;Are you sure you want to logout?&quot;,
+                &quot;Logout&quot;,
+                JOptionPane.YES_NO_OPTION);
+        
+<span class="nc bnc" id="L705" title="All 2 branches missed.">        if (result == JOptionPane.YES_OPTION) {</span>
+            // Send logout request
+<span class="nc" id="L707">            Request logoutRequest = new Request(RequestType.LOGOUT, &quot;logout&quot;);</span>
+<span class="nc" id="L708">            serverConnection.sendRequest(logoutRequest);</span>
+            
+            // Disconnect
+<span class="nc" id="L711">            serverConnection.disconnect();</span>
+            
+            // Clear data
+<span class="nc" id="L714">            currentUser = null;</span>
+<span class="nc" id="L715">            sessionToken = null;</span>
+<span class="nc" id="L716">            cartItems.clear();</span>
+<span class="nc" id="L717">            currentBillId = null;</span>
+            
+            // Reset fields
+<span class="nc" id="L720">            usernameField.setText(&quot;&quot;);</span>
+<span class="nc" id="L721">            passwordField.setText(&quot;&quot;);</span>
+<span class="nc" id="L722">            updateCartTable();</span>
+<span class="nc" id="L723">            updateTotals();</span>
+            
+            // Switch to login panel
+<span class="nc" id="L726">            setContentPane(loginPanel);</span>
+<span class="nc" id="L727">            validate();</span>
+<span class="nc" id="L728">            repaint();</span>
+<span class="nc" id="L729">            usernameField.requestFocus();</span>
+        }
+<span class="nc" id="L731">    }</span>
+    
+    /**
+     * Handle window closing.
+     */
+    private void handleWindowClose() {
+<span class="nc bnc" id="L737" title="All 2 branches missed.">        if (serverConnection.isConnected()) {</span>
+<span class="nc" id="L738">            serverConnection.disconnect();</span>
+        }
+<span class="nc" id="L740">    }</span>
+    
+    /**
+     * Update the cart table with current items.
+     */
+    private void updateCartTable() {
+<span class="nc" id="L746">        cartTableModel.setRowCount(0);</span>
+        
+<span class="nc bnc" id="L748" title="All 2 branches missed.">        for (CartItem item : cartItems) {</span>
+<span class="nc" id="L749">            Object[] row = {</span>
+                item.itemCode,
+                item.name,
+<span class="nc" id="L752">                item.quantity,</span>
+<span class="nc" id="L753">                String.format(&quot;Rs. %.2f&quot;, item.price),</span>
+<span class="nc" id="L754">                String.format(&quot;Rs. %.2f&quot;, item.getSubtotal())</span>
+            };
+<span class="nc" id="L756">            cartTableModel.addRow(row);</span>
+<span class="nc" id="L757">        }</span>
+<span class="nc" id="L758">    }</span>
+    
+    /**
+     * Update the totals labels.
+     */
+    private void updateTotals() {
+<span class="nc" id="L764">        BigDecimal subtotal = BigDecimal.ZERO;</span>
+        
+<span class="nc bnc" id="L766" title="All 2 branches missed.">        for (CartItem item : cartItems) {</span>
+<span class="nc" id="L767">            subtotal = subtotal.add(item.getSubtotal());</span>
+<span class="nc" id="L768">        }</span>
+        
+<span class="nc" id="L770">        BigDecimal tax = BigDecimal.ZERO; // No tax for now</span>
+<span class="nc" id="L771">        BigDecimal total = subtotal.add(tax);</span>
+        
+<span class="nc" id="L773">        subtotalLabel.setText(String.format(&quot;Rs. %.2f&quot;, subtotal));</span>
+<span class="nc" id="L774">        taxLabel.setText(String.format(&quot;Rs. %.2f&quot;, tax));</span>
+<span class="nc" id="L775">        totalLabel.setText(String.format(&quot;Rs. %.2f&quot;, total));</span>
+<span class="nc" id="L776">    }</span>
+    
+    /**
+     * Inner class to represent cart items.
+     */
+    private static class CartItem {
+        String itemCode;
+        String name;
+        int quantity;
+        BigDecimal price;
+        
+<span class="nc" id="L787">        CartItem(String itemCode, String name, int quantity, BigDecimal price) {</span>
+<span class="nc" id="L788">            this.itemCode = itemCode;</span>
+<span class="nc" id="L789">            this.name = name;</span>
+<span class="nc" id="L790">            this.quantity = quantity;</span>
+<span class="nc" id="L791">            this.price = price;</span>
+<span class="nc" id="L792">        }</span>
+        
+        BigDecimal getSubtotal() {
+<span class="nc" id="L795">            return price.multiply(BigDecimal.valueOf(quantity));</span>
+        }
+    }
+    
+    /**
+     * Main method to launch the GUI.
+     */
+    public static void main(String[] args) {
+        // Set Look and Feel
+        try {
+<span class="nc" id="L805">            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());</span>
+<span class="nc" id="L806">        } catch (Exception e) {</span>
+<span class="nc" id="L807">            logger.error(&quot;Failed to set look and feel&quot;, e);</span>
+<span class="nc" id="L808">        }</span>
+        
+        // Launch GUI on Event Dispatch Thread
+<span class="nc" id="L811">        SwingUtilities.invokeLater(() -&gt; {</span>
+<span class="nc" id="L812">            String serverHost = &quot;localhost&quot;;</span>
+<span class="nc" id="L813">            int serverPort = 8888;</span>
+            
+            // Check command line arguments
+<span class="nc bnc" id="L816" title="All 2 branches missed.">            if (args.length &gt;= 1) {</span>
+<span class="nc" id="L817">                serverHost = args[0];</span>
+            }
+<span class="nc bnc" id="L819" title="All 2 branches missed.">            if (args.length &gt;= 2) {</span>
+                try {
+<span class="nc" id="L821">                    serverPort = Integer.parseInt(args[1]);</span>
+<span class="nc" id="L822">                } catch (NumberFormatException e) {</span>
+<span class="nc" id="L823">                    logger.error(&quot;Invalid port number, using default: 8888&quot;);</span>
+<span class="nc" id="L824">                }</span>
+            }
+            
+<span class="nc" id="L827">            POSTerminalGUI gui = new POSTerminalGUI(serverHost, serverPort);</span>
+<span class="nc" id="L828">            gui.setVisible(true);</span>
+            
+<span class="nc" id="L830">            logger.info(&quot;POS Terminal GUI started&quot;);</span>
+<span class="nc" id="L831">        });</span>
+<span class="nc" id="L832">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

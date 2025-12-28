@@ -1,0 +1,384 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LoadTestClient.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.test</a> &gt; <span class="el_source">LoadTestClient.java</span></div><h1>LoadTestClient.java</h1><pre class="source lang-java linenums">package com.syos.test;
+
+import com.syos.client.ServerConnection;
+import com.syos.network.*;
+import com.syos.util.ApplicationLogger;
+
+import java.math.BigDecimal;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.Random;
+
+/**
+ * Automated test client for SYOS Server load testing.
+ * Simulates multiple concurrent clients making rapid async requests.
+ * 
+ * Purpose:
+ * - Test server concurrency under load
+ * - Verify request queue handles multiple clients
+ * - Measure response times and throughput
+ * - Validate data integrity under concurrent access
+ * 
+ * Features:
+ * - Multiple concurrent client threads
+ * - Rapid async request generation
+ * - Statistical reporting (response times, success rate, etc.)
+ * - Configurable load parameters
+ */
+public class LoadTestClient {
+    
+<span class="nc" id="L30">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    
+    private final String serverHost;
+    private final int serverPort;
+    private final int numClients;
+    private final int requestsPerClient;
+    private final ExecutorService executor;
+    
+    // Statistics
+<span class="nc" id="L39">    private final AtomicInteger totalRequests = new AtomicInteger(0);</span>
+<span class="nc" id="L40">    private final AtomicInteger successfulRequests = new AtomicInteger(0);</span>
+<span class="nc" id="L41">    private final AtomicInteger failedRequests = new AtomicInteger(0);</span>
+<span class="nc" id="L42">    private final ConcurrentLinkedQueue&lt;Long&gt; responseTimes = new ConcurrentLinkedQueue&lt;&gt;();</span>
+    
+    // Test credentials
+<span class="nc" id="L45">    private static final String[] TEST_USERS = {&quot;cashier1&quot;, &quot;cashier2&quot;, &quot;admin&quot;};</span>
+    private static final String TEST_PASSWORD = &quot;password&quot;;
+<span class="nc" id="L47">    private static final String[] TEST_ITEMS = {</span>
+        &quot;ITEM001&quot;, &quot;ITEM002&quot;, &quot;ITEM003&quot;, &quot;ITEM004&quot;, &quot;ITEM005&quot;,
+        &quot;ITEM006&quot;, &quot;ITEM007&quot;, &quot;ITEM008&quot;, &quot;ITEM009&quot;, &quot;ITEM010&quot;
+    };
+    
+<span class="nc" id="L52">    public LoadTestClient(String serverHost, int serverPort, int numClients, int requestsPerClient) {</span>
+<span class="nc" id="L53">        this.serverHost = serverHost;</span>
+<span class="nc" id="L54">        this.serverPort = serverPort;</span>
+<span class="nc" id="L55">        this.numClients = numClients;</span>
+<span class="nc" id="L56">        this.requestsPerClient = requestsPerClient;</span>
+<span class="nc" id="L57">        this.executor = Executors.newFixedThreadPool(numClients);</span>
+<span class="nc" id="L58">    }</span>
+    
+    /**
+     * Run the load test.
+     */
+    public void runTest() {
+<span class="nc" id="L64">        logger.info(&quot;=&quot;.repeat(60));</span>
+<span class="nc" id="L65">        logger.info(&quot;Starting Load Test&quot;);</span>
+<span class="nc" id="L66">        logger.info(&quot;Server: {}:{}&quot;, serverHost, serverPort);</span>
+<span class="nc" id="L67">        logger.info(&quot;Clients: {}&quot;, numClients);</span>
+<span class="nc" id="L68">        logger.info(&quot;Requests per client: {}&quot;, requestsPerClient);</span>
+<span class="nc" id="L69">        logger.info(&quot;Total requests: {}&quot;, numClients * requestsPerClient);</span>
+<span class="nc" id="L70">        logger.info(&quot;=&quot;.repeat(60));</span>
+        
+<span class="nc" id="L72">        long startTime = System.currentTimeMillis();</span>
+        
+        // Create and submit client tasks
+<span class="nc" id="L75">        CountDownLatch latch = new CountDownLatch(numClients);</span>
+<span class="nc bnc" id="L76" title="All 2 branches missed.">        for (int i = 0; i &lt; numClients; i++) {</span>
+<span class="nc" id="L77">            final int clientId = i + 1;</span>
+<span class="nc" id="L78">            executor.submit(() -&gt; runClientTest(clientId, latch));</span>
+        }
+        
+        // Wait for all clients to complete
+        try {
+<span class="nc" id="L83">            latch.await();</span>
+<span class="nc" id="L84">        } catch (InterruptedException e) {</span>
+<span class="nc" id="L85">            logger.error(&quot;Test interrupted&quot;, e);</span>
+<span class="nc" id="L86">            Thread.currentThread().interrupt();</span>
+<span class="nc" id="L87">        }</span>
+        
+<span class="nc" id="L89">        long endTime = System.currentTimeMillis();</span>
+<span class="nc" id="L90">        long duration = endTime - startTime;</span>
+        
+        // Shutdown executor
+<span class="nc" id="L93">        executor.shutdown();</span>
+        
+        // Print statistics
+<span class="nc" id="L96">        printStatistics(duration);</span>
+<span class="nc" id="L97">    }</span>
+    
+    /**
+     * Run test for a single client.
+     */
+    private void runClientTest(int clientId, CountDownLatch latch) {
+<span class="nc" id="L103">        logger.info(&quot;Client-{} starting test&quot;, clientId);</span>
+        
+<span class="nc" id="L105">        ServerConnection connection = new ServerConnection(serverHost, serverPort);</span>
+<span class="nc" id="L106">        Random random = new Random();</span>
+        
+        try {
+            // Connect to server
+<span class="nc bnc" id="L110" title="All 2 branches missed.">            if (!connection.connect()) {</span>
+<span class="nc" id="L111">                logger.error(&quot;Client-{} failed to connect&quot;, clientId);</span>
+<span class="nc" id="L112">                failedRequests.addAndGet(requestsPerClient);</span>
+<span class="nc" id="L113">                return;</span>
+            }
+            
+            // Login
+<span class="nc" id="L117">            String username = TEST_USERS[clientId % TEST_USERS.length];</span>
+<span class="nc bnc" id="L118" title="All 2 branches missed.">            if (!login(connection, username, clientId)) {</span>
+<span class="nc" id="L119">                logger.error(&quot;Client-{} failed to login&quot;, clientId);</span>
+<span class="nc" id="L120">                failedRequests.addAndGet(requestsPerClient);</span>
+<span class="nc" id="L121">                return;</span>
+            }
+            
+            // Send requests
+<span class="nc bnc" id="L125" title="All 2 branches missed.">            for (int i = 0; i &lt; requestsPerClient; i++) {</span>
+<span class="nc" id="L126">                long requestStart = System.currentTimeMillis();</span>
+                
+                // Randomly choose operation
+<span class="nc" id="L129">                int operation = random.nextInt(5);</span>
+<span class="nc" id="L130">                boolean success = false;</span>
+                
+<span class="nc bnc" id="L132" title="All 6 branches missed.">                switch (operation) {</span>
+                    case 0:
+<span class="nc" id="L134">                        success = testGetItem(connection, clientId);</span>
+<span class="nc" id="L135">                        break;</span>
+                    case 1:
+<span class="nc" id="L137">                        success = testSearchItems(connection, clientId);</span>
+<span class="nc" id="L138">                        break;</span>
+                    case 2:
+<span class="nc" id="L140">                        success = testCreateBill(connection, clientId);</span>
+<span class="nc" id="L141">                        break;</span>
+                    case 3:
+<span class="nc" id="L143">                        success = testGetStock(connection, clientId);</span>
+<span class="nc" id="L144">                        break;</span>
+                    case 4:
+<span class="nc" id="L146">                        success = testPing(connection, clientId);</span>
+                        break;
+                }
+                
+<span class="nc" id="L150">                long requestEnd = System.currentTimeMillis();</span>
+<span class="nc" id="L151">                long responseTime = requestEnd - requestStart;</span>
+                
+<span class="nc" id="L153">                responseTimes.add(responseTime);</span>
+<span class="nc" id="L154">                totalRequests.incrementAndGet();</span>
+                
+<span class="nc bnc" id="L156" title="All 2 branches missed.">                if (success) {</span>
+<span class="nc" id="L157">                    successfulRequests.incrementAndGet();</span>
+                } else {
+<span class="nc" id="L159">                    failedRequests.incrementAndGet();</span>
+                }
+                
+                // Small random delay between requests (0-50ms)
+<span class="nc" id="L163">                Thread.sleep(random.nextInt(50));</span>
+            }
+            
+            // Logout
+<span class="nc" id="L167">            logout(connection, clientId);</span>
+            
+<span class="nc" id="L169">        } catch (InterruptedException e) {</span>
+<span class="nc" id="L170">            logger.error(&quot;Client-{} interrupted&quot;, clientId);</span>
+<span class="nc" id="L171">            Thread.currentThread().interrupt();</span>
+        } finally {
+<span class="nc" id="L173">            connection.disconnect();</span>
+<span class="nc" id="L174">            latch.countDown();</span>
+<span class="nc" id="L175">            logger.info(&quot;Client-{} completed test&quot;, clientId);</span>
+        }
+<span class="nc" id="L177">    }</span>
+    
+    /**
+     * Test login operation.
+     */
+    private boolean login(ServerConnection connection, String username, int clientId) {
+<span class="nc" id="L183">        Request request = new Request(RequestType.LOGIN, &quot;authenticate&quot;);</span>
+<span class="nc" id="L184">        request.addParameter(&quot;username&quot;, username);</span>
+<span class="nc" id="L185">        request.addParameter(&quot;password&quot;, TEST_PASSWORD);</span>
+        
+<span class="nc" id="L187">        Response response = connection.sendRequest(request);</span>
+        
+<span class="nc bnc" id="L189" title="All 2 branches missed.">        if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L190">            String sessionToken = (String) response.getData(&quot;sessionToken&quot;);</span>
+<span class="nc" id="L191">            connection.setSessionToken(sessionToken);</span>
+<span class="nc" id="L192">            logger.debug(&quot;Client-{} logged in as {}&quot;, clientId, username);</span>
+<span class="nc" id="L193">            return true;</span>
+        } else {
+<span class="nc" id="L195">            logger.error(&quot;Client-{} login failed: {}&quot;, clientId, response.getMessage());</span>
+<span class="nc" id="L196">            return false;</span>
+        }
+    }
+    
+    /**
+     * Test logout operation.
+     */
+    private void logout(ServerConnection connection, int clientId) {
+<span class="nc" id="L204">        Request request = new Request(RequestType.LOGOUT, &quot;logout&quot;);</span>
+<span class="nc" id="L205">        connection.sendRequest(request);</span>
+<span class="nc" id="L206">        logger.debug(&quot;Client-{} logged out&quot;, clientId);</span>
+<span class="nc" id="L207">    }</span>
+    
+    /**
+     * Test get item operation.
+     */
+    private boolean testGetItem(ServerConnection connection, int clientId) {
+<span class="nc" id="L213">        Random random = new Random();</span>
+<span class="nc" id="L214">        String itemCode = TEST_ITEMS[random.nextInt(TEST_ITEMS.length)];</span>
+        
+<span class="nc" id="L216">        Request request = new Request(RequestType.GET_ITEM, &quot;getByCode&quot;);</span>
+<span class="nc" id="L217">        request.addParameter(&quot;itemCode&quot;, itemCode);</span>
+        
+<span class="nc" id="L219">        Response response = connection.sendRequest(request);</span>
+        
+<span class="nc" id="L221">        logger.debug(&quot;Client-{} GET_ITEM {}: {}&quot;, </span>
+<span class="nc" id="L222">                clientId, itemCode, response.getStatus());</span>
+        
+<span class="nc bnc" id="L224" title="All 2 branches missed.">        return response.getStatus() == ResponseStatus.SUCCESS;</span>
+    }
+    
+    /**
+     * Test search items operation.
+     */
+    private boolean testSearchItems(ServerConnection connection, int clientId) {
+<span class="nc" id="L231">        String[] searchTerms = {&quot;Rice&quot;, &quot;Flour&quot;, &quot;Sugar&quot;, &quot;Tea&quot;, &quot;Milk&quot;};</span>
+<span class="nc" id="L232">        Random random = new Random();</span>
+<span class="nc" id="L233">        String searchTerm = searchTerms[random.nextInt(searchTerms.length)];</span>
+        
+<span class="nc" id="L235">        Request request = new Request(RequestType.SEARCH_ITEMS, &quot;searchByName&quot;);</span>
+<span class="nc" id="L236">        request.addParameter(&quot;name&quot;, searchTerm);</span>
+        
+<span class="nc" id="L238">        Response response = connection.sendRequest(request);</span>
+        
+<span class="nc" id="L240">        logger.debug(&quot;Client-{} SEARCH_ITEMS '{}': {}&quot;, </span>
+<span class="nc" id="L241">                clientId, searchTerm, response.getStatus());</span>
+        
+<span class="nc bnc" id="L243" title="All 2 branches missed.">        return response.getStatus() == ResponseStatus.SUCCESS;</span>
+    }
+    
+    /**
+     * Test create bill operation.
+     */
+    private boolean testCreateBill(ServerConnection connection, int clientId) {
+<span class="nc" id="L250">        Request request = new Request(RequestType.CREATE_BILL, &quot;create&quot;);</span>
+<span class="nc" id="L251">        request.addParameter(&quot;processedByUsername&quot;, &quot;cashier1&quot;);</span>
+        
+<span class="nc" id="L253">        Response response = connection.sendRequest(request);</span>
+        
+<span class="nc" id="L255">        logger.debug(&quot;Client-{} CREATE_BILL: {}&quot;, </span>
+<span class="nc" id="L256">                clientId, response.getStatus());</span>
+        
+<span class="nc bnc" id="L258" title="All 2 branches missed.">        return response.getStatus() == ResponseStatus.SUCCESS;</span>
+    }
+    
+    /**
+     * Test get stock operation.
+     */
+    private boolean testGetStock(ServerConnection connection, int clientId) {
+<span class="nc" id="L265">        Random random = new Random();</span>
+<span class="nc" id="L266">        String itemCode = TEST_ITEMS[random.nextInt(TEST_ITEMS.length)];</span>
+        
+<span class="nc" id="L268">        Request request = new Request(RequestType.GET_STOCK, &quot;getCurrentStock&quot;);</span>
+<span class="nc" id="L269">        request.addParameter(&quot;itemCode&quot;, itemCode);</span>
+        
+<span class="nc" id="L271">        Response response = connection.sendRequest(request);</span>
+        
+<span class="nc" id="L273">        logger.debug(&quot;Client-{} GET_STOCK {}: {}&quot;, </span>
+<span class="nc" id="L274">                clientId, itemCode, response.getStatus());</span>
+        
+<span class="nc bnc" id="L276" title="All 2 branches missed.">        return response.getStatus() == ResponseStatus.SUCCESS;</span>
+    }
+    
+    /**
+     * Test ping operation.
+     */
+    private boolean testPing(ServerConnection connection, int clientId) {
+<span class="nc" id="L283">        Request request = new Request(RequestType.PING, &quot;ping&quot;);</span>
+        
+<span class="nc" id="L285">        Response response = connection.sendRequest(request);</span>
+        
+<span class="nc" id="L287">        logger.debug(&quot;Client-{} PING: {}&quot;, clientId, response.getStatus());</span>
+        
+<span class="nc bnc" id="L289" title="All 2 branches missed.">        return response.getStatus() == ResponseStatus.SUCCESS;</span>
+    }
+    
+    /**
+     * Print test statistics.
+     */
+    private void printStatistics(long duration) {
+<span class="nc" id="L296">        logger.info(&quot;&quot;);</span>
+<span class="nc" id="L297">        logger.info(&quot;=&quot;.repeat(60));</span>
+<span class="nc" id="L298">        logger.info(&quot;Load Test Results&quot;);</span>
+<span class="nc" id="L299">        logger.info(&quot;=&quot;.repeat(60));</span>
+        
+<span class="nc" id="L301">        int total = totalRequests.get();</span>
+<span class="nc" id="L302">        int successful = successfulRequests.get();</span>
+<span class="nc" id="L303">        int failed = failedRequests.get();</span>
+        
+<span class="nc bnc" id="L305" title="All 2 branches missed.">        double successRate = total &gt; 0 ? (successful * 100.0 / total) : 0.0;</span>
+<span class="nc bnc" id="L306" title="All 2 branches missed.">        double throughput = total &gt; 0 ? (total * 1000.0 / duration) : 0.0;</span>
+        
+<span class="nc" id="L308">        logger.info(&quot;Duration: {} ms ({} seconds)&quot;, duration, duration / 1000.0);</span>
+<span class="nc" id="L309">        logger.info(&quot;Total Requests: {}&quot;, total);</span>
+<span class="nc" id="L310">        logger.info(&quot;Successful: {} ({:.2f}%)&quot;, successful, successRate);</span>
+<span class="nc" id="L311">        logger.info(&quot;Failed: {} ({:.2f}%)&quot;, failed, 100.0 - successRate);</span>
+<span class="nc" id="L312">        logger.info(&quot;Throughput: {:.2f} requests/second&quot;, throughput);</span>
+        
+        // Response time statistics
+<span class="nc bnc" id="L315" title="All 2 branches missed.">        if (!responseTimes.isEmpty()) {</span>
+<span class="nc" id="L316">            long[] times = responseTimes.stream()</span>
+<span class="nc" id="L317">                    .mapToLong(Long::longValue)</span>
+<span class="nc" id="L318">                    .sorted()</span>
+<span class="nc" id="L319">                    .toArray();</span>
+            
+<span class="nc" id="L321">            long min = times[0];</span>
+<span class="nc" id="L322">            long max = times[times.length - 1];</span>
+<span class="nc" id="L323">            long avg = (long) responseTimes.stream()</span>
+<span class="nc" id="L324">                    .mapToLong(Long::longValue)</span>
+<span class="nc" id="L325">                    .average()</span>
+<span class="nc" id="L326">                    .orElse(0.0);</span>
+<span class="nc" id="L327">            long median = times[times.length / 2];</span>
+<span class="nc" id="L328">            long p95 = times[(int) (times.length * 0.95)];</span>
+<span class="nc" id="L329">            long p99 = times[(int) (times.length * 0.99)];</span>
+            
+<span class="nc" id="L331">            logger.info(&quot;&quot;);</span>
+<span class="nc" id="L332">            logger.info(&quot;Response Times (ms):&quot;);</span>
+<span class="nc" id="L333">            logger.info(&quot;  Min: {}&quot;, min);</span>
+<span class="nc" id="L334">            logger.info(&quot;  Max: {}&quot;, max);</span>
+<span class="nc" id="L335">            logger.info(&quot;  Avg: {}&quot;, avg);</span>
+<span class="nc" id="L336">            logger.info(&quot;  Median: {}&quot;, median);</span>
+<span class="nc" id="L337">            logger.info(&quot;  95th percentile: {}&quot;, p95);</span>
+<span class="nc" id="L338">            logger.info(&quot;  99th percentile: {}&quot;, p99);</span>
+        }
+        
+<span class="nc" id="L341">        logger.info(&quot;=&quot;.repeat(60));</span>
+<span class="nc" id="L342">    }</span>
+    
+    /**
+     * Main method to run load test.
+     */
+    public static void main(String[] args) {
+<span class="nc" id="L348">        String serverHost = &quot;localhost&quot;;</span>
+<span class="nc" id="L349">        int serverPort = 8888;</span>
+<span class="nc" id="L350">        int numClients = 5;</span>
+<span class="nc" id="L351">        int requestsPerClient = 100;</span>
+        
+        // Parse command line arguments
+<span class="nc bnc" id="L354" title="All 2 branches missed.">        if (args.length &gt;= 1) {</span>
+<span class="nc" id="L355">            serverHost = args[0];</span>
+        }
+<span class="nc bnc" id="L357" title="All 2 branches missed.">        if (args.length &gt;= 2) {</span>
+            try {
+<span class="nc" id="L359">                serverPort = Integer.parseInt(args[1]);</span>
+<span class="nc" id="L360">            } catch (NumberFormatException e) {</span>
+<span class="nc" id="L361">                logger.error(&quot;Invalid port number, using default: 8888&quot;);</span>
+<span class="nc" id="L362">            }</span>
+        }
+<span class="nc bnc" id="L364" title="All 2 branches missed.">        if (args.length &gt;= 3) {</span>
+            try {
+<span class="nc" id="L366">                numClients = Integer.parseInt(args[2]);</span>
+<span class="nc" id="L367">            } catch (NumberFormatException e) {</span>
+<span class="nc" id="L368">                logger.error(&quot;Invalid number of clients, using default: 5&quot;);</span>
+<span class="nc" id="L369">            }</span>
+        }
+<span class="nc bnc" id="L371" title="All 2 branches missed.">        if (args.length &gt;= 4) {</span>
+            try {
+<span class="nc" id="L373">                requestsPerClient = Integer.parseInt(args[3]);</span>
+<span class="nc" id="L374">            } catch (NumberFormatException e) {</span>
+<span class="nc" id="L375">                logger.error(&quot;Invalid requests per client, using default: 100&quot;);</span>
+<span class="nc" id="L376">            }</span>
+        }
+        
+        // Run test
+<span class="nc" id="L380">        LoadTestClient loadTest = new LoadTestClient(serverHost, serverPort, numClients, requestsPerClient);</span>
+<span class="nc" id="L381">        loadTest.runTest();</span>
+<span class="nc" id="L382">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

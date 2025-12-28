@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DateTimeUtils.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.util</a> &gt; <span class="el_source">DateTimeUtils.java</span></div><h1>DateTimeUtils.java</h1><pre class="source lang-java linenums">package com.syos.util;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
+
+/**
+ * Utility class for date and time operations.
+ * 
+ * &lt;p&gt;This class provides common date/time formatting, parsing, and calculation methods
+ * used throughout the application.&lt;/p&gt;
+ * 
+ * &lt;p&gt;&lt;strong&gt;SOLID Principle:&lt;/strong&gt; SRP - Handles only date/time operations&lt;/p&gt;
+ * 
+ * @author SYOS Development Team
+ * @version 1.0.0
+ */
+public class DateTimeUtils {
+    
+<span class="fc" id="L22">    public static final DateTimeFormatter DATE_FORMAT = </span>
+<span class="fc" id="L23">        DateTimeFormatter.ofPattern(&quot;yyyy-MM-dd&quot;);</span>
+<span class="fc" id="L24">    public static final DateTimeFormatter DATETIME_FORMAT = </span>
+<span class="fc" id="L25">        DateTimeFormatter.ofPattern(&quot;yyyy-MM-dd HH:mm:ss&quot;);</span>
+<span class="fc" id="L26">    public static final DateTimeFormatter DISPLAY_DATE_FORMAT = </span>
+<span class="fc" id="L27">        DateTimeFormatter.ofPattern(&quot;dd MMM yyyy&quot;);</span>
+<span class="fc" id="L28">    public static final DateTimeFormatter DISPLAY_DATETIME_FORMAT = </span>
+<span class="fc" id="L29">        DateTimeFormatter.ofPattern(&quot;dd MMM yyyy HH:mm&quot;);</span>
+    
+    /**
+     * Private constructor to prevent instantiation.
+     */
+<span class="fc" id="L34">    private DateTimeUtils() {</span>
+<span class="fc" id="L35">        throw new UnsupportedOperationException(&quot;Utility class cannot be instantiated&quot;);</span>
+    }
+    
+    /**
+     * Formats a LocalDate to string using the default format.
+     * 
+     * @param date the date to format
+     * @return formatted date string
+     */
+    public static String formatDate(LocalDate date) {
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        return date != null ? date.format(DATE_FORMAT) : &quot;&quot;;</span>
+    }
+    
+    /**
+     * Formats a LocalDateTime to string using the default format.
+     * 
+     * @param dateTime the datetime to format
+     * @return formatted datetime string
+     */
+    public static String formatDateTime(LocalDateTime dateTime) {
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        return dateTime != null ? dateTime.format(DATETIME_FORMAT) : &quot;&quot;;</span>
+    }
+    
+    /**
+     * Formats a LocalDate for display purposes.
+     * 
+     * @param date the date to format
+     * @return formatted date string for display
+     */
+    public static String formatDateForDisplay(LocalDate date) {
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        return date != null ? date.format(DISPLAY_DATE_FORMAT) : &quot;&quot;;</span>
+    }
+    
+    /**
+     * Formats a LocalDateTime for display purposes.
+     * 
+     * @param dateTime the datetime to format
+     * @return formatted datetime string for display
+     */
+    public static String formatDateTimeForDisplay(LocalDateTime dateTime) {
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        return dateTime != null ? dateTime.format(DISPLAY_DATETIME_FORMAT) : &quot;&quot;;</span>
+    }
+    
+    /**
+     * Parses a date string to LocalDate.
+     * 
+     * @param dateString the date string to parse
+     * @return the parsed LocalDate
+     * @throws DateTimeParseException if parsing fails
+     */
+    public static LocalDate parseDate(String dateString) {
+<span class="fc bfc" id="L86" title="All 4 branches covered.">        if (dateString == null || dateString.trim().isEmpty()) {</span>
+<span class="fc" id="L87">            throw new IllegalArgumentException(&quot;Date string cannot be null or empty&quot;);</span>
+        }
+<span class="fc" id="L89">        return LocalDate.parse(dateString, DATE_FORMAT);</span>
+    }
+    
+    /**
+     * Parses a datetime string to LocalDateTime.
+     * 
+     * @param dateTimeString the datetime string to parse
+     * @return the parsed LocalDateTime
+     * @throws DateTimeParseException if parsing fails
+     */
+    public static LocalDateTime parseDateTime(String dateTimeString) {
+<span class="fc bfc" id="L100" title="All 4 branches covered.">        if (dateTimeString == null || dateTimeString.trim().isEmpty()) {</span>
+<span class="fc" id="L101">            throw new IllegalArgumentException(&quot;DateTime string cannot be null or empty&quot;);</span>
+        }
+<span class="fc" id="L103">        return LocalDateTime.parse(dateTimeString, DATETIME_FORMAT);</span>
+    }
+    
+    /**
+     * Calculates days between two dates.
+     * 
+     * @param startDate the start date
+     * @param endDate the end date
+     * @return the number of days between dates
+     */
+    public static long daysBetween(LocalDate startDate, LocalDate endDate) {
+<span class="fc bfc" id="L114" title="All 4 branches covered.">        if (startDate == null || endDate == null) {</span>
+<span class="fc" id="L115">            throw new IllegalArgumentException(&quot;Dates cannot be null&quot;);</span>
+        }
+<span class="fc" id="L117">        return ChronoUnit.DAYS.between(startDate, endDate);</span>
+    }
+    
+    /**
+     * Checks if a date is in the past.
+     * 
+     * @param date the date to check
+     * @return true if date is before today, false otherwise
+     */
+    public static boolean isInPast(LocalDate date) {
+<span class="fc bfc" id="L127" title="All 4 branches covered.">        return date != null &amp;&amp; date.isBefore(LocalDate.now());</span>
+    }
+    
+    /**
+     * Checks if a date is in the future.
+     * 
+     * @param date the date to check
+     * @return true if date is after today, false otherwise
+     */
+    public static boolean isInFuture(LocalDate date) {
+<span class="fc bfc" id="L137" title="All 4 branches covered.">        return date != null &amp;&amp; date.isAfter(LocalDate.now());</span>
+    }
+    
+    /**
+     * Checks if a date is today.
+     * 
+     * @param date the date to check
+     * @return true if date is today, false otherwise
+     */
+    public static boolean isToday(LocalDate date) {
+<span class="fc bfc" id="L147" title="All 4 branches covered.">        return date != null &amp;&amp; date.isEqual(LocalDate.now());</span>
+    }
+    
+    /**
+     * Gets the start of today.
+     * 
+     * @return LocalDateTime at start of today (00:00:00)
+     */
+    public static LocalDateTime getStartOfToday() {
+<span class="nc" id="L156">        return LocalDate.now().atStartOfDay();</span>
+    }
+    
+    /**
+     * Gets the end of today.
+     * 
+     * @return LocalDateTime at end of today (23:59:59)
+     */
+    public static LocalDateTime getEndOfToday() {
+<span class="nc" id="L165">        return LocalDate.now().atTime(23, 59, 59);</span>
+    }
+    
+    /**
+     * Adds days to a date.
+     * 
+     * @param date the base date
+     * @param daysToAdd the number of days to add
+     * @return the new date
+     */
+    public static LocalDate addDays(LocalDate date, long daysToAdd) {
+<span class="nc bnc" id="L176" title="All 2 branches missed.">        if (date == null) {</span>
+<span class="nc" id="L177">            throw new IllegalArgumentException(&quot;Date cannot be null&quot;);</span>
+        }
+<span class="nc" id="L179">        return date.plusDays(daysToAdd);</span>
+    }
+    
+    /**
+     * Checks if a date is within N days from today.
+     * 
+     * @param date the date to check
+     * @param days the number of days
+     * @return true if within range, false otherwise
+     */
+    public static boolean isWithinDaysFromNow(LocalDate date, int days) {
+<span class="nc bnc" id="L190" title="All 2 branches missed.">        if (date == null) {</span>
+<span class="nc" id="L191">            return false;</span>
+        }
+<span class="nc" id="L193">        LocalDate threshold = LocalDate.now().plusDays(days);</span>
+<span class="nc bnc" id="L194" title="All 4 branches missed.">        return !date.isAfter(threshold) &amp;&amp; !date.isBefore(LocalDate.now());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

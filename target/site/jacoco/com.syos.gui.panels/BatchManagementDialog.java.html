@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BatchManagementDialog.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.gui.panels</a> &gt; <span class="el_source">BatchManagementDialog.java</span></div><h1>BatchManagementDialog.java</h1><pre class="source lang-java linenums">package com.syos.gui.panels;
+
+import com.syos.client.ServerConnection;
+import com.syos.model.Batch;
+import com.syos.model.InventoryLocation;
+import com.syos.network.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.swing.*;
+import java.awt.*;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * Dialog for adding new batches.
+ */
+public class BatchManagementDialog extends JDialog {
+    
+<span class="nc" id="L21">    private static final Logger logger = LoggerFactory.getLogger(&quot;SYOS_APPLICATION&quot;);</span>
+    
+    private ServerConnection serverConnection;
+    private JTextField itemCodeField;
+    private JLabel itemNameLabel;
+    private JTextField batchCodeField;
+    private JComboBox&lt;String&gt; locationCombo;
+    private JTextField expiryDateField;
+    private JTextField priceField;
+    private JTextField quantityField;
+<span class="nc" id="L31">    private boolean success = false;</span>
+<span class="nc" id="L32">    private String currentItemCode = &quot;&quot;;</span>
+    
+    public BatchManagementDialog(Frame owner, ServerConnection serverConnection) {
+<span class="nc" id="L35">        super(owner, &quot;Add New Batch&quot;, true);</span>
+<span class="nc" id="L36">        this.serverConnection = serverConnection;</span>
+        
+<span class="nc" id="L38">        initializeUI();</span>
+<span class="nc" id="L39">        loadLocations();</span>
+        
+<span class="nc" id="L41">        setSize(500, 400);</span>
+<span class="nc" id="L42">        setLocationRelativeTo(owner);</span>
+<span class="nc" id="L43">    }</span>
+    
+    private void initializeUI() {
+<span class="nc" id="L46">        setLayout(new BorderLayout(10, 10));</span>
+        
+        // Form panel
+<span class="nc" id="L49">        JPanel formPanel = new JPanel(new GridLayout(8, 2, 10, 10));</span>
+<span class="nc" id="L50">        formPanel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));</span>
+        
+        // Item Code with auto-fetch
+<span class="nc" id="L53">        formPanel.add(new JLabel(&quot;Item Code:&quot;));</span>
+<span class="nc" id="L54">        itemCodeField = new JTextField();</span>
+<span class="nc" id="L55">        itemCodeField.addActionListener(e -&gt; fetchItemDetails());</span>
+<span class="nc" id="L56">        itemCodeField.addFocusListener(new java.awt.event.FocusAdapter() {</span>
+            public void focusLost(java.awt.event.FocusEvent evt) {
+<span class="nc" id="L58">                fetchItemDetails();</span>
+<span class="nc" id="L59">            }</span>
+        });
+<span class="nc" id="L61">        formPanel.add(itemCodeField);</span>
+        
+        // Item Name (read-only display)
+<span class="nc" id="L64">        formPanel.add(new JLabel(&quot;Item Name:&quot;));</span>
+<span class="nc" id="L65">        itemNameLabel = new JLabel(&quot;Enter item code above&quot;);</span>
+<span class="nc" id="L66">        itemNameLabel.setForeground(Color.GRAY);</span>
+<span class="nc" id="L67">        formPanel.add(itemNameLabel);</span>
+        
+        // Batch Code (auto-generated)
+<span class="nc" id="L70">        formPanel.add(new JLabel(&quot;Batch Code:&quot;));</span>
+<span class="nc" id="L71">        batchCodeField = new JTextField();</span>
+<span class="nc" id="L72">        batchCodeField.setEditable(false);</span>
+<span class="nc" id="L73">        batchCodeField.setBackground(new Color(240, 240, 240));</span>
+<span class="nc" id="L74">        formPanel.add(batchCodeField);</span>
+        
+<span class="nc" id="L76">        formPanel.add(new JLabel(&quot;Location:&quot;));</span>
+<span class="nc" id="L77">        locationCombo = new JComboBox&lt;&gt;();</span>
+<span class="nc" id="L78">        formPanel.add(locationCombo);</span>
+        
+<span class="nc" id="L80">        formPanel.add(new JLabel(&quot;Expiry Date (dd/MM/yyyy):&quot;));</span>
+        // Default to 6 months from now in dd/MM/yyyy format
+<span class="nc" id="L82">        LocalDate defaultExpiry = LocalDate.now().plusMonths(6);</span>
+<span class="nc" id="L83">        java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy&quot;);</span>
+<span class="nc" id="L84">        expiryDateField = new JTextField(defaultExpiry.format(formatter));</span>
+<span class="nc" id="L85">        formPanel.add(expiryDateField);</span>
+        
+<span class="nc" id="L87">        formPanel.add(new JLabel(&quot;Cost/Buying Price (Rs.):&quot;));</span>
+<span class="nc" id="L88">        priceField = new JTextField();</span>
+<span class="nc" id="L89">        formPanel.add(priceField);</span>
+        
+<span class="nc" id="L91">        formPanel.add(new JLabel(&quot;Quantity:&quot;));</span>
+<span class="nc" id="L92">        quantityField = new JTextField();</span>
+<span class="nc" id="L93">        formPanel.add(quantityField);</span>
+        
+        // Buttons panel
+<span class="nc" id="L96">        JPanel buttonsPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));</span>
+<span class="nc" id="L97">        JButton saveButton = new JButton(&quot;Save Batch&quot;);</span>
+<span class="nc" id="L98">        saveButton.setBackground(new Color(76, 175, 80));</span>
+<span class="nc" id="L99">        saveButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L100">        saveButton.addActionListener(e -&gt; saveBatch());</span>
+        
+<span class="nc" id="L102">        JButton cancelButton = new JButton(&quot;Cancel&quot;);</span>
+<span class="nc" id="L103">        cancelButton.addActionListener(e -&gt; dispose());</span>
+        
+<span class="nc" id="L105">        buttonsPanel.add(saveButton);</span>
+<span class="nc" id="L106">        buttonsPanel.add(cancelButton);</span>
+        
+<span class="nc" id="L108">        add(formPanel, BorderLayout.CENTER);</span>
+<span class="nc" id="L109">        add(buttonsPanel, BorderLayout.SOUTH);</span>
+<span class="nc" id="L110">    }</span>
+    
+    private void fetchItemDetails() {
+<span class="nc" id="L113">        String itemCode = itemCodeField.getText().trim();</span>
+        
+<span class="nc bnc" id="L115" title="All 2 branches missed.">        if (itemCode.isEmpty()) {</span>
+<span class="nc" id="L116">            itemNameLabel.setText(&quot;Enter item code above&quot;);</span>
+<span class="nc" id="L117">            itemNameLabel.setForeground(Color.GRAY);</span>
+<span class="nc" id="L118">            batchCodeField.setText(&quot;&quot;);</span>
+<span class="nc" id="L119">            currentItemCode = &quot;&quot;;</span>
+<span class="nc" id="L120">            return;</span>
+        }
+        
+<span class="nc bnc" id="L123" title="All 2 branches missed.">        if (itemCode.equals(currentItemCode)) {</span>
+<span class="nc" id="L124">            return; // Already loaded</span>
+        }
+        
+        try {
+<span class="nc" id="L128">            Request request = new Request(RequestType.PRODUCT_MANAGEMENT, &quot;findByCode&quot;);</span>
+<span class="nc" id="L129">            request.addParameter(&quot;itemCode&quot;, itemCode);</span>
+<span class="nc" id="L130">            Response response = serverConnection.sendRequest(request);</span>
+            
+<span class="nc bnc" id="L132" title="All 2 branches missed.">            if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L133">                String itemName = (String) response.getData(&quot;itemName&quot;);</span>
+<span class="nc bnc" id="L134" title="All 4 branches missed.">                if (itemName != null &amp;&amp; !itemName.isEmpty()) {</span>
+<span class="nc" id="L135">                    itemNameLabel.setText(itemName);</span>
+<span class="nc" id="L136">                    itemNameLabel.setForeground(Color.BLACK);</span>
+<span class="nc" id="L137">                    currentItemCode = itemCode;</span>
+<span class="nc" id="L138">                    generateBatchCode();</span>
+                } else {
+<span class="nc" id="L140">                    itemNameLabel.setText(&quot;Item not found&quot;);</span>
+<span class="nc" id="L141">                    itemNameLabel.setForeground(Color.RED);</span>
+<span class="nc" id="L142">                    batchCodeField.setText(&quot;&quot;);</span>
+<span class="nc" id="L143">                    currentItemCode = &quot;&quot;;</span>
+                }
+<span class="nc" id="L145">            } else {</span>
+<span class="nc" id="L146">                itemNameLabel.setText(&quot;Item not found&quot;);</span>
+<span class="nc" id="L147">                itemNameLabel.setForeground(Color.RED);</span>
+<span class="nc" id="L148">                batchCodeField.setText(&quot;&quot;);</span>
+<span class="nc" id="L149">                currentItemCode = &quot;&quot;;</span>
+            }
+<span class="nc" id="L151">        } catch (Exception ex) {</span>
+<span class="nc" id="L152">            logger.error(&quot;Error fetching item details&quot;, ex);</span>
+<span class="nc" id="L153">            itemNameLabel.setText(&quot;Error loading item&quot;);</span>
+<span class="nc" id="L154">            itemNameLabel.setForeground(Color.RED);</span>
+<span class="nc" id="L155">            batchCodeField.setText(&quot;&quot;);</span>
+<span class="nc" id="L156">            currentItemCode = &quot;&quot;;</span>
+<span class="nc" id="L157">        }</span>
+<span class="nc" id="L158">    }</span>
+    
+    private void generateBatchCode() {
+<span class="nc bnc" id="L161" title="All 2 branches missed.">        if (currentItemCode.isEmpty()) {</span>
+<span class="nc" id="L162">            batchCodeField.setText(&quot;&quot;);</span>
+<span class="nc" id="L163">            return;</span>
+        }
+        
+        // Format: ITEMCODE-YYYYMMDD-XXX (e.g., BEV001-20251227-001)
+<span class="nc" id="L167">        String dateStr = LocalDate.now().toString().replace(&quot;-&quot;, &quot;&quot;);</span>
+        
+        try {
+            // Get next sequence number for this item
+<span class="nc" id="L171">            Request request = new Request(RequestType.INVENTORY_MANAGEMENT, &quot;getNextBatchSequence&quot;);</span>
+<span class="nc" id="L172">            request.addParameter(&quot;itemCode&quot;, currentItemCode);</span>
+<span class="nc" id="L173">            Response response = serverConnection.sendRequest(request);</span>
+            
+<span class="nc" id="L175">            int sequence = 1;</span>
+<span class="nc bnc" id="L176" title="All 2 branches missed.">            if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L177">                Integer seq = (Integer) response.getData(&quot;sequence&quot;);</span>
+<span class="nc bnc" id="L178" title="All 2 branches missed.">                if (seq != null) {</span>
+<span class="nc" id="L179">                    sequence = seq;</span>
+                }
+            }
+            
+<span class="nc" id="L183">            String batchCode = String.format(&quot;%s-%s-%03d&quot;, currentItemCode, dateStr, sequence);</span>
+<span class="nc" id="L184">            batchCodeField.setText(batchCode);</span>
+<span class="nc" id="L185">        } catch (Exception ex) {</span>
+<span class="nc" id="L186">            logger.error(&quot;Error generating batch code&quot;, ex);</span>
+            // Fallback to simple format
+<span class="nc" id="L188">            String batchCode = String.format(&quot;%s-%s-001&quot;, currentItemCode, dateStr);</span>
+<span class="nc" id="L189">            batchCodeField.setText(batchCode);</span>
+<span class="nc" id="L190">        }</span>
+<span class="nc" id="L191">    }</span>
+    
+    private void loadLocations() {
+<span class="nc" id="L194">        Request request = new Request(RequestType.INVENTORY_MANAGEMENT, &quot;listLocations&quot;);</span>
+<span class="nc" id="L195">        Response response = serverConnection.sendRequest(request);</span>
+        
+<span class="nc bnc" id="L197" title="All 2 branches missed.">        if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+            @SuppressWarnings(&quot;unchecked&quot;)
+<span class="nc" id="L199">            List&lt;InventoryLocation&gt; locations = (List&lt;InventoryLocation&gt;) response.getData(&quot;locations&quot;);</span>
+            
+<span class="nc bnc" id="L201" title="All 2 branches missed.">            if (locations != null) {</span>
+<span class="nc bnc" id="L202" title="All 2 branches missed.">                for (InventoryLocation loc : locations) {</span>
+<span class="nc" id="L203">                    locationCombo.addItem(loc.getLocationId() + &quot; - &quot; + loc.getLocationName());</span>
+<span class="nc" id="L204">                }</span>
+            }
+        }
+<span class="nc" id="L207">    }</span>
+    
+    private void saveBatch() {
+        try {
+            // Validate input
+<span class="nc" id="L212">            String itemCode = itemCodeField.getText().trim();</span>
+<span class="nc bnc" id="L213" title="All 2 branches missed.">            if (itemCode.isEmpty()) {</span>
+<span class="nc" id="L214">                JOptionPane.showMessageDialog(this, &quot;Please enter item code&quot;, &quot;Validation Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+<span class="nc" id="L215">                return;</span>
+            }
+            
+<span class="nc bnc" id="L218" title="All 4 branches missed.">            if (currentItemCode.isEmpty() || !currentItemCode.equals(itemCode)) {</span>
+<span class="nc" id="L219">                JOptionPane.showMessageDialog(this, &quot;Item not found. Please enter a valid item code.&quot;, &quot;Validation Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+<span class="nc" id="L220">                return;</span>
+            }
+            
+<span class="nc" id="L223">            String batchCode = batchCodeField.getText().trim();</span>
+<span class="nc bnc" id="L224" title="All 2 branches missed.">            if (batchCode.isEmpty()) {</span>
+<span class="nc" id="L225">                JOptionPane.showMessageDialog(this, &quot;Batch code not generated&quot;, &quot;Validation Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+<span class="nc" id="L226">                return;</span>
+            }
+            
+<span class="nc" id="L229">            String locStr = (String) locationCombo.getSelectedItem();</span>
+<span class="nc bnc" id="L230" title="All 2 branches missed.">            if (locStr == null) {</span>
+<span class="nc" id="L231">                JOptionPane.showMessageDialog(this, &quot;Please select a location&quot;, &quot;Validation Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+<span class="nc" id="L232">                return;</span>
+            }
+<span class="nc" id="L234">            int locationId = Integer.parseInt(locStr.split(&quot; - &quot;)[0]);</span>
+            
+            // Parse date in dd/MM/yyyy format
+            LocalDate expiryDate;
+            try {
+<span class="nc" id="L239">                java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy&quot;);</span>
+<span class="nc" id="L240">                expiryDate = LocalDate.parse(expiryDateField.getText().trim(), formatter);</span>
+<span class="nc" id="L241">            } catch (Exception e) {</span>
+<span class="nc" id="L242">                JOptionPane.showMessageDialog(this, &quot;Invalid date format. Please use dd/MM/yyyy&quot;, &quot;Validation Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+<span class="nc" id="L243">                return;</span>
+<span class="nc" id="L244">            }</span>
+            
+<span class="nc" id="L246">            BigDecimal price = new BigDecimal(priceField.getText().trim());</span>
+<span class="nc" id="L247">            int quantity = Integer.parseInt(quantityField.getText().trim());</span>
+            
+            // Send request (format date as dd/MM/yyyy for server)
+<span class="nc" id="L250">            java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy&quot;);</span>
+<span class="nc" id="L251">            Request request = new Request(RequestType.INVENTORY_MANAGEMENT, &quot;createBatch&quot;);</span>
+<span class="nc" id="L252">            request.addParameter(&quot;itemCode&quot;, itemCode);</span>
+<span class="nc" id="L253">            request.addParameter(&quot;batchNumber&quot;, batchCode);</span>
+<span class="nc" id="L254">            request.addParameter(&quot;locationId&quot;, locationId);</span>
+<span class="nc" id="L255">            request.addParameter(&quot;expiryDate&quot;, expiryDate.format(formatter));</span>
+<span class="nc" id="L256">            request.addParameter(&quot;buyingPrice&quot;, price.toString());</span>
+<span class="nc" id="L257">            request.addParameter(&quot;quantity&quot;, quantity);</span>
+            
+<span class="nc" id="L259">            Response response = serverConnection.sendRequest(request);</span>
+            
+<span class="nc bnc" id="L261" title="All 2 branches missed.">            if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L262">                JOptionPane.showMessageDialog(this, &quot;Batch created successfully!&quot;, &quot;Success&quot;, JOptionPane.INFORMATION_MESSAGE);</span>
+<span class="nc" id="L263">                success = true;</span>
+<span class="nc" id="L264">                dispose();</span>
+            } else {
+<span class="nc" id="L266">                JOptionPane.showMessageDialog(this, &quot;Error: &quot; + response.getMessage(), &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+            }
+            
+<span class="nc" id="L269">        } catch (Exception ex) {</span>
+<span class="nc" id="L270">            JOptionPane.showMessageDialog(this, &quot;Invalid input: &quot; + ex.getMessage(), &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+<span class="nc" id="L271">            logger.error(&quot;Error creating batch&quot;, ex);</span>
+<span class="nc" id="L272">        }</span>
+<span class="nc" id="L273">    }</span>
+    
+    public boolean isSuccess() {
+<span class="nc" id="L276">        return success;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

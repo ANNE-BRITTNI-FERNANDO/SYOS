@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GenerateReportCommand.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.cli.command</a> &gt; <span class="el_source">GenerateReportCommand.java</span></div><h1>GenerateReportCommand.java</h1><pre class="source lang-java linenums">package com.syos.cli.command;
+
+import com.syos.facade.SyosSystemFacade;
+import com.syos.util.ApplicationLogger;
+
+import java.time.LocalDate;
+import java.util.Scanner;
+
+/**
+ * Command for generating reports.
+ * Implements Command Pattern.
+ */
+public class GenerateReportCommand implements Command {
+    
+<span class="nc" id="L15">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final SyosSystemFacade facade;
+    private final Scanner scanner;
+    
+<span class="nc" id="L19">    public GenerateReportCommand(SyosSystemFacade facade, Scanner scanner) {</span>
+<span class="nc" id="L20">        this.facade = facade;</span>
+<span class="nc" id="L21">        this.scanner = scanner;</span>
+<span class="nc" id="L22">    }</span>
+    
+    @Override
+    public void execute() {
+<span class="nc" id="L26">        System.out.println(&quot;\n&quot; + &quot;=&quot;.repeat(60));</span>
+<span class="nc" id="L27">        System.out.println(&quot;                  GENERATE REPORT&quot;);</span>
+<span class="nc" id="L28">        System.out.println(&quot;=&quot;.repeat(60));</span>
+        
+        try {
+<span class="nc bnc" id="L31" title="All 2 branches missed.">            if (!facade.isLoggedIn()) {</span>
+<span class="nc" id="L32">                System.out.println(&quot;✗ You must be logged in to generate reports.&quot;);</span>
+<span class="nc" id="L33">                return;</span>
+            }
+            
+<span class="nc" id="L36">            System.out.println(&quot;\nSelect Report Type:&quot;);</span>
+<span class="nc" id="L37">            System.out.println(&quot;1. Daily Sales Report&quot;);</span>
+<span class="nc" id="L38">            System.out.println(&quot;2. Monthly Sales Report&quot;);</span>
+<span class="nc" id="L39">            System.out.println(&quot;3. Date Range Sales Report&quot;);</span>
+<span class="nc" id="L40">            System.out.println(&quot;4. Top Selling Items&quot;);</span>
+<span class="nc" id="L41">            System.out.print(&quot;Choice: &quot;);</span>
+            
+<span class="nc" id="L43">            int choice = Integer.parseInt(scanner.nextLine().trim());</span>
+            
+            String report;
+<span class="nc bnc" id="L46" title="All 5 branches missed.">            switch (choice) {</span>
+                case 1:
+<span class="nc" id="L48">                    report = generateDailyReport();</span>
+<span class="nc" id="L49">                    break;</span>
+                case 2:
+<span class="nc" id="L51">                    report = generateMonthlyReport();</span>
+<span class="nc" id="L52">                    break;</span>
+                case 3:
+<span class="nc" id="L54">                    report = generateDateRangeReport();</span>
+<span class="nc" id="L55">                    break;</span>
+                case 4:
+<span class="nc" id="L57">                    report = generateTopSellingReport();</span>
+<span class="nc" id="L58">                    break;</span>
+                default:
+<span class="nc" id="L60">                    System.out.println(&quot;✗ Invalid choice&quot;);</span>
+<span class="nc" id="L61">                    return;</span>
+            }
+            
+<span class="nc" id="L64">            System.out.println(&quot;\n&quot; + report);</span>
+            
+<span class="nc" id="L66">        } catch (NumberFormatException e) {</span>
+<span class="nc" id="L67">            System.out.println(&quot;\n✗ Invalid input. Please enter valid numbers.&quot;);</span>
+<span class="nc" id="L68">        } catch (Exception e) {</span>
+<span class="nc" id="L69">            System.out.println(&quot;\n✗ Error generating report: &quot; + e.getMessage());</span>
+<span class="nc" id="L70">            logger.error(&quot;Error generating report&quot;, e);</span>
+<span class="nc" id="L71">        }</span>
+        
+<span class="nc" id="L73">        System.out.println(&quot;=&quot;.repeat(60));</span>
+<span class="nc" id="L74">    }</span>
+    
+    private String generateDailyReport() {
+<span class="nc" id="L77">        System.out.print(&quot;\nEnter date (YYYY-MM-DD) or press Enter for today: &quot;);</span>
+<span class="nc" id="L78">        String dateStr = scanner.nextLine().trim();</span>
+        
+<span class="nc bnc" id="L80" title="All 2 branches missed.">        LocalDate date = dateStr.isEmpty() ? LocalDate.now() : LocalDate.parse(dateStr);</span>
+        
+<span class="nc" id="L82">        return facade.generateDailySalesReport(date);</span>
+    }
+    
+    private String generateMonthlyReport() {
+<span class="nc" id="L86">        System.out.print(&quot;\nEnter year: &quot;);</span>
+<span class="nc" id="L87">        int year = Integer.parseInt(scanner.nextLine().trim());</span>
+        
+<span class="nc" id="L89">        System.out.print(&quot;Enter month (1-12): &quot;);</span>
+<span class="nc" id="L90">        int month = Integer.parseInt(scanner.nextLine().trim());</span>
+        
+<span class="nc" id="L92">        return facade.generateMonthlySalesReport(year, month);</span>
+    }
+    
+    private String generateDateRangeReport() {
+<span class="nc" id="L96">        System.out.print(&quot;\nEnter start date (YYYY-MM-DD): &quot;);</span>
+<span class="nc" id="L97">        LocalDate startDate = LocalDate.parse(scanner.nextLine().trim());</span>
+        
+<span class="nc" id="L99">        System.out.print(&quot;Enter end date (YYYY-MM-DD): &quot;);</span>
+<span class="nc" id="L100">        LocalDate endDate = LocalDate.parse(scanner.nextLine().trim());</span>
+        
+<span class="nc" id="L102">        return facade.generateDateRangeSalesReport(startDate, endDate, &quot;Custom Sales Report&quot;);</span>
+    }
+    
+    private String generateTopSellingReport() {
+<span class="nc" id="L106">        System.out.print(&quot;\nEnter start date (YYYY-MM-DD): &quot;);</span>
+<span class="nc" id="L107">        LocalDate startDate = LocalDate.parse(scanner.nextLine().trim());</span>
+        
+<span class="nc" id="L109">        System.out.print(&quot;Enter end date (YYYY-MM-DD): &quot;);</span>
+<span class="nc" id="L110">        LocalDate endDate = LocalDate.parse(scanner.nextLine().trim());</span>
+        
+<span class="nc" id="L112">        System.out.print(&quot;Enter number of top items to show: &quot;);</span>
+<span class="nc" id="L113">        int limit = Integer.parseInt(scanner.nextLine().trim());</span>
+        
+<span class="nc" id="L115">        return facade.generateTopSellingItemsReport(startDate, endDate, limit);</span>
+    }
+    
+    @Override
+    public String getName() {
+<span class="nc" id="L120">        return &quot;Generate Report&quot;;</span>
+    }
+    
+    @Override
+    public String getDescription() {
+<span class="nc" id="L125">        return &quot;Generate sales and inventory reports&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

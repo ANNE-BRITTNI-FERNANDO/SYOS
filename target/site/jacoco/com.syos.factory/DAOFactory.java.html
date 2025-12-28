@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DAOFactory.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.factory</a> &gt; <span class="el_source">DAOFactory.java</span></div><h1>DAOFactory.java</h1><pre class="source lang-java linenums">package com.syos.factory;
+
+import com.syos.repository.*;
+import com.syos.repository.mysql.*;
+
+/**
+ * Factory class for creating DAO instances.
+ * Implements Factory Method pattern.
+ * Follows Dependency Inversion Principle by returning interfaces.
+ * This provides a centralized way to create repository instances and allows
+ * easy switching between different implementations (e.g., MySQL, PostgreSQL, In-Memory).
+ */
+public class DAOFactory {
+    
+    private static DAOFactory instance;
+    
+    // Private constructor to prevent instantiation (Singleton pattern)
+    private DAOFactory() {
+    }
+    
+    /**
+     * Get the singleton instance of DAOFactory.
+     * Thread-safe lazy initialization.
+     * @return DAOFactory instance
+     */
+    public static synchronized DAOFactory getInstance() {
+<span class="nc bnc" id="L27" title="All 2 branches missed.">        if (instance == null) {</span>
+<span class="nc" id="L28">            instance = new DAOFactory();</span>
+        }
+<span class="nc" id="L30">        return instance;</span>
+    }
+    
+    /**
+     * Create a RoleRepository instance.
+     * @return RoleRepository implementation
+     */
+    public RoleRepository getRoleRepository() {
+<span class="nc" id="L38">        return new MySQLRoleRepository();</span>
+    }
+    
+    /**
+     * Create a UserRepository instance.
+     * @return UserRepository implementation
+     */
+    public UserRepository getUserRepository() {
+<span class="nc" id="L46">        return new MySQLUserRepository();</span>
+    }
+    
+    /**
+     * Create a CustomerRepository instance.
+     * @return CustomerRepository implementation
+     */
+    public CustomerRepository getCustomerRepository() {
+<span class="nc" id="L54">        return new MySQLCustomerRepository();</span>
+    }
+    
+    /**
+     * Create a CategoryRepository instance.
+     * @return CategoryRepository implementation
+     */
+    public CategoryRepository getCategoryRepository() {
+<span class="nc" id="L62">        return new MySQLCategoryRepository();</span>
+    }
+    
+    /**
+     * Create an ItemRepository instance.
+     * @return ItemRepository implementation
+     */
+    public ItemRepository getItemRepository() {
+<span class="nc" id="L70">        return new MySQLItemRepository();</span>
+    }
+    
+    /**
+     * Create an InventoryLocationRepository instance.
+     * @return InventoryLocationRepository implementation
+     */
+    public InventoryLocationRepository getInventoryLocationRepository() {
+<span class="nc" id="L78">        return new MySQLInventoryLocationRepository();</span>
+    }
+    
+    /**
+     * Create a BatchRepository instance.
+     * @return BatchRepository implementation
+     */
+    public BatchRepository getBatchRepository() {
+<span class="nc" id="L86">        return new MySQLBatchRepository();</span>
+    }
+    
+    /**
+     * Create a LocationRepository instance.
+     * @return LocationRepository implementation
+     */
+    public LocationRepository getLocationRepository() {
+<span class="nc" id="L94">        return new LocationRepository();</span>
+    }
+    
+    /**
+     * Create a BillRepository instance.
+     * @return BillRepository implementation
+     */
+    public BillRepository getBillRepository() {
+<span class="nc" id="L102">        return new MySQLBillRepository();</span>
+    }
+    
+    /**
+     * Create a BillItemRepository instance.
+     * @return BillItemRepository implementation
+     */
+    public BillItemRepository getBillItemRepository() {
+<span class="nc" id="L110">        return new MySQLBillItemRepository();</span>
+    }
+    
+    /**
+     * Create a PaymentRepository instance.
+     * @return PaymentRepository implementation
+     */
+    public PaymentRepository getPaymentRepository() {
+<span class="nc" id="L118">        return new MySQLPaymentRepository();</span>
+    }
+    
+    /**
+     * Create all repositories at once.
+     * Useful for initialization or testing.
+     * @return Object containing all repository instances
+     */
+    public RepositorySet getAllRepositories() {
+<span class="nc" id="L127">        return new RepositorySet(</span>
+<span class="nc" id="L128">            getRoleRepository(),</span>
+<span class="nc" id="L129">            getUserRepository(),</span>
+<span class="nc" id="L130">            getCustomerRepository(),</span>
+<span class="nc" id="L131">            getCategoryRepository(),</span>
+<span class="nc" id="L132">            getItemRepository(),</span>
+<span class="nc" id="L133">            getInventoryLocationRepository(),</span>
+<span class="nc" id="L134">            getBatchRepository(),</span>
+<span class="nc" id="L135">            getBillRepository(),</span>
+<span class="nc" id="L136">            getBillItemRepository(),</span>
+<span class="nc" id="L137">            getPaymentRepository()</span>
+        );
+    }
+    
+    /**
+     * Inner class to hold all repository instances.
+     * This makes it easier to pass all repositories to services.
+     */
+    public static class RepositorySet {
+        public final RoleRepository roleRepository;
+        public final UserRepository userRepository;
+        public final CustomerRepository customerRepository;
+        public final CategoryRepository categoryRepository;
+        public final ItemRepository itemRepository;
+        public final InventoryLocationRepository inventoryLocationRepository;
+        public final BatchRepository batchRepository;
+        public final BillRepository billRepository;
+        public final BillItemRepository billItemRepository;
+        public final PaymentRepository paymentRepository;
+        
+        public RepositorySet(
+            RoleRepository roleRepository,
+            UserRepository userRepository,
+            CustomerRepository customerRepository,
+            CategoryRepository categoryRepository,
+            ItemRepository itemRepository,
+            InventoryLocationRepository inventoryLocationRepository,
+            BatchRepository batchRepository,
+            BillRepository billRepository,
+            BillItemRepository billItemRepository,
+            PaymentRepository paymentRepository
+<span class="nc" id="L168">        ) {</span>
+<span class="nc" id="L169">            this.roleRepository = roleRepository;</span>
+<span class="nc" id="L170">            this.userRepository = userRepository;</span>
+<span class="nc" id="L171">            this.customerRepository = customerRepository;</span>
+<span class="nc" id="L172">            this.categoryRepository = categoryRepository;</span>
+<span class="nc" id="L173">            this.itemRepository = itemRepository;</span>
+<span class="nc" id="L174">            this.inventoryLocationRepository = inventoryLocationRepository;</span>
+<span class="nc" id="L175">            this.batchRepository = batchRepository;</span>
+<span class="nc" id="L176">            this.billRepository = billRepository;</span>
+<span class="nc" id="L177">            this.billItemRepository = billItemRepository;</span>
+<span class="nc" id="L178">            this.paymentRepository = paymentRepository;</span>
+<span class="nc" id="L179">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

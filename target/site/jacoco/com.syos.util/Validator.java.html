@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Validator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.util</a> &gt; <span class="el_source">Validator.java</span></div><h1>Validator.java</h1><pre class="source lang-java linenums">package com.syos.util;
+
+import com.syos.exception.ValidationException;
+import java.util.regex.Pattern;
+
+/**
+ * Utility class for validation operations.
+ * 
+ * &lt;p&gt;This class provides static methods for validating common data types
+ * and formats, throwing ValidationException when validation fails.&lt;/p&gt;
+ * 
+ * &lt;p&gt;&lt;strong&gt;SOLID Principle:&lt;/strong&gt; SRP - Handles only validation logic&lt;/p&gt;
+ * 
+ * @author SYOS Development Team
+ * @version 1.0.0
+ */
+public class Validator {
+    
+<span class="nc" id="L19">    private static final Pattern EMAIL_PATTERN = Pattern.compile(</span>
+        &quot;^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$&quot;
+    );
+    
+<span class="nc" id="L23">    private static final Pattern PHONE_PATTERN = Pattern.compile(</span>
+        &quot;^[0-9]{10,15}$&quot;
+    );
+    
+    /**
+     * Private constructor to prevent instantiation of utility class.
+     */
+<span class="nc" id="L30">    private Validator() {</span>
+<span class="nc" id="L31">        throw new UnsupportedOperationException(&quot;Utility class cannot be instantiated&quot;);</span>
+    }
+    
+    /**
+     * Validates that an object is not null.
+     * 
+     * @param obj the object to validate
+     * @param fieldName the name of the field being validated
+     * @throws ValidationException if the object is null
+     */
+    public static void validateNotNull(Object obj, String fieldName) {
+<span class="nc bnc" id="L42" title="All 2 branches missed.">        if (obj == null) {</span>
+<span class="nc" id="L43">            throw new ValidationException(fieldName + &quot; cannot be null&quot;);</span>
+        }
+<span class="nc" id="L45">    }</span>
+    
+    /**
+     * Validates that a string is not null or empty.
+     * 
+     * @param str the string to validate
+     * @param fieldName the name of the field being validated
+     * @throws ValidationException if the string is null or empty
+     */
+    public static void validateNotEmpty(String str, String fieldName) {
+<span class="nc bnc" id="L55" title="All 4 branches missed.">        if (str == null || str.trim().isEmpty()) {</span>
+<span class="nc" id="L56">            throw new ValidationException(fieldName + &quot; cannot be null or empty&quot;);</span>
+        }
+<span class="nc" id="L58">    }</span>
+    
+    /**
+     * Validates email format.
+     * 
+     * @param email the email to validate
+     * @throws ValidationException if the email format is invalid
+     */
+    public static void validateEmail(String email) {
+<span class="nc" id="L67">        validateNotEmpty(email, &quot;Email&quot;);</span>
+<span class="nc bnc" id="L68" title="All 2 branches missed.">        if (!EMAIL_PATTERN.matcher(email).matches()) {</span>
+<span class="nc" id="L69">            throw new ValidationException(&quot;Invalid email format: &quot; + email);</span>
+        }
+<span class="nc" id="L71">    }</span>
+    
+    /**
+     * Validates phone number format.
+     * 
+     * @param phone the phone number to validate
+     * @throws ValidationException if the phone format is invalid
+     */
+    public static void validatePhoneNumber(String phone) {
+<span class="nc" id="L80">        validateNotEmpty(phone, &quot;Phone number&quot;);</span>
+<span class="nc" id="L81">        String cleanPhone = phone.replaceAll(&quot;[\\s-()]&quot;, &quot;&quot;);</span>
+<span class="nc bnc" id="L82" title="All 2 branches missed.">        if (!PHONE_PATTERN.matcher(cleanPhone).matches()) {</span>
+<span class="nc" id="L83">            throw new ValidationException(&quot;Invalid phone number format: &quot; + phone);</span>
+        }
+<span class="nc" id="L85">    }</span>
+    
+    /**
+     * Validates that a number is positive.
+     * 
+     * @param num the number to validate
+     * @param fieldName the name of the field being validated
+     * @throws ValidationException if the number is null or not positive
+     */
+    public static void validatePositive(Number num, String fieldName) {
+<span class="nc" id="L95">        validateNotNull(num, fieldName);</span>
+<span class="nc bnc" id="L96" title="All 2 branches missed.">        if (num.doubleValue() &lt;= 0) {</span>
+<span class="nc" id="L97">            throw new ValidationException(fieldName + &quot; must be positive&quot;);</span>
+        }
+<span class="nc" id="L99">    }</span>
+    
+    /**
+     * Validates that a string meets minimum length requirement.
+     * 
+     * @param str the string to validate
+     * @param minLength the minimum length required
+     * @param fieldName the name of the field being validated
+     * @throws ValidationException if the string is too short
+     */
+    public static void validateMinLength(String str, int minLength, String fieldName) {
+<span class="nc" id="L110">        validateNotEmpty(str, fieldName);</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">        if (str.length() &lt; minLength) {</span>
+<span class="nc" id="L112">            throw new ValidationException(</span>
+                fieldName + &quot; must be at least &quot; + minLength + &quot; characters long&quot;
+            );
+        }
+<span class="nc" id="L116">    }</span>
+    
+    /**
+     * Checks if a string is valid (not null or empty).
+     * 
+     * @param str the string to check
+     * @return true if the string is valid, false otherwise
+     */
+    public static boolean isValidString(String str) {
+<span class="nc bnc" id="L125" title="All 4 branches missed.">        return str != null &amp;&amp; !str.trim().isEmpty();</span>
+    }
+    
+    /**
+     * Checks if an email is valid.
+     * 
+     * @param email the email to check
+     * @return true if the email is valid, false otherwise
+     */
+    public static boolean isValidEmail(String email) {
+<span class="nc bnc" id="L135" title="All 4 branches missed.">        if (email == null || email.trim().isEmpty()) {</span>
+<span class="nc" id="L136">            return false;</span>
+        }
+<span class="nc" id="L138">        return EMAIL_PATTERN.matcher(email).matches();</span>
+    }
+    
+    /**
+     * Checks if a phone number is valid.
+     * 
+     * @param phone the phone number to check
+     * @return true if the phone number is valid, false otherwise
+     */
+    public static boolean isValidPhoneNumber(String phone) {
+<span class="nc bnc" id="L148" title="All 4 branches missed.">        if (phone == null || phone.trim().isEmpty()) {</span>
+<span class="nc" id="L149">            return false;</span>
+        }
+<span class="nc" id="L151">        String cleanPhone = phone.replaceAll(&quot;[\\s-()]&quot;, &quot;&quot;);</span>
+<span class="nc" id="L152">        return PHONE_PATTERN.matcher(cleanPhone).matches();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

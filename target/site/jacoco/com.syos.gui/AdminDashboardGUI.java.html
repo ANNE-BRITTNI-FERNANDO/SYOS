@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminDashboardGUI.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.gui</a> &gt; <span class="el_source">AdminDashboardGUI.java</span></div><h1>AdminDashboardGUI.java</h1><pre class="source lang-java linenums">package com.syos.gui;
+
+import com.syos.client.ServerConnection;
+import com.syos.gui.panels.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.swing.*;
+import java.awt.*;
+
+/**
+ * Admin Dashboard with full system access.
+ * Provides tabbed interface for POS, User Management, Product Management,
+ * Inventory Management, and Reports.
+ */
+public class AdminDashboardGUI extends JFrame {
+    
+<span class="nc" id="L18">    private static final Logger logger = LoggerFactory.getLogger(&quot;SYOS_APPLICATION&quot;);</span>
+    
+    private ServerConnection serverConnection;
+    private String username;
+    
+    private JTabbedPane tabbedPane;
+    private POSPanel posPanel;
+    private UserManagementPanel userManagementPanel;
+    private ProductManagementPanel productManagementPanel;
+    private InventoryManagementPanel inventoryManagementPanel;
+    private ReportsPanel reportsPanel;
+    
+    public AdminDashboardGUI(ServerConnection serverConnection, String username) {
+<span class="nc" id="L31">        super(&quot;SYOS Admin Dashboard - &quot; + username);</span>
+<span class="nc" id="L32">        this.serverConnection = serverConnection;</span>
+<span class="nc" id="L33">        this.username = username;</span>
+        
+<span class="nc" id="L35">        initializeUI();</span>
+        
+<span class="nc" id="L37">        logger.info(&quot;Admin Dashboard launched for user: {}&quot;, username);</span>
+<span class="nc" id="L38">    }</span>
+    
+    private void initializeUI() {
+<span class="nc" id="L41">        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);</span>
+<span class="nc" id="L42">        setSize(1400, 850);</span>
+<span class="nc" id="L43">        setLocationRelativeTo(null);</span>
+        
+        // Main panel
+<span class="nc" id="L46">        JPanel mainPanel = new JPanel(new BorderLayout());</span>
+        
+        // Header panel
+<span class="nc" id="L49">        JPanel headerPanel = createHeaderPanel();</span>
+<span class="nc" id="L50">        mainPanel.add(headerPanel, BorderLayout.NORTH);</span>
+        
+        // Tabbed pane for different sections
+<span class="nc" id="L53">        tabbedPane = new JTabbedPane();</span>
+<span class="nc" id="L54">        tabbedPane.setFont(new Font(&quot;Arial&quot;, Font.BOLD, 12));</span>
+        
+        // Create panels for each tab
+<span class="nc" id="L57">        posPanel = new POSPanel(serverConnection, username);</span>
+<span class="nc" id="L58">        userManagementPanel = new UserManagementPanel(serverConnection, username);</span>
+<span class="nc" id="L59">        productManagementPanel = new ProductManagementPanel(serverConnection, username);</span>
+<span class="nc" id="L60">        inventoryManagementPanel = new InventoryManagementPanel(serverConnection, username);</span>
+<span class="nc" id="L61">        reportsPanel = new ReportsPanel(serverConnection, username);</span>
+        
+        // Add tabs
+<span class="nc" id="L64">        tabbedPane.addTab(&quot;POS Terminal&quot;, new ImageIcon(), posPanel, &quot;Point of Sale Terminal&quot;);</span>
+<span class="nc" id="L65">        tabbedPane.addTab(&quot;User Management&quot;, new ImageIcon(), userManagementPanel, &quot;Manage Users, Employees, and Customers&quot;);</span>
+<span class="nc" id="L66">        tabbedPane.addTab(&quot;Product Management&quot;, new ImageIcon(), productManagementPanel, &quot;Manage Products and Categories&quot;);</span>
+<span class="nc" id="L67">        tabbedPane.addTab(&quot;Inventory Management&quot;, new ImageIcon(), inventoryManagementPanel, &quot;Manage Stock and Inventory&quot;);</span>
+<span class="nc" id="L68">        tabbedPane.addTab(&quot;Reports&quot;, new ImageIcon(), reportsPanel, &quot;View System Reports&quot;);</span>
+        
+<span class="nc" id="L70">        mainPanel.add(tabbedPane, BorderLayout.CENTER);</span>
+        
+<span class="nc" id="L72">        add(mainPanel);</span>
+<span class="nc" id="L73">        setVisible(true);</span>
+<span class="nc" id="L74">    }</span>
+    
+    private JPanel createHeaderPanel() {
+<span class="nc" id="L77">        JPanel headerPanel = new JPanel(new BorderLayout());</span>
+<span class="nc" id="L78">        headerPanel.setBackground(new Color(63, 81, 181));</span>
+<span class="nc" id="L79">        headerPanel.setPreferredSize(new Dimension(0, 60));</span>
+<span class="nc" id="L80">        headerPanel.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));</span>
+        
+        // Title
+<span class="nc" id="L83">        JLabel titleLabel = new JLabel(&quot;SYOS ADMIN DASHBOARD&quot;);</span>
+<span class="nc" id="L84">        titleLabel.setFont(new Font(&quot;Arial&quot;, Font.BOLD, 20));</span>
+<span class="nc" id="L85">        titleLabel.setForeground(Color.WHITE);</span>
+        
+        // User info
+<span class="nc" id="L88">        JPanel userPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));</span>
+<span class="nc" id="L89">        userPanel.setBackground(new Color(63, 81, 181));</span>
+        
+<span class="nc" id="L91">        JLabel userLabel = new JLabel(&quot;Admin: &quot; + username);</span>
+<span class="nc" id="L92">        userLabel.setFont(new Font(&quot;Arial&quot;, Font.PLAIN, 14));</span>
+<span class="nc" id="L93">        userLabel.setForeground(Color.WHITE);</span>
+        
+<span class="nc" id="L95">        JButton logoutButton = new JButton(&quot;Logout&quot;);</span>
+<span class="nc" id="L96">        logoutButton.setFont(new Font(&quot;Arial&quot;, Font.BOLD, 12));</span>
+<span class="nc" id="L97">        logoutButton.setBackground(new Color(244, 67, 54));</span>
+<span class="nc" id="L98">        logoutButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L99">        logoutButton.setFocusPainted(false);</span>
+<span class="nc" id="L100">        logoutButton.setBorderPainted(false);</span>
+<span class="nc" id="L101">        logoutButton.addActionListener(e -&gt; handleLogout());</span>
+        
+<span class="nc" id="L103">        userPanel.add(userLabel);</span>
+<span class="nc" id="L104">        userPanel.add(Box.createHorizontalStrut(20));</span>
+<span class="nc" id="L105">        userPanel.add(logoutButton);</span>
+        
+<span class="nc" id="L107">        headerPanel.add(titleLabel, BorderLayout.WEST);</span>
+<span class="nc" id="L108">        headerPanel.add(userPanel, BorderLayout.EAST);</span>
+        
+<span class="nc" id="L110">        return headerPanel;</span>
+    }
+    
+    private void handleLogout() {
+<span class="nc" id="L114">        int confirm = JOptionPane.showConfirmDialog(this,</span>
+                &quot;Are you sure you want to logout?&quot;,
+                &quot;Confirm Logout&quot;,
+                JOptionPane.YES_NO_OPTION);
+        
+<span class="nc bnc" id="L119" title="All 2 branches missed.">        if (confirm == JOptionPane.YES_OPTION) {</span>
+<span class="nc" id="L120">            logger.info(&quot;Admin {} logging out&quot;, username);</span>
+<span class="nc" id="L121">            this.dispose();</span>
+            // Relaunch login screen
+<span class="nc" id="L123">            SwingUtilities.invokeLater(() -&gt; new SyosClientLauncher(&quot;localhost&quot;, 8889));</span>
+        }
+<span class="nc" id="L125">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

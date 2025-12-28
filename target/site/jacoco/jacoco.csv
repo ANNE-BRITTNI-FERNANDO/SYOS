@@ -1,0 +1,127 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+SYOS Grocery Management System,com.syos.gui.panels,ProductManagementPanel.new DefaultTableModel() {...},10,0,0,0,2,0,2,0,2,0
+SYOS Grocery Management System,com.syos.gui.panels,BatchManagementDialog,719,0,34,0,162,0,28,0,11,0
+SYOS Grocery Management System,com.syos.gui.panels,POSPanel,1525,0,70,0,280,0,56,0,21,0
+SYOS Grocery Management System,com.syos.gui.panels,ComprehensiveInventoryPanel.new DefaultTableModel() {...},10,0,0,0,2,0,2,0,2,0
+SYOS Grocery Management System,com.syos.gui.panels,ComprehensiveInventoryPanel.new DefaultTableModel() {...},10,0,0,0,2,0,2,0,2,0
+SYOS Grocery Management System,com.syos.gui.panels,UserManagementPanel.new DefaultTableModel() {...},10,0,0,0,2,0,2,0,2,0
+SYOS Grocery Management System,com.syos.gui.panels,POSPanel.CartItem,18,0,0,0,7,0,1,0,1,0
+SYOS Grocery Management System,com.syos.gui.panels,UserManagementPanel,846,0,34,0,172,0,30,0,12,0
+SYOS Grocery Management System,com.syos.gui.panels,POSPanel.new DefaultTableModel() {...},25,0,6,0,4,0,6,0,3,0
+SYOS Grocery Management System,com.syos.gui.panels,ComprehensiveInventoryPanel,1115,0,54,0,204,0,46,0,19,0
+SYOS Grocery Management System,com.syos.gui.panels,InventoryManagementPanel.new DefaultTableModel() {...},10,0,0,0,2,0,2,0,2,0
+SYOS Grocery Management System,com.syos.gui.panels,BatchManagementDialog.new FocusAdapter() {...},10,0,0,0,3,0,2,0,2,0
+SYOS Grocery Management System,com.syos.gui.panels,InventoryManagementPanel,335,0,10,0,58,0,14,0,9,0
+SYOS Grocery Management System,com.syos.gui.panels,ReportsPanel,470,0,22,0,94,0,23,0,9,0
+SYOS Grocery Management System,com.syos.gui.panels,ProductManagementPanel,649,0,24,0,128,0,23,0,11,0
+SYOS Grocery Management System,com.syos.util,GeneratePasswordHash,45,0,2,0,13,0,3,0,2,0
+SYOS Grocery Management System,com.syos.util,ApplicationLogger,41,36,1,3,15,13,9,5,8,4
+SYOS Grocery Management System,com.syos.util,BillFileManager,387,0,12,0,66,0,16,0,10,0
+SYOS Grocery Management System,com.syos.util,Validator,142,0,26,0,35,0,24,0,11,0
+SYOS Grocery Management System,com.syos.util,DateTimeUtils,41,126,8,32,9,26,8,28,4,12
+SYOS Grocery Management System,com.syos.util,ConfigurationManager,96,0,10,0,30,0,13,0,8,0
+SYOS Grocery Management System,com.syos.util,DatabaseConnection,156,0,14,0,46,0,16,0,9,0
+SYOS Grocery Management System,com.syos.util,PasswordHasher,26,89,1,19,10,21,1,16,0,7
+SYOS Grocery Management System,com.syos.util,ValidationUtils,74,123,10,28,14,33,8,25,3,11
+SYOS Grocery Management System,com.syos.service,BillingService,142,426,8,13,25,94,12,14,4,11
+SYOS Grocery Management System,com.syos.service,LocationService,226,0,42,0,45,0,33,0,12,0
+SYOS Grocery Management System,com.syos.service,UserService,475,0,46,0,95,0,42,0,19,0
+SYOS Grocery Management System,com.syos.service,InventoryService,595,3,46,0,118,1,46,1,23,1
+SYOS Grocery Management System,com.syos.service,PaymentService,183,0,10,0,37,0,18,0,13,0
+SYOS Grocery Management System,com.syos.service,CustomerService,248,0,32,0,54,0,29,0,13,0
+SYOS Grocery Management System,com.syos.service,AuthenticationService,379,0,32,0,66,0,26,0,10,0
+SYOS Grocery Management System,com.syos.service,ReportService,839,0,34,0,126,0,28,0,11,0
+SYOS Grocery Management System,com.syos.service,BatchService,262,0,22,0,58,0,26,0,15,0
+SYOS Grocery Management System,com.syos.server,RequestQueueManager.QueuedRequest,12,0,0,0,5,0,1,0,1,0
+SYOS Grocery Management System,com.syos.server,ServerRequestHandler,1497,0,79,0,348,0,75,0,19,0
+SYOS Grocery Management System,com.syos.server,RequestQueueManager.QueueStatistics,53,0,0,0,9,0,2,0,2,0
+SYOS Grocery Management System,com.syos.server,RequestQueueManager.new ThreadFactory() {...},23,0,0,0,5,0,2,0,2,0
+SYOS Grocery Management System,com.syos.server,RequestQueueManager,290,0,6,0,59,0,10,0,7,0
+SYOS Grocery Management System,com.syos.server,SyosServer,288,0,14,0,71,0,15,0,8,0
+SYOS Grocery Management System,com.syos.server,SyosServer.ClientHandler,259,0,4,0,46,0,4,0,2,0
+SYOS Grocery Management System,com.syos.server,SyosServer.ClientSession,28,0,4,0,11,0,4,0,2,0
+SYOS Grocery Management System,com.syos.gui,SyosClientLauncher,694,0,24,0,147,0,27,0,13,0
+SYOS Grocery Management System,com.syos.gui,AdminDashboardGUI,331,0,2,0,60,0,8,0,7,0
+SYOS Grocery Management System,com.syos.gui,CustomerGUI.CartItem,15,0,0,0,6,0,1,0,1,0
+SYOS Grocery Management System,com.syos.gui,POSTerminalGUI.CartItem,23,0,0,0,7,0,2,0,2,0
+SYOS Grocery Management System,com.syos.gui,POSTerminalGUI.new WindowAdapter() {...},10,0,0,0,3,0,2,0,2,0
+SYOS Grocery Management System,com.syos.gui,POSTerminalGUI.new DefaultTableModel() {...},10,0,0,0,2,0,2,0,2,0
+SYOS Grocery Management System,com.syos.gui,SyosClientLauncher.new SwingWorker() {...},109,0,2,0,23,0,4,0,3,0
+SYOS Grocery Management System,com.syos.gui,CustomerGUI,1090,0,28,0,211,0,39,0,25,0
+SYOS Grocery Management System,com.syos.gui,POSTerminalGUI,1843,0,66,0,390,0,65,0,32,0
+SYOS Grocery Management System,com.syos.gui,CustomerGUI.new DefaultTableModel() {...},10,0,0,0,2,0,2,0,2,0
+SYOS Grocery Management System,com.syos.gui,CustomerRegistrationDialog,498,0,16,0,115,0,15,0,7,0
+SYOS Grocery Management System,com.syos.gui,CashierGUI,221,0,2,0,48,0,8,0,7,0
+SYOS Grocery Management System,com.syos.repository,LocationRepository,349,0,18,0,92,0,19,0,9,0
+SYOS Grocery Management System,com.syos.service.builder,ReportBuilder,179,0,0,0,48,0,22,0,22,0
+SYOS Grocery Management System,com.syos.service.builder,BillBuilder,64,136,2,2,21,42,8,11,6,11
+SYOS Grocery Management System,com.syos.cli,MenuManager,195,0,10,0,41,0,9,0,4,0
+SYOS Grocery Management System,com.syos.cli,ConsoleUI,139,0,6,0,45,0,8,0,5,0
+SYOS Grocery Management System,com.syos.network,RequestType,0,129,0,0,0,22,0,1,0,1
+SYOS Grocery Management System,com.syos.network,Response,49,79,2,0,11,27,8,14,7,14
+SYOS Grocery Management System,com.syos.network,ResponseStatus,0,39,0,0,0,7,0,1,0,1
+SYOS Grocery Management System,com.syos.network,Request,50,60,0,0,13,20,7,11,7,11
+SYOS Grocery Management System,com.syos.exception,InvalidBillException,0,4,0,0,0,2,0,1,0,1
+SYOS Grocery Management System,com.syos.exception,ValidationException,5,4,0,0,2,2,1,1,1,1
+SYOS Grocery Management System,com.syos.exception,InsufficientStockException,4,0,0,0,2,0,1,0,1,0
+SYOS Grocery Management System,com.syos.exception,ExpiredItemException,4,0,0,0,2,0,1,0,1,0
+SYOS Grocery Management System,com.syos.exception,PaymentException,9,0,0,0,4,0,2,0,2,0
+SYOS Grocery Management System,com.syos.exception,AuthenticationException,9,0,0,0,4,0,2,0,2,0
+SYOS Grocery Management System,com.syos.exception,DatabaseException,13,0,0,0,6,0,3,0,3,0
+SYOS Grocery Management System,com.syos.exception,InvalidInputException,4,0,0,0,2,0,1,0,1,0
+SYOS Grocery Management System,com.syos.exception,ResourceNotFoundException,5,4,0,0,2,2,1,1,1,1
+SYOS Grocery Management System,com.syos.client,ServerConnection,306,0,22,0,68,0,20,0,9,0
+SYOS Grocery Management System,com.syos,SyosApplication,55,0,0,0,17,0,3,0,3,0
+SYOS Grocery Management System,com.syos.config,DatabaseConfig,170,0,12,0,48,0,16,0,10,0
+SYOS Grocery Management System,com.syos.model,Customer,55,167,10,0,10,66,11,34,6,34
+SYOS Grocery Management System,com.syos.model,Batch,131,136,30,2,19,53,23,30,8,29
+SYOS Grocery Management System,com.syos.model,BillItem,92,105,10,6,24,40,18,20,11,19
+SYOS Grocery Management System,com.syos.model,Role,59,80,14,0,6,32,10,16,3,16
+SYOS Grocery Management System,com.syos.model,Category,0,127,0,10,0,37,0,23,0,18
+SYOS Grocery Management System,com.syos.model,InventoryLocation,147,0,12,0,44,0,29,0,23,0
+SYOS Grocery Management System,com.syos.model,Item,19,171,4,4,5,59,6,32,3,31
+SYOS Grocery Management System,com.syos.model,Bill,217,206,30,4,44,72,29,36,14,34
+SYOS Grocery Management System,com.syos.model,User,43,133,6,2,10,53,8,30,5,29
+SYOS Grocery Management System,com.syos.model,Payment,48,125,10,4,7,40,9,23,4,21
+SYOS Grocery Management System,com.syos.model.enums,LocationType,21,0,0,0,4,0,1,0,1,0
+SYOS Grocery Management System,com.syos.model.enums,UnitOfMeasure,0,69,0,0,0,12,0,1,0,1
+SYOS Grocery Management System,com.syos.model.enums,CustomerType,0,15,0,0,0,3,0,1,0,1
+SYOS Grocery Management System,com.syos.model.enums,BillStatus,0,21,0,0,0,4,0,1,0,1
+SYOS Grocery Management System,com.syos.model.enums,PaymentMethod,0,21,0,0,0,4,0,1,0,1
+SYOS Grocery Management System,com.syos.model.enums,BillType,0,15,0,0,0,3,0,1,0,1
+SYOS Grocery Management System,com.syos.service.state,CancelledBillState,44,0,0,0,10,0,8,0,8,0
+SYOS Grocery Management System,com.syos.service.state,OpenBillState,36,10,0,0,10,4,4,4,4,4
+SYOS Grocery Management System,com.syos.service.state,PaidBillState,44,0,0,0,10,0,8,0,8,0
+SYOS Grocery Management System,com.syos.factory,ReportFactory.DateRangeSalesReport,60,0,0,0,14,0,7,0,7,0
+SYOS Grocery Management System,com.syos.factory,ReportFactory.DailySalesReport,49,0,0,0,12,0,6,0,6,0
+SYOS Grocery Management System,com.syos.factory,DAOFactory.RepositorySet,33,0,0,0,12,0,1,0,1,0
+SYOS Grocery Management System,com.syos.factory,DAOFactory,76,0,2,0,25,0,14,0,13,0
+SYOS Grocery Management System,com.syos.factory,ReportFactory,89,0,2,0,19,0,6,0,5,0
+SYOS Grocery Management System,com.syos.factory,ReportFactory.MonthlySalesReport,62,0,0,0,14,0,7,0,7,0
+SYOS Grocery Management System,com.syos.service.observer,StockLevelObserver,123,0,10,0,23,0,9,0,4,0
+SYOS Grocery Management System,com.syos.repository.mysql,MySQLCategoryRepository,557,0,40,0,110,0,31,0,11,0
+SYOS Grocery Management System,com.syos.repository.mysql,MySQLPaymentRepository,810,0,44,0,160,0,40,0,18,0
+SYOS Grocery Management System,com.syos.repository.mysql,MySQLBillRepository,1214,0,76,0,246,0,58,0,20,0
+SYOS Grocery Management System,com.syos.repository.mysql,MySQLRoleRepository,535,0,36,0,103,0,28,0,10,0
+SYOS Grocery Management System,com.syos.repository.mysql,MySQLCustomerRepository,752,0,44,0,153,0,36,0,14,0
+SYOS Grocery Management System,com.syos.repository.mysql,MySQLInventoryLocationRepository,579,0,40,0,120,0,32,0,11,0
+SYOS Grocery Management System,com.syos.repository.mysql,MySQLUserRepository,767,0,38,0,161,0,37,0,18,0
+SYOS Grocery Management System,com.syos.repository.mysql,MySQLItemRepository,835,0,42,0,178,0,39,0,18,0
+SYOS Grocery Management System,com.syos.repository.mysql,MySQLBatchRepository,1461,0,66,0,290,0,54,0,21,0
+SYOS Grocery Management System,com.syos.repository.mysql,MySQLBillItemRepository,932,0,44,0,177,0,37,0,15,0
+SYOS Grocery Management System,com.syos.cli.command,POSTerminalCommand,1449,0,84,0,284,0,65,0,23,0
+SYOS Grocery Management System,com.syos.cli.command,LogoutCommand,64,0,2,0,20,0,6,0,5,0
+SYOS Grocery Management System,com.syos.cli.command,LoginCommand,98,0,2,0,27,0,6,0,5,0
+SYOS Grocery Management System,com.syos.cli.command,GenerateReportCommand,214,0,9,0,61,0,15,0,9,0
+SYOS Grocery Management System,com.syos.cli.command,ExitCommand,37,0,0,0,12,0,6,0,6,0
+SYOS Grocery Management System,com.syos.cli.command,ManageInventoryCommand,296,0,15,0,69,0,16,0,7,0
+SYOS Grocery Management System,com.syos.cli.command,ProcessBillCommand,240,0,8,0,65,0,10,0,6,0
+SYOS Grocery Management System,com.syos.cli.command,POSTerminalCommand.POSCartItem,22,0,0,0,7,0,2,0,2,0
+SYOS Grocery Management System,com.syos.facade,SyosSystemFacade,615,0,6,0,143,0,65,0,61,0
+SYOS Grocery Management System,com.syos.test,AutomaticTestClient1,516,0,18,0,97,0,20,0,9,0
+SYOS Grocery Management System,com.syos.test,LoadTestClient,1061,0,42,0,190,0,37,0,14,0
+SYOS Grocery Management System,com.syos.test,AutomaticTestClient2,408,0,15,0,80,0,17,0,8,0
+SYOS Grocery Management System,com.syos.service.strategy,CashPaymentStrategy,129,0,20,0,31,0,17,0,7,0
+SYOS Grocery Management System,com.syos.service.strategy,ExpiryBasedRestockingStrategy,116,0,14,0,34,0,14,0,7,0
+SYOS Grocery Management System,com.syos.service.strategy,CardPaymentStrategy,102,0,14,0,26,0,14,0,7,0
+SYOS Grocery Management System,com.syos.service.strategy,FIFORestockingStrategy,87,0,10,0,27,0,12,0,7,0

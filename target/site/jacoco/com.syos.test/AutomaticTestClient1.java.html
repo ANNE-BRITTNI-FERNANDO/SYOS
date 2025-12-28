@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AutomaticTestClient1.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.test</a> &gt; <span class="el_source">AutomaticTestClient1.java</span></div><h1>AutomaticTestClient1.java</h1><pre class="source lang-java linenums">package com.syos.test;
+
+import com.syos.client.ServerConnection;
+import com.syos.network.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.math.BigDecimal;
+import java.util.Random;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Automatic Test Client 1 - Sends rapid asynchronous requests to test server concurrency.
+ * This client simulates heavy load with multiple concurrent operations.
+ */
+<span class="nc" id="L17">public class AutomaticTestClient1 {</span>
+    
+<span class="nc" id="L19">    private static final Logger logger = LoggerFactory.getLogger(&quot;TEST_CLIENT_1&quot;);</span>
+    private static final int NUM_THREADS = 20;
+    private static final int REQUESTS_PER_THREAD = 50;
+<span class="nc" id="L22">    private static final String[] ITEM_CODES = {&quot;SNK001&quot;, &quot;SNK002&quot;, &quot;SNK003&quot;, &quot;BVG001&quot;, &quot;BVG002&quot;};</span>
+    
+<span class="nc" id="L24">    private static AtomicInteger successCount = new AtomicInteger(0);</span>
+<span class="nc" id="L25">    private static AtomicInteger errorCount = new AtomicInteger(0);</span>
+    
+    public static void main(String[] args) {
+<span class="nc bnc" id="L28" title="All 2 branches missed.">        String host = args.length &gt; 0 ? args[0] : &quot;localhost&quot;;</span>
+<span class="nc bnc" id="L29" title="All 2 branches missed.">        int port = args.length &gt; 1 ? Integer.parseInt(args[1]) : 8889;</span>
+        
+<span class="nc" id="L31">        logger.info(&quot;=== AUTOMATIC TEST CLIENT 1 STARTED ===&quot;);</span>
+<span class="nc" id="L32">        logger.info(&quot;Connecting to server: {}:{}&quot;, host, port);</span>
+<span class="nc" id="L33">        logger.info(&quot;Configuration: {} threads, {} requests per thread = {} total requests&quot;,</span>
+<span class="nc" id="L34">                NUM_THREADS, REQUESTS_PER_THREAD, NUM_THREADS * REQUESTS_PER_THREAD);</span>
+        
+        try {
+<span class="nc" id="L37">            ServerConnection connection = new ServerConnection(host, port);</span>
+<span class="nc" id="L38">            logger.info(&quot;Connected to server successfully&quot;);</span>
+            
+            // Login first
+<span class="nc" id="L41">            Request loginReq = new Request(RequestType.LOGIN, &quot;authenticate&quot;);</span>
+<span class="nc" id="L42">            loginReq.addParameter(&quot;username&quot;, &quot;admin&quot;);</span>
+<span class="nc" id="L43">            loginReq.addParameter(&quot;password&quot;, &quot;admin123&quot;);</span>
+<span class="nc" id="L44">            Response loginResp = connection.sendRequest(loginReq);</span>
+            
+<span class="nc bnc" id="L46" title="All 2 branches missed.">            if (loginResp.getStatus() != ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L47">                logger.error(&quot;Login failed: {}&quot;, loginResp.getMessage());</span>
+<span class="nc" id="L48">                return;</span>
+            }
+            
+<span class="nc" id="L51">            logger.info(&quot;Login successful&quot;);</span>
+            
+            // Create thread pool for concurrent requests
+<span class="nc" id="L54">            ExecutorService executor = Executors.newFixedThreadPool(NUM_THREADS);</span>
+<span class="nc" id="L55">            CountDownLatch latch = new CountDownLatch(NUM_THREADS * REQUESTS_PER_THREAD);</span>
+<span class="nc" id="L56">            long startTime = System.currentTimeMillis();</span>
+            
+<span class="nc" id="L58">            logger.info(&quot;Starting concurrent request storm...&quot;);</span>
+            
+            // Submit concurrent tasks
+<span class="nc bnc" id="L61" title="All 2 branches missed.">            for (int t = 0; t &lt; NUM_THREADS; t++) {</span>
+<span class="nc" id="L62">                final int threadId = t;</span>
+<span class="nc" id="L63">                executor.submit(() -&gt; {</span>
+<span class="nc" id="L64">                    Random random = new Random();</span>
+<span class="nc bnc" id="L65" title="All 2 branches missed.">                    for (int i = 0; i &lt; REQUESTS_PER_THREAD; i++) {</span>
+                        try {
+                            // Mix different types of requests
+<span class="nc bnc" id="L68" title="All 6 branches missed.">                            switch (i % 5) {</span>
+                                case 0:
+<span class="nc" id="L70">                                    testGetItem(connection, random, threadId, i);</span>
+<span class="nc" id="L71">                                    break;</span>
+                                case 1:
+<span class="nc" id="L73">                                    testListProducts(connection, threadId, i);</span>
+<span class="nc" id="L74">                                    break;</span>
+                                case 2:
+<span class="nc" id="L76">                                    testInventoryQuery(connection, random, threadId, i);</span>
+<span class="nc" id="L77">                                    break;</span>
+                                case 3:
+<span class="nc" id="L79">                                    testCreateAndCancelBill(connection, random, threadId, i);</span>
+<span class="nc" id="L80">                                    break;</span>
+                                case 4:
+<span class="nc" id="L82">                                    testGetBatchesByItem(connection, random, threadId, i);</span>
+                                    break;
+                            }
+<span class="nc" id="L85">                            successCount.incrementAndGet();</span>
+<span class="nc" id="L86">                        } catch (Exception e) {</span>
+<span class="nc" id="L87">                            errorCount.incrementAndGet();</span>
+<span class="nc" id="L88">                            logger.error(&quot;Thread {} Request {} failed: {}&quot;, threadId, i, e.getMessage());</span>
+                        } finally {
+<span class="nc" id="L90">                            latch.countDown();</span>
+                        }
+                    }
+<span class="nc" id="L93">                });</span>
+            }
+            
+            // Wait for all requests to complete
+<span class="nc" id="L97">            latch.await();</span>
+<span class="nc" id="L98">            long endTime = System.currentTimeMillis();</span>
+            
+<span class="nc" id="L100">            executor.shutdown();</span>
+<span class="nc" id="L101">            executor.awaitTermination(5, TimeUnit.SECONDS);</span>
+            
+            // Print statistics
+<span class="nc" id="L104">            long duration = endTime - startTime;</span>
+<span class="nc" id="L105">            int totalRequests = NUM_THREADS * REQUESTS_PER_THREAD;</span>
+<span class="nc" id="L106">            double requestsPerSecond = (totalRequests * 1000.0) / duration;</span>
+            
+<span class="nc" id="L108">            logger.info(&quot;=== TEST COMPLETED ===&quot;);</span>
+<span class="nc" id="L109">            logger.info(&quot;Total Requests: {}&quot;, totalRequests);</span>
+<span class="nc" id="L110">            logger.info(&quot;Successful: {}&quot;, successCount.get());</span>
+<span class="nc" id="L111">            logger.info(&quot;Failed: {}&quot;, errorCount.get());</span>
+<span class="nc" id="L112">            logger.info(&quot;Duration: {} ms&quot;, duration);</span>
+<span class="nc" id="L113">            logger.info(&quot;Throughput: {:.2f} requests/second&quot;, requestsPerSecond);</span>
+<span class="nc" id="L114">            logger.info(&quot;Success Rate: {:.2f}%&quot;, (successCount.get() * 100.0) / totalRequests);</span>
+            
+<span class="nc" id="L116">            connection.disconnect();</span>
+            
+<span class="nc" id="L118">        } catch (Exception e) {</span>
+<span class="nc" id="L119">            logger.error(&quot;Test client failed&quot;, e);</span>
+<span class="nc" id="L120">        }</span>
+<span class="nc" id="L121">    }</span>
+    
+    private static void testGetItem(ServerConnection conn, Random random, int threadId, int reqNum) {
+<span class="nc" id="L124">        String itemCode = ITEM_CODES[random.nextInt(ITEM_CODES.length)];</span>
+<span class="nc" id="L125">        Request req = new Request(RequestType.GET_ITEM, &quot;getByCode&quot;);</span>
+<span class="nc" id="L126">        req.addParameter(&quot;itemCode&quot;, itemCode);</span>
+<span class="nc" id="L127">        Response resp = conn.sendRequest(req);</span>
+<span class="nc" id="L128">        logger.debug(&quot;Thread {} Req {} - GET_ITEM {}: {}&quot;, threadId, reqNum, itemCode, resp.getStatus());</span>
+<span class="nc" id="L129">    }</span>
+    
+    private static void testListProducts(ServerConnection conn, int threadId, int reqNum) {
+<span class="nc" id="L132">        Request req = new Request(RequestType.PRODUCT_MANAGEMENT, &quot;listProducts&quot;);</span>
+<span class="nc" id="L133">        Response resp = conn.sendRequest(req);</span>
+<span class="nc" id="L134">        logger.debug(&quot;Thread {} Req {} - LIST_PRODUCTS: {}&quot;, threadId, reqNum, resp.getStatus());</span>
+<span class="nc" id="L135">    }</span>
+    
+    private static void testInventoryQuery(ServerConnection conn, Random random, int threadId, int reqNum) {
+<span class="nc" id="L138">        String itemCode = ITEM_CODES[random.nextInt(ITEM_CODES.length)];</span>
+<span class="nc" id="L139">        Request req = new Request(RequestType.INVENTORY_MANAGEMENT, &quot;getStockLevel&quot;);</span>
+<span class="nc" id="L140">        req.addParameter(&quot;itemCode&quot;, itemCode);</span>
+<span class="nc" id="L141">        Response resp = conn.sendRequest(req);</span>
+<span class="nc" id="L142">        logger.debug(&quot;Thread {} Req {} - GET_STOCK {}: {}&quot;, threadId, reqNum, itemCode, resp.getStatus());</span>
+<span class="nc" id="L143">    }</span>
+    
+    private static void testCreateAndCancelBill(ServerConnection conn, Random random, int threadId, int reqNum) {
+        try {
+            // Create bill
+<span class="nc" id="L148">            Request createReq = new Request(RequestType.CREATE_BILL, &quot;create&quot;);</span>
+<span class="nc" id="L149">            createReq.addParameter(&quot;billType&quot;, &quot;STORE&quot;);</span>
+<span class="nc" id="L150">            createReq.addParameter(&quot;userId&quot;, 1);</span>
+<span class="nc" id="L151">            Response createResp = conn.sendRequest(createReq);</span>
+            
+<span class="nc bnc" id="L153" title="All 2 branches missed.">            if (createResp.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L154">                logger.debug(&quot;Thread {} Req {} - CREATE_BILL: SUCCESS&quot;, threadId, reqNum);</span>
+            }
+<span class="nc" id="L156">        } catch (Exception e) {</span>
+<span class="nc" id="L157">            logger.error(&quot;Thread {} Req {} - CREATE_BILL failed&quot;, threadId, reqNum);</span>
+<span class="nc" id="L158">        }</span>
+<span class="nc" id="L159">    }</span>
+    
+    private static void testGetBatchesByItem(ServerConnection conn, Random random, int threadId, int reqNum) {
+<span class="nc" id="L162">        String itemCode = ITEM_CODES[random.nextInt(ITEM_CODES.length)];</span>
+<span class="nc" id="L163">        Request req = new Request(RequestType.INVENTORY_MANAGEMENT, &quot;getBatchesByItem&quot;);</span>
+<span class="nc" id="L164">        req.addParameter(&quot;itemCode&quot;, itemCode);</span>
+<span class="nc" id="L165">        Response resp = conn.sendRequest(req);</span>
+<span class="nc" id="L166">        logger.debug(&quot;Thread {} Req {} - GET_BATCHES {}: {}&quot;, threadId, reqNum, itemCode, resp.getStatus());</span>
+<span class="nc" id="L167">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

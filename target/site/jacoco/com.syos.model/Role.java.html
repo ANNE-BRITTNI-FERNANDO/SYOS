@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Role.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.model</a> &gt; <span class="el_source">Role.java</span></div><h1>Role.java</h1><pre class="source lang-java linenums">package com.syos.model;
+
+import java.time.LocalDateTime;
+import java.util.Objects;
+
+/**
+ * Entity representing a user role with associated permissions.
+ * 
+ * &lt;p&gt;This class follows the Single Responsibility Principle by only managing
+ * role data and relationships. Permissions are managed as a comma-separated string
+ * for simplicity while maintaining extensibility.&lt;/p&gt;
+ * 
+ * &lt;p&gt;&lt;strong&gt;SOLID Principle:&lt;/strong&gt; SRP - Manages only role-related data&lt;/p&gt;
+ * 
+ * @author SYOS Development Team
+ * @version 1.0.0
+ */
+public class Role {
+    private Integer id;
+    private String name;
+    private String permissions;
+    private LocalDateTime createdAt;
+    
+    /**
+     * Default constructor for ORM frameworks and builders.
+     */
+<span class="fc" id="L27">    public Role() {</span>
+<span class="fc" id="L28">        this.createdAt = LocalDateTime.now();</span>
+<span class="fc" id="L29">    }</span>
+    
+    /**
+     * Constructs a role with specified name and permissions.
+     * 
+     * @param name the unique name of the role
+     * @param permissions comma-separated list of permissions
+     */
+    public Role(String name, String permissions) {
+<span class="fc" id="L38">        this();</span>
+<span class="fc" id="L39">        this.name = name;</span>
+<span class="fc" id="L40">        this.permissions = permissions;</span>
+<span class="fc" id="L41">    }</span>
+    
+    /**
+     * Full constructor for creating a role with all fields.
+     * 
+     * @param id the unique identifier
+     * @param name the unique name of the role
+     * @param permissions comma-separated list of permissions
+     * @param createdAt the creation timestamp
+     */
+<span class="fc" id="L51">    public Role(Integer id, String name, String permissions, LocalDateTime createdAt) {</span>
+<span class="fc" id="L52">        this.id = id;</span>
+<span class="fc" id="L53">        this.name = name;</span>
+<span class="fc" id="L54">        this.permissions = permissions;</span>
+<span class="fc" id="L55">        this.createdAt = createdAt;</span>
+<span class="fc" id="L56">    }</span>
+    
+    public Integer getId() {
+<span class="fc" id="L59">        return id;</span>
+    }
+    
+    public void setId(Integer id) {
+<span class="fc" id="L63">        this.id = id;</span>
+<span class="fc" id="L64">    }</span>
+    
+    public Integer getRoleId() {
+<span class="fc" id="L67">        return id;</span>
+    }
+    
+    public void setRoleId(Integer id) {
+<span class="fc" id="L71">        this.id = id;</span>
+<span class="fc" id="L72">    }</span>
+    
+    public String getName() {
+<span class="fc" id="L75">        return name;</span>
+    }
+    
+    public void setName(String name) {
+<span class="fc" id="L79">        this.name = name;</span>
+<span class="fc" id="L80">    }</span>
+    
+    public String getRoleName() {
+<span class="fc" id="L83">        return name;</span>
+    }
+    
+    public void setRoleName(String name) {
+<span class="fc" id="L87">        this.name = name;</span>
+<span class="fc" id="L88">    }</span>
+    
+    public String getPermissions() {
+<span class="fc" id="L91">        return permissions;</span>
+    }
+    
+    public void setPermissions(String permissions) {
+<span class="fc" id="L95">        this.permissions = permissions;</span>
+<span class="fc" id="L96">    }</span>
+    
+    public LocalDateTime getCreatedAt() {
+<span class="fc" id="L99">        return createdAt;</span>
+    }
+    
+    public void setCreatedAt(LocalDateTime createdAt) {
+<span class="fc" id="L103">        this.createdAt = createdAt;</span>
+<span class="fc" id="L104">    }</span>
+    
+    /**
+     * Checks if this role has a specific permission.
+     * 
+     * @param permission the permission to check
+     * @return true if the role has the permission, false otherwise
+     */
+    public boolean hasPermission(String permission) {
+<span class="nc bnc" id="L113" title="All 4 branches missed.">        return permissions != null &amp;&amp; permissions.contains(permission);</span>
+    }
+    
+    @Override
+    public boolean equals(Object o) {
+<span class="nc bnc" id="L118" title="All 2 branches missed.">        if (this == o) return true;</span>
+<span class="nc bnc" id="L119" title="All 4 branches missed.">        if (o == null || getClass() != o.getClass()) return false;</span>
+<span class="nc" id="L120">        Role role = (Role) o;</span>
+<span class="nc bnc" id="L121" title="All 4 branches missed.">        return Objects.equals(id, role.id) &amp;&amp; Objects.equals(name, role.name);</span>
+    }
+    
+    @Override
+    public int hashCode() {
+<span class="nc" id="L126">        return Objects.hash(id, name);</span>
+    }
+    
+    @Override
+    public String toString() {
+<span class="fc" id="L131">        return &quot;Role{&quot; +</span>
+                &quot;id=&quot; + id +
+                &quot;, name='&quot; + name + '\'' +
+                &quot;, permissions='&quot; + permissions + '\'' +
+                '}';
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

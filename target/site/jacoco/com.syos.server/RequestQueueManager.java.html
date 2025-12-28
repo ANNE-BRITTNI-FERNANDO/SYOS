@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RequestQueueManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.server</a> &gt; <span class="el_source">RequestQueueManager.java</span></div><h1>RequestQueueManager.java</h1><pre class="source lang-java linenums">package com.syos.server;
+
+import com.syos.network.Request;
+import com.syos.network.Response;
+import com.syos.util.ApplicationLogger;
+
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Request Queue Manager for handling concurrent requests.
+ * Implements a thread-safe queue with worker threads.
+ * 
+ * Clean Architecture: Infrastructure layer
+ * - Manages concurrency for application
+ * 
+ * Concurrency Features:
+ * - BlockingQueue for thread-safe request queuing
+ * - ThreadPoolExecutor for worker thread management
+ * - Future-based asynchronous processing
+ */
+public class RequestQueueManager {
+    
+<span class="nc" id="L24">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    
+    private final BlockingQueue&lt;QueuedRequest&gt; requestQueue;
+    private final ExecutorService executorService;
+    private final int maxQueueSize;
+    private final int threadPoolSize;
+    private volatile boolean running;
+    
+    // Statistics
+<span class="nc" id="L33">    private final AtomicInteger processedRequests = new AtomicInteger(0);</span>
+<span class="nc" id="L34">    private final AtomicInteger queuedRequests = new AtomicInteger(0);</span>
+<span class="nc" id="L35">    private final AtomicInteger rejectedRequests = new AtomicInteger(0);</span>
+    
+<span class="nc" id="L37">    public RequestQueueManager(int threadPoolSize, int maxQueueSize) {</span>
+<span class="nc" id="L38">        this.threadPoolSize = threadPoolSize;</span>
+<span class="nc" id="L39">        this.maxQueueSize = maxQueueSize;</span>
+<span class="nc" id="L40">        this.requestQueue = new LinkedBlockingQueue&lt;&gt;(maxQueueSize);</span>
+<span class="nc" id="L41">        this.executorService = new ThreadPoolExecutor(</span>
+                threadPoolSize / 2,  // Core pool size
+                threadPoolSize,       // Max pool size
+                60L,                  // Keep alive time
+                TimeUnit.SECONDS,
+                new LinkedBlockingQueue&lt;&gt;(),
+<span class="nc" id="L47">                new ThreadFactory() {</span>
+<span class="nc" id="L48">                    private final AtomicInteger threadNumber = new AtomicInteger(1);</span>
+                    
+                    @Override
+                    public Thread newThread(Runnable r) {
+<span class="nc" id="L52">                        Thread thread = new Thread(r, &quot;SYOS-Worker-&quot; + threadNumber.getAndIncrement());</span>
+<span class="nc" id="L53">                        thread.setDaemon(false);</span>
+<span class="nc" id="L54">                        return thread;</span>
+                    }
+                }
+        );
+<span class="nc" id="L58">        this.running = true;</span>
+        
+<span class="nc" id="L60">        logger.info(&quot;RequestQueueManager initialized with {} threads and queue size {}&quot;,</span>
+<span class="nc" id="L61">                threadPoolSize, maxQueueSize);</span>
+<span class="nc" id="L62">    }</span>
+    
+    /**
+     * Submit a request for processing.
+     * Returns a Future that will contain the response.
+     * 
+     * @param request the request to process
+     * @param handler the handler to process the request
+     * @return Future containing the response
+     * @throws RejectedExecutionException if queue is full
+     */
+    public Future&lt;Response&gt; submitRequest(Request request, RequestHandler handler) {
+<span class="nc bnc" id="L74" title="All 2 branches missed.">        if (!running) {</span>
+<span class="nc" id="L75">            throw new IllegalStateException(&quot;RequestQueueManager is not running&quot;);</span>
+        }
+        
+<span class="nc" id="L78">        CompletableFuture&lt;Response&gt; future = new CompletableFuture&lt;&gt;();</span>
+<span class="nc" id="L79">        QueuedRequest queuedRequest = new QueuedRequest(request, handler, future);</span>
+        
+<span class="nc" id="L81">        boolean added = requestQueue.offer(queuedRequest);</span>
+        
+<span class="nc bnc" id="L83" title="All 2 branches missed.">        if (!added) {</span>
+<span class="nc" id="L84">            rejectedRequests.incrementAndGet();</span>
+<span class="nc" id="L85">            logger.warn(&quot;Request queue full! Rejected request: {}&quot;, request.getRequestId());</span>
+<span class="nc" id="L86">            throw new RejectedExecutionException(&quot;Request queue is full&quot;);</span>
+        }
+        
+<span class="nc" id="L89">        queuedRequests.incrementAndGet();</span>
+<span class="nc" id="L90">        logger.debug(&quot;Request queued: {} (Queue size: {})&quot;, request.getRequestId(), requestQueue.size());</span>
+        
+        // Submit task to process the request
+<span class="nc" id="L93">        executorService.submit(() -&gt; processQueuedRequest(queuedRequest));</span>
+        
+<span class="nc" id="L95">        return future;</span>
+    }
+    
+    /**
+     * Process a queued request.
+     */
+    private void processQueuedRequest(QueuedRequest queuedRequest) {
+        try {
+<span class="nc" id="L103">            logger.debug(&quot;Processing request: {}&quot;, queuedRequest.request.getRequestId());</span>
+            
+<span class="nc" id="L105">            Response response = queuedRequest.handler.handle(queuedRequest.request);</span>
+<span class="nc" id="L106">            queuedRequest.future.complete(response);</span>
+            
+<span class="nc" id="L108">            processedRequests.incrementAndGet();</span>
+<span class="nc" id="L109">            queuedRequests.decrementAndGet();</span>
+            
+<span class="nc" id="L111">            logger.debug(&quot;Request processed: {} (Status: {})&quot;,</span>
+<span class="nc" id="L112">                    queuedRequest.request.getRequestId(), response.getStatus());</span>
+            
+<span class="nc" id="L114">        } catch (Exception e) {</span>
+<span class="nc" id="L115">            logger.error(&quot;Error processing request: &quot; + queuedRequest.request.getRequestId(), e);</span>
+            
+<span class="nc" id="L117">            Response errorResponse = Response.error(</span>
+<span class="nc" id="L118">                    queuedRequest.request.getRequestId(),</span>
+<span class="nc" id="L119">                    &quot;Server error: &quot; + e.getMessage(),</span>
+                    &quot;SERVER_ERROR&quot;
+            );
+<span class="nc" id="L122">            queuedRequest.future.complete(errorResponse);</span>
+            
+<span class="nc" id="L124">            queuedRequests.decrementAndGet();</span>
+<span class="nc" id="L125">        }</span>
+<span class="nc" id="L126">    }</span>
+    
+    /**
+     * Get queue statistics.
+     */
+    public QueueStatistics getStatistics() {
+<span class="nc" id="L132">        return new QueueStatistics(</span>
+<span class="nc" id="L133">                processedRequests.get(),</span>
+<span class="nc" id="L134">                queuedRequests.get(),</span>
+<span class="nc" id="L135">                rejectedRequests.get(),</span>
+<span class="nc" id="L136">                requestQueue.size(),</span>
+                maxQueueSize
+        );
+    }
+    
+    /**
+     * Shutdown the queue manager.
+     */
+    public void shutdown() {
+<span class="nc" id="L145">        logger.info(&quot;Shutting down RequestQueueManager...&quot;);</span>
+<span class="nc" id="L146">        running = false;</span>
+        
+<span class="nc" id="L148">        executorService.shutdown();</span>
+        try {
+<span class="nc bnc" id="L150" title="All 2 branches missed.">            if (!executorService.awaitTermination(30, TimeUnit.SECONDS)) {</span>
+<span class="nc" id="L151">                executorService.shutdownNow();</span>
+            }
+<span class="nc" id="L153">        } catch (InterruptedException e) {</span>
+<span class="nc" id="L154">            executorService.shutdownNow();</span>
+<span class="nc" id="L155">            Thread.currentThread().interrupt();</span>
+<span class="nc" id="L156">        }</span>
+        
+<span class="nc" id="L158">        logger.info(&quot;RequestQueueManager shutdown complete. Processed: {}, Rejected: {}&quot;,</span>
+<span class="nc" id="L159">                processedRequests.get(), rejectedRequests.get());</span>
+<span class="nc" id="L160">    }</span>
+    
+    /**
+     * Inner class representing a queued request.
+     */
+    private static class QueuedRequest {
+        final Request request;
+        final RequestHandler handler;
+        final CompletableFuture&lt;Response&gt; future;
+        
+<span class="nc" id="L170">        QueuedRequest(Request request, RequestHandler handler, CompletableFuture&lt;Response&gt; future) {</span>
+<span class="nc" id="L171">            this.request = request;</span>
+<span class="nc" id="L172">            this.handler = handler;</span>
+<span class="nc" id="L173">            this.future = future;</span>
+<span class="nc" id="L174">        }</span>
+    }
+    
+    /**
+     * Statistics for the request queue.
+     */
+    public static class QueueStatistics {
+        public final int processedRequests;
+        public final int queuedRequests;
+        public final int rejectedRequests;
+        public final int currentQueueSize;
+        public final int maxQueueSize;
+        
+<span class="nc" id="L187">        QueueStatistics(int processed, int queued, int rejected, int current, int max) {</span>
+<span class="nc" id="L188">            this.processedRequests = processed;</span>
+<span class="nc" id="L189">            this.queuedRequests = queued;</span>
+<span class="nc" id="L190">            this.rejectedRequests = rejected;</span>
+<span class="nc" id="L191">            this.currentQueueSize = current;</span>
+<span class="nc" id="L192">            this.maxQueueSize = max;</span>
+<span class="nc" id="L193">        }</span>
+        
+        @Override
+        public String toString() {
+<span class="nc" id="L197">            return String.format(&quot;QueueStats[processed=%d, queued=%d, rejected=%d, current=%d/%d]&quot;,</span>
+<span class="nc" id="L198">                    processedRequests, queuedRequests, rejectedRequests, currentQueueSize, maxQueueSize);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

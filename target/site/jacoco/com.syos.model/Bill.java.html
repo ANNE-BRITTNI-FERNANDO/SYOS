@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Bill.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.model</a> &gt; <span class="el_source">Bill.java</span></div><h1>Bill.java</h1><pre class="source lang-java linenums">package com.syos.model;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+
+import com.syos.model.enums.BillStatus;
+import com.syos.model.enums.BillType;
+
+/**
+ * Entity representing a transaction/bill header.
+ * 
+ * &lt;p&gt;This class manages bill information and follows the State pattern for
+ * status management (OPEN, PAID, CANCELLED). It aggregates bill items and
+ * maintains transactional integrity.&lt;/p&gt;
+ * 
+ * &lt;p&gt;&lt;strong&gt;SOLID Principle:&lt;/strong&gt; SRP - Manages only bill header data&lt;/p&gt;
+ * &lt;p&gt;&lt;strong&gt;Design Pattern:&lt;/strong&gt; State pattern for bill status&lt;/p&gt;
+ * &lt;p&gt;&lt;strong&gt;Design Pattern:&lt;/strong&gt; Builder pattern for construction&lt;/p&gt;
+ * 
+ * @author SYOS Development Team
+ * @version 1.0.0
+ */
+public class Bill implements Serializable {
+    private static final long serialVersionUID = 1L;
+    private Integer billId;
+    private String serialNo;
+    private LocalDateTime billDate;
+    private BillType billType;
+    private Integer customerId;
+    private Integer issuedByUserId;
+    private BigDecimal subtotal;
+    private BigDecimal discountAmount;
+    private BigDecimal taxAmount;
+    private BigDecimal totalAmount;
+    private BillStatus billStatus;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    
+    private List&lt;BillItem&gt; billItems;
+    
+<span class="fc" id="L46">    public Bill() {</span>
+<span class="fc" id="L47">        this.billDate = LocalDateTime.now();</span>
+<span class="fc" id="L48">        this.subtotal = BigDecimal.ZERO;</span>
+<span class="fc" id="L49">        this.discountAmount = BigDecimal.ZERO;</span>
+<span class="fc" id="L50">        this.taxAmount = BigDecimal.ZERO;</span>
+<span class="fc" id="L51">        this.totalAmount = BigDecimal.ZERO;</span>
+<span class="fc" id="L52">        this.billStatus = BillStatus.OPEN;</span>
+<span class="fc" id="L53">        this.createdAt = LocalDateTime.now();</span>
+<span class="fc" id="L54">        this.updatedAt = LocalDateTime.now();</span>
+<span class="fc" id="L55">        this.billItems = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L56">    }</span>
+    
+    public Bill(BillType billType, Integer customerId, Integer issuedByUserId) {
+<span class="fc" id="L59">        this();</span>
+<span class="fc" id="L60">        this.billType = billType;</span>
+<span class="fc" id="L61">        this.customerId = customerId;</span>
+<span class="fc" id="L62">        this.issuedByUserId = issuedByUserId;</span>
+<span class="fc" id="L63">    }</span>
+    
+    public Integer getBillId() {
+<span class="fc" id="L66">        return billId;</span>
+    }
+    
+    public void setBillId(Integer billId) {
+<span class="fc" id="L70">        this.billId = billId;</span>
+<span class="fc" id="L71">    }</span>
+    
+    public String getSerialNo() {
+<span class="fc" id="L74">        return serialNo;</span>
+    }
+    
+    public void setSerialNo(String serialNo) {
+<span class="fc" id="L78">        this.serialNo = serialNo;</span>
+<span class="fc" id="L79">    }</span>
+    
+    public LocalDateTime getBillDate() {
+<span class="fc" id="L82">        return billDate;</span>
+    }
+    
+    public void setBillDate(LocalDateTime billDate) {
+<span class="fc" id="L86">        this.billDate = billDate;</span>
+<span class="fc" id="L87">    }</span>
+    
+    public BillType getBillType() {
+<span class="fc" id="L90">        return billType;</span>
+    }
+    
+    public void setBillType(BillType billType) {
+<span class="fc" id="L94">        this.billType = billType;</span>
+<span class="fc" id="L95">    }</span>
+    
+    public Integer getCustomerId() {
+<span class="fc" id="L98">        return customerId;</span>
+    }
+    
+    public void setCustomerId(Integer customerId) {
+<span class="fc" id="L102">        this.customerId = customerId;</span>
+<span class="fc" id="L103">    }</span>
+    
+    public Integer getIssuedByUserId() {
+<span class="fc" id="L106">        return issuedByUserId;</span>
+    }
+    
+    public void setIssuedByUserId(Integer issuedByUserId) {
+<span class="fc" id="L110">        this.issuedByUserId = issuedByUserId;</span>
+<span class="fc" id="L111">    }</span>
+    
+    public String getProcessedBy() {
+<span class="fc bfc" id="L114" title="All 2 branches covered.">        return issuedByUserId != null ? issuedByUserId.toString() : null;</span>
+    }
+    
+    public void setProcessedBy(String processedBy) {
+        try {
+<span class="fc bfc" id="L119" title="All 2 branches covered.">            this.issuedByUserId = processedBy != null ? Integer.parseInt(processedBy) : null;</span>
+<span class="fc" id="L120">        } catch (NumberFormatException e) {</span>
+<span class="fc" id="L121">            this.issuedByUserId = null;</span>
+<span class="fc" id="L122">        }</span>
+<span class="fc" id="L123">    }</span>
+    
+    public BigDecimal getSubtotal() {
+<span class="fc" id="L126">        return subtotal;</span>
+    }
+    
+    public void setSubtotal(BigDecimal subtotal) {
+<span class="fc" id="L130">        this.subtotal = subtotal;</span>
+<span class="fc" id="L131">        this.updatedAt = LocalDateTime.now();</span>
+<span class="fc" id="L132">    }</span>
+    
+    public BigDecimal getDiscountAmount() {
+<span class="fc" id="L135">        return discountAmount;</span>
+    }
+    
+    public void setDiscountAmount(BigDecimal discountAmount) {
+<span class="fc" id="L139">        this.discountAmount = discountAmount;</span>
+<span class="fc" id="L140">        this.updatedAt = LocalDateTime.now();</span>
+<span class="fc" id="L141">    }</span>
+    
+    public BigDecimal getTaxAmount() {
+<span class="fc" id="L144">        return taxAmount;</span>
+    }
+    
+    public void setTaxAmount(BigDecimal taxAmount) {
+<span class="fc" id="L148">        this.taxAmount = taxAmount;</span>
+<span class="fc" id="L149">        this.updatedAt = LocalDateTime.now();</span>
+<span class="fc" id="L150">    }</span>
+    
+    public BigDecimal getTotalAmount() {
+<span class="fc" id="L153">        return totalAmount;</span>
+    }
+    
+    public void setTotalAmount(BigDecimal totalAmount) {
+<span class="fc" id="L157">        this.totalAmount = totalAmount;</span>
+<span class="fc" id="L158">        this.updatedAt = LocalDateTime.now();</span>
+<span class="fc" id="L159">    }</span>
+    
+    public BillStatus getStatus() {
+<span class="fc" id="L162">        return billStatus;</span>
+    }
+    
+    public void setStatus(BillStatus billStatus) {
+<span class="fc" id="L166">        this.billStatus = billStatus;</span>
+<span class="fc" id="L167">        this.updatedAt = LocalDateTime.now();</span>
+<span class="fc" id="L168">    }</span>
+    
+    public BillStatus getBillStatus() {
+<span class="fc" id="L171">        return billStatus;</span>
+    }
+    
+    public void setBillStatus(BillStatus billStatus) {
+<span class="fc" id="L175">        this.billStatus = billStatus;</span>
+<span class="fc" id="L176">        this.updatedAt = LocalDateTime.now();</span>
+<span class="fc" id="L177">    }</span>
+    
+    public LocalDateTime getCreatedAt() {
+<span class="fc" id="L180">        return createdAt;</span>
+    }
+    
+    public void setCreatedAt(LocalDateTime createdAt) {
+<span class="fc" id="L184">        this.createdAt = createdAt;</span>
+<span class="fc" id="L185">    }</span>
+    
+    public LocalDateTime getUpdatedAt() {
+<span class="fc" id="L188">        return updatedAt;</span>
+    }
+    
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+<span class="fc" id="L192">        this.updatedAt = updatedAt;</span>
+<span class="fc" id="L193">    }</span>
+    
+    public List&lt;BillItem&gt; getBillItems() {
+<span class="fc" id="L196">        return Collections.unmodifiableList(billItems);</span>
+    }
+    
+    public void setBillItems(List&lt;BillItem&gt; billItems) {
+<span class="nc" id="L200">        this.billItems = new ArrayList&lt;&gt;(billItems);</span>
+<span class="nc" id="L201">    }</span>
+    
+    public void addBillItem(BillItem billItem) {
+<span class="nc" id="L204">        this.billItems.add(billItem);</span>
+<span class="nc" id="L205">    }</span>
+    
+    public boolean isOpen() {
+<span class="nc bnc" id="L208" title="All 2 branches missed.">        return billStatus == BillStatus.OPEN;</span>
+    }
+    
+    public boolean isPaid() {
+<span class="nc bnc" id="L212" title="All 2 branches missed.">        return billStatus == BillStatus.PAID;</span>
+    }
+    
+    public boolean isCancelled() {
+<span class="nc bnc" id="L216" title="All 2 branches missed.">        return billStatus == BillStatus.CANCELLED;</span>
+    }
+    
+    public boolean isStoreBill() {
+<span class="nc bnc" id="L220" title="All 2 branches missed.">        return billType == BillType.STORE;</span>
+    }
+    
+    public boolean isOnlineBill() {
+<span class="nc bnc" id="L224" title="All 2 branches missed.">        return billType == BillType.ONLINE;</span>
+    }
+    
+    public void calculateTotals() {
+<span class="nc" id="L228">        this.subtotal = billItems.stream()</span>
+<span class="nc" id="L229">                .map(BillItem::getTotalAmount)</span>
+<span class="nc" id="L230">                .reduce(BigDecimal.ZERO, BigDecimal::add);</span>
+        // Total = Subtotal - Discount + Tax
+<span class="nc" id="L232">        this.totalAmount = this.subtotal.subtract(this.discountAmount).add(this.taxAmount);</span>
+<span class="nc" id="L233">        this.updatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L234">    }</span>
+    
+    public void applyDiscount(BigDecimal discountAmount) {
+<span class="nc bnc" id="L237" title="All 2 branches missed.">        if (discountAmount.compareTo(BigDecimal.ZERO) &lt; 0) {</span>
+<span class="nc" id="L238">            throw new IllegalArgumentException(&quot;Discount cannot be negative&quot;);</span>
+        }
+<span class="nc bnc" id="L240" title="All 2 branches missed.">        if (discountAmount.compareTo(this.subtotal) &gt; 0) {</span>
+<span class="nc" id="L241">            throw new IllegalArgumentException(&quot;Discount cannot exceed subtotal&quot;);</span>
+        }
+<span class="nc" id="L243">        this.discountAmount = discountAmount;</span>
+<span class="nc" id="L244">        this.totalAmount = this.subtotal.subtract(this.discountAmount).add(this.taxAmount);</span>
+<span class="nc" id="L245">        this.updatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L246">    }</span>
+    
+    public void applyTax(BigDecimal taxAmount) {
+<span class="nc bnc" id="L249" title="All 2 branches missed.">        if (taxAmount.compareTo(BigDecimal.ZERO) &lt; 0) {</span>
+<span class="nc" id="L250">            throw new IllegalArgumentException(&quot;Tax cannot be negative&quot;);</span>
+        }
+<span class="nc" id="L252">        this.taxAmount = taxAmount;</span>
+<span class="nc" id="L253">        this.totalAmount = this.subtotal.subtract(this.discountAmount).add(this.taxAmount);</span>
+<span class="nc" id="L254">        this.updatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L255">    }</span>
+    
+    public void markAsPaid() {
+<span class="nc bnc" id="L258" title="All 2 branches missed.">        if (!isOpen()) {</span>
+<span class="nc" id="L259">            throw new IllegalStateException(&quot;Only open bills can be marked as paid&quot;);</span>
+        }
+<span class="nc" id="L261">        this.billStatus = BillStatus.PAID;</span>
+<span class="nc" id="L262">        this.updatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L263">    }</span>
+    
+    public void cancel() {
+<span class="nc bnc" id="L266" title="All 2 branches missed.">        if (isPaid()) {</span>
+<span class="nc" id="L267">            throw new IllegalStateException(&quot;Cannot cancel a paid bill&quot;);</span>
+        }
+<span class="nc" id="L269">        this.billStatus = BillStatus.CANCELLED;</span>
+<span class="nc" id="L270">        this.updatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L271">    }</span>
+    
+    @Override
+    public boolean equals(Object o) {
+<span class="nc bnc" id="L275" title="All 2 branches missed.">        if (this == o) return true;</span>
+<span class="nc bnc" id="L276" title="All 4 branches missed.">        if (o == null || getClass() != o.getClass()) return false;</span>
+<span class="nc" id="L277">        Bill bill = (Bill) o;</span>
+<span class="nc bnc" id="L278" title="All 4 branches missed.">        return Objects.equals(billId, bill.billId) &amp;&amp; Objects.equals(serialNo, bill.serialNo);</span>
+    }
+    
+    @Override
+    public int hashCode() {
+<span class="nc" id="L283">        return Objects.hash(billId, serialNo);</span>
+    }
+    
+    @Override
+    public String toString() {
+<span class="fc" id="L288">        return &quot;Bill{&quot; +</span>
+                &quot;billId=&quot; + billId +
+                &quot;, serialNo='&quot; + serialNo + '\'' +
+                &quot;, billDate=&quot; + billDate +
+                &quot;, billType=&quot; + billType +
+                &quot;, totalAmount=&quot; + totalAmount +
+                &quot;, billStatus=&quot; + billStatus +
+                '}';
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

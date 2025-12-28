@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CashPaymentStrategy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.service.strategy</a> &gt; <span class="el_source">CashPaymentStrategy.java</span></div><h1>CashPaymentStrategy.java</h1><pre class="source lang-java linenums">package com.syos.service.strategy;
+
+import com.syos.exception.InvalidInputException;
+import com.syos.model.Bill;
+import com.syos.model.Payment;
+import com.syos.model.enums.PaymentMethod;
+import com.syos.util.ApplicationLogger;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+/**
+ * Cash Payment Strategy implementation.
+ * Handles cash payments with change calculation.
+ * Implements Strategy Pattern.
+ */
+<span class="nc" id="L17">public class CashPaymentStrategy implements PaymentStrategy {</span>
+    
+<span class="nc" id="L19">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    
+    @Override
+    public Payment processPayment(Bill bill, BigDecimal amountTendered) {
+<span class="nc bnc" id="L23" title="All 2 branches missed.">        if (bill == null) {</span>
+<span class="nc" id="L24">            throw new InvalidInputException(&quot;Bill cannot be null&quot;);</span>
+        }
+        
+<span class="nc bnc" id="L27" title="All 4 branches missed.">        if (amountTendered == null || amountTendered.compareTo(BigDecimal.ZERO) &lt;= 0) {</span>
+<span class="nc" id="L28">            throw new InvalidInputException(&quot;Amount tendered must be positive&quot;);</span>
+        }
+        
+        // Validate amount is sufficient
+<span class="nc bnc" id="L32" title="All 2 branches missed.">        if (!validateAmount(bill.getTotalAmount(), amountTendered)) {</span>
+<span class="nc" id="L33">            throw new InvalidInputException(</span>
+<span class="nc" id="L34">                String.format(&quot;Insufficient payment. Bill amount: LKR %.2f, Tendered: LKR %.2f&quot;,</span>
+<span class="nc" id="L35">                    bill.getTotalAmount(), amountTendered)</span>
+            );
+        }
+        
+        // Calculate change
+<span class="nc" id="L40">        BigDecimal change = calculateChange(bill.getTotalAmount(), amountTendered);</span>
+        
+        // Create payment record
+<span class="nc" id="L43">        Payment payment = new Payment();</span>
+<span class="nc" id="L44">        payment.setBillSerialNo(bill.getBillId());</span>
+<span class="nc" id="L45">        payment.setPaymentMethod(PaymentMethod.CASH);</span>
+<span class="nc" id="L46">        payment.setAmountTendered(amountTendered);</span>
+<span class="nc" id="L47">        payment.setChangeAmount(change);</span>
+<span class="nc" id="L48">        payment.setPaymentTimestamp(LocalDateTime.now());</span>
+        
+<span class="nc" id="L50">        logger.info(&quot;Cash payment processed for bill {}: Tendered LKR {}, Change LKR {}&quot;,</span>
+<span class="nc" id="L51">                bill.getBillId(), amountTendered, change);</span>
+        
+<span class="nc" id="L53">        return payment;</span>
+    }
+    
+    @Override
+    public boolean validateAmount(BigDecimal billAmount, BigDecimal amountTendered) {
+<span class="nc bnc" id="L58" title="All 4 branches missed.">        if (billAmount == null || amountTendered == null) {</span>
+<span class="nc" id="L59">            return false;</span>
+        }
+        
+        // For cash, tendered amount must be &gt;= bill amount
+<span class="nc bnc" id="L63" title="All 2 branches missed.">        return amountTendered.compareTo(billAmount) &gt;= 0;</span>
+    }
+    
+    @Override
+    public BigDecimal calculateChange(BigDecimal billAmount, BigDecimal amountTendered) {
+<span class="nc bnc" id="L68" title="All 4 branches missed.">        if (billAmount == null || amountTendered == null) {</span>
+<span class="nc" id="L69">            return BigDecimal.ZERO;</span>
+        }
+        
+<span class="nc" id="L72">        BigDecimal change = amountTendered.subtract(billAmount);</span>
+        
+        // Change cannot be negative
+<span class="nc bnc" id="L75" title="All 2 branches missed.">        if (change.compareTo(BigDecimal.ZERO) &lt; 0) {</span>
+<span class="nc" id="L76">            return BigDecimal.ZERO;</span>
+        }
+        
+<span class="nc" id="L79">        return change;</span>
+    }
+    
+    @Override
+    public String getPaymentMethodName() {
+<span class="nc" id="L84">        return &quot;Cash&quot;;</span>
+    }
+    
+    @Override
+    public boolean requiresChange() {
+<span class="nc" id="L89">        return true;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

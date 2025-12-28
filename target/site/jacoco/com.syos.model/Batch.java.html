@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Batch.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.model</a> &gt; <span class="el_source">Batch.java</span></div><h1>Batch.java</h1><pre class="source lang-java linenums">package com.syos.model;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Objects;
+
+/**
+ * Entity representing a stock batch with FIFO and expiry management.
+ * 
+ * &lt;p&gt;Batches track individual stock receipts with buying price, expiry dates,
+ * and quantities. This enables FIFO-based stock depletion and expiry-based
+ * restocking strategies (Strategy Pattern).&lt;/p&gt;
+ * 
+ * &lt;p&gt;&lt;strong&gt;SOLID Principle:&lt;/strong&gt; SRP - Manages only batch data&lt;/p&gt;
+ * &lt;p&gt;&lt;strong&gt;Design Pattern:&lt;/strong&gt; Used by Strategy pattern for restocking&lt;/p&gt;
+ * 
+ * @author SYOS Development Team
+ * @version 1.0.0
+ */
+public class Batch implements Serializable {
+    private static final long serialVersionUID = 1L;
+    private Integer id;
+    private String itemCode;  // Will be converted to item_id in repository
+    private String batchNumber;
+    private Integer locationId;
+    private LocalDate receivedDate;
+    private LocalDate expiryDate;
+    private BigDecimal buyingPrice;
+    private Integer quantity;
+    private Integer initialQuantity;
+    private LocalDateTime createdAt;
+    
+<span class="fc" id="L35">    public Batch() {</span>
+<span class="fc" id="L36">        this.createdAt = LocalDateTime.now();</span>
+<span class="fc" id="L37">    }</span>
+    
+    public Batch(String itemCode, String batchNumber, Integer locationId, 
+                 LocalDate receivedDate, BigDecimal buyingPrice, Integer quantity) {
+<span class="fc" id="L41">        this();</span>
+<span class="fc" id="L42">        this.itemCode = itemCode;</span>
+<span class="fc" id="L43">        this.batchNumber = batchNumber;</span>
+<span class="fc" id="L44">        this.locationId = locationId;</span>
+<span class="fc" id="L45">        this.receivedDate = receivedDate;</span>
+<span class="fc" id="L46">        this.buyingPrice = buyingPrice;</span>
+<span class="fc" id="L47">        this.quantity = quantity;</span>
+<span class="fc" id="L48">        this.initialQuantity = quantity;</span>
+<span class="fc" id="L49">    }</span>
+    
+    public Integer getId() {
+<span class="fc" id="L52">        return id;</span>
+    }
+    
+    public void setId(Integer id) {
+<span class="fc" id="L56">        this.id = id;</span>
+<span class="fc" id="L57">    }</span>
+    
+    public String getItemCode() {
+<span class="fc" id="L60">        return itemCode;</span>
+    }
+    
+    public void setItemCode(String itemCode) {
+<span class="fc" id="L64">        this.itemCode = itemCode;</span>
+<span class="fc" id="L65">    }</span>
+    
+    public String getBatchNumber() {
+<span class="fc" id="L68">        return batchNumber;</span>
+    }
+    
+    public void setBatchNumber(String batchNumber) {
+<span class="fc" id="L72">        this.batchNumber = batchNumber;</span>
+<span class="fc" id="L73">    }</span>
+    
+    public Integer getLocationId() {
+<span class="fc" id="L76">        return locationId;</span>
+    }
+    
+    public void setLocationId(Integer locationId) {
+<span class="fc" id="L80">        this.locationId = locationId;</span>
+<span class="fc" id="L81">    }</span>
+    
+    public LocalDate getReceivedDate() {
+<span class="fc" id="L84">        return receivedDate;</span>
+    }
+    
+    public void setReceivedDate(LocalDate receivedDate) {
+<span class="fc" id="L88">        this.receivedDate = receivedDate;</span>
+<span class="fc" id="L89">    }</span>
+    
+    public LocalDate getExpiryDate() {
+<span class="fc" id="L92">        return expiryDate;</span>
+    }
+    
+    public void setExpiryDate(LocalDate expiryDate) {
+<span class="fc" id="L96">        this.expiryDate = expiryDate;</span>
+<span class="fc" id="L97">    }</span>
+    
+    public BigDecimal getBuyingPrice() {
+<span class="fc" id="L100">        return buyingPrice;</span>
+    }
+    
+    public void setBuyingPrice(BigDecimal buyingPrice) {
+<span class="fc" id="L104">        this.buyingPrice = buyingPrice;</span>
+<span class="fc" id="L105">    }</span>
+    
+    public Integer getBatchId() {
+<span class="fc" id="L108">        return id;</span>
+    }
+    
+    public void setBatchId(Integer id) {
+<span class="fc" id="L112">        this.id = id;</span>
+<span class="fc" id="L113">    }</span>
+    
+    public Integer getCurrentStock() {
+<span class="fc" id="L116">        return quantity;</span>
+    }
+    
+    public void setCurrentStock(Integer currentStock) {
+<span class="fc" id="L120">        this.quantity = currentStock;</span>
+<span class="fc" id="L121">    }</span>
+    
+    public Item getItem() {
+<span class="fc" id="L124">        return null;</span>
+    }
+    
+    public void setItem(Item item) {
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        if (item != null) {</span>
+<span class="fc" id="L129">            this.itemCode = item.getCode();</span>
+        }
+<span class="fc" id="L131">    }</span>
+    
+    public Integer getQuantity() {
+<span class="fc" id="L134">        return quantity;</span>
+    }
+    
+    public void setQuantity(Integer quantity) {
+<span class="fc" id="L138">        this.quantity = quantity;</span>
+<span class="fc" id="L139">    }</span>
+    
+    public Integer getInitialQuantity() {
+<span class="fc" id="L142">        return initialQuantity;</span>
+    }
+    
+    public void setInitialQuantity(Integer initialQuantity) {
+<span class="fc" id="L146">        this.initialQuantity = initialQuantity;</span>
+<span class="fc" id="L147">    }</span>
+    
+    public LocalDateTime getCreatedAt() {
+<span class="fc" id="L150">        return createdAt;</span>
+    }
+    
+    public void setCreatedAt(LocalDateTime createdAt) {
+<span class="fc" id="L154">        this.createdAt = createdAt;</span>
+<span class="fc" id="L155">    }</span>
+    
+    public boolean hasStock() {
+<span class="nc bnc" id="L158" title="All 4 branches missed.">        return quantity != null &amp;&amp; quantity &gt; 0;</span>
+    }
+    
+    public boolean isExpired() {
+<span class="nc bnc" id="L162" title="All 4 branches missed.">        return expiryDate != null &amp;&amp; expiryDate.isBefore(LocalDate.now());</span>
+    }
+    
+    public boolean isExpiringSoon(int daysThreshold) {
+<span class="nc bnc" id="L166" title="All 2 branches missed.">        if (expiryDate == null) return false;</span>
+<span class="nc" id="L167">        LocalDate threshold = LocalDate.now().plusDays(daysThreshold);</span>
+<span class="nc bnc" id="L168" title="All 4 branches missed.">        return expiryDate.isBefore(threshold) || expiryDate.isEqual(threshold);</span>
+    }
+    
+    public boolean canDeduct(int requestedQuantity) {
+<span class="nc bnc" id="L172" title="All 6 branches missed.">        return hasStock() &amp;&amp; quantity &gt;= requestedQuantity &amp;&amp; !isExpired();</span>
+    }
+    
+    public void deductQuantity(int amount) {
+<span class="nc bnc" id="L176" title="All 2 branches missed.">        if (!canDeduct(amount)) {</span>
+<span class="nc" id="L177">            throw new IllegalStateException(&quot;Cannot deduct &quot; + amount + </span>
+                    &quot; from batch. Available: &quot; + quantity);
+        }
+<span class="nc" id="L180">        this.quantity -= amount;</span>
+<span class="nc" id="L181">    }</span>
+    
+    public void addQuantity(int amount) {
+<span class="nc bnc" id="L184" title="All 2 branches missed.">        if (amount &lt;= 0) {</span>
+<span class="nc" id="L185">            throw new IllegalArgumentException(&quot;Amount must be positive&quot;);</span>
+        }
+<span class="nc" id="L187">        this.quantity += amount;</span>
+<span class="nc" id="L188">    }</span>
+    
+    @Override
+    public boolean equals(Object o) {
+<span class="nc bnc" id="L192" title="All 2 branches missed.">        if (this == o) return true;</span>
+<span class="nc bnc" id="L193" title="All 4 branches missed.">        if (o == null || getClass() != o.getClass()) return false;</span>
+<span class="nc" id="L194">        Batch batch = (Batch) o;</span>
+<span class="nc" id="L195">        return Objects.equals(id, batch.id);</span>
+    }
+    
+    @Override
+    public int hashCode() {
+<span class="nc" id="L200">        return Objects.hash(id);</span>
+    }
+    
+    @Override
+    public String toString() {
+<span class="fc" id="L205">        return &quot;Batch{&quot; +</span>
+                &quot;id=&quot; + id +
+                &quot;, batchNumber='&quot; + batchNumber + '\'' +
+                &quot;, itemCode='&quot; + itemCode + '\'' +
+                &quot;, quantity=&quot; + quantity +
+                &quot;, expiryDate=&quot; + expiryDate +
+                '}';
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

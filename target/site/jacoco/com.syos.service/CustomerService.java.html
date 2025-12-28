@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CustomerService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.service</a> &gt; <span class="el_source">CustomerService.java</span></div><h1>CustomerService.java</h1><pre class="source lang-java linenums">package com.syos.service;
+
+import com.syos.exception.ResourceNotFoundException;
+import com.syos.exception.ValidationException;
+import com.syos.model.Customer;
+import com.syos.model.enums.CustomerType;
+import com.syos.repository.CustomerRepository;
+import com.syos.util.ApplicationLogger;
+import com.syos.util.Validator;
+
+import java.util.List;
+
+/**
+ * Service for customer management operations.
+ * Handles CRUD operations for customers.
+ * Implements SRP - focused only on customer management.
+ */
+public class CustomerService {
+    
+<span class="nc" id="L20">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final CustomerRepository customerRepository;
+    
+    /**
+     * Constructor with dependency injection.
+     * @param customerRepository repository for customer data access
+     */
+<span class="nc" id="L27">    public CustomerService(CustomerRepository customerRepository) {</span>
+<span class="nc" id="L28">        this.customerRepository = customerRepository;</span>
+<span class="nc" id="L29">    }</span>
+    
+    /**
+     * Create a new customer.
+     * 
+     * @param customerName customer name
+     * @param customerType customer type (ONLINE or WALKIN)
+     * @param email customer email (optional)
+     * @param phoneNumber customer phone number (optional)
+     * @param address customer address (optional)
+     * @return created customer
+     */
+    public Customer createCustomer(String customerName, CustomerType customerType,
+                                   String email, String phoneNumber, String address) {
+        // Validate inputs
+<span class="nc" id="L44">        validateCustomerInput(customerName, customerType, email, phoneNumber);</span>
+        
+        // Create customer object
+<span class="nc" id="L47">        Customer customer = new Customer();</span>
+<span class="nc" id="L48">        customer.setCustomerName(customerName);</span>
+<span class="nc" id="L49">        customer.setCustomerType(customerType);</span>
+<span class="nc" id="L50">        customer.setEmail(email);</span>
+<span class="nc" id="L51">        customer.setPhoneNumber(phoneNumber);</span>
+<span class="nc" id="L52">        customer.setAddress(address);</span>
+        
+        // Save to database
+<span class="nc" id="L55">        Customer createdCustomer = customerRepository.create(customer);</span>
+<span class="nc" id="L56">        logger.info(&quot;Created new customer: '{}' ({})&quot;, customerName, customerType);</span>
+        
+<span class="nc" id="L58">        return createdCustomer;</span>
+    }
+    
+    /**
+     * Update an existing customer.
+     * 
+     * @param customerId customer ID
+     * @param customerName new customer name
+     * @param email new email
+     * @param phoneNumber new phone number
+     * @param address new address
+     * @return updated customer
+     */
+    public Customer updateCustomer(Integer customerId, String customerName,
+                                   String email, String phoneNumber, String address) {
+<span class="nc" id="L73">        Customer customer = getCustomerById(customerId);</span>
+        
+        // Validate inputs
+<span class="nc bnc" id="L76" title="All 2 branches missed.">        if (!Validator.isValidString(customerName)) {</span>
+<span class="nc" id="L77">            throw new ValidationException(&quot;Customer name cannot be empty&quot;);</span>
+        }
+        
+<span class="nc bnc" id="L80" title="All 4 branches missed.">        if (Validator.isValidString(email) &amp;&amp; !Validator.isValidEmail(email)) {</span>
+<span class="nc" id="L81">            throw new ValidationException(&quot;Invalid email format&quot;);</span>
+        }
+        
+<span class="nc bnc" id="L84" title="All 4 branches missed.">        if (Validator.isValidString(phoneNumber) &amp;&amp; !Validator.isValidPhoneNumber(phoneNumber)) {</span>
+<span class="nc" id="L85">            throw new ValidationException(&quot;Invalid phone number format&quot;);</span>
+        }
+        
+        // Update fields
+<span class="nc" id="L89">        customer.setCustomerName(customerName);</span>
+<span class="nc" id="L90">        customer.setEmail(email);</span>
+<span class="nc" id="L91">        customer.setPhoneNumber(phoneNumber);</span>
+<span class="nc" id="L92">        customer.setAddress(address);</span>
+        
+<span class="nc" id="L94">        customerRepository.update(customer);</span>
+<span class="nc" id="L95">        logger.info(&quot;Updated customer ID: {}&quot;, customerId);</span>
+        
+<span class="nc" id="L97">        return customer;</span>
+    }
+    
+    /**
+     * Delete a customer.
+     * 
+     * @param customerId customer ID
+     */
+    public void deleteCustomer(Integer customerId) {
+<span class="nc" id="L106">        Customer customer = getCustomerById(customerId);</span>
+<span class="nc" id="L107">        customerRepository.delete(customerId);</span>
+<span class="nc" id="L108">        logger.info(&quot;Deleted customer: '{}' (ID: {})&quot;, customer.getCustomerName(), customerId);</span>
+<span class="nc" id="L109">    }</span>
+    
+    /**
+     * Get customer by ID.
+     * 
+     * @param customerId customer ID
+     * @return customer
+     * @throws ResourceNotFoundException if customer not found
+     */
+    public Customer getCustomerById(Integer customerId) {
+<span class="nc" id="L119">        return customerRepository.findById(customerId)</span>
+<span class="nc" id="L120">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Customer with ID &quot; + customerId + &quot; not found&quot;));</span>
+    }
+    
+    /**
+     * Get all customers.
+     * 
+     * @return list of all customers
+     */
+    public List&lt;Customer&gt; getAllCustomers() {
+<span class="nc" id="L129">        return customerRepository.findAll();</span>
+    }
+    
+    /**
+     * Get customers by type.
+     * 
+     * @param customerType customer type filter
+     * @return list of customers of that type
+     */
+    public List&lt;Customer&gt; getCustomersByType(CustomerType customerType) {
+<span class="nc" id="L139">        return customerRepository.findByType(customerType);</span>
+    }
+    
+    /**
+     * Get top customers by purchase amount.
+     * 
+     * @param limit maximum number of customers to return
+     * @return list of top customers
+     */
+    public List&lt;Customer&gt; getTopCustomers(int limit) {
+<span class="nc bnc" id="L149" title="All 2 branches missed.">        if (limit &lt;= 0) {</span>
+<span class="nc" id="L150">            throw new ValidationException(&quot;Limit must be positive&quot;);</span>
+        }
+<span class="nc" id="L152">        return customerRepository.findTopCustomers(limit);</span>
+    }
+    
+    /**
+     * Search customers by name or phone.
+     * 
+     * @param searchTerm search term
+     * @return list of matching customers
+     */
+    public List&lt;Customer&gt; searchCustomers(String searchTerm) {
+<span class="nc bnc" id="L162" title="All 2 branches missed.">        if (!Validator.isValidString(searchTerm)) {</span>
+<span class="nc" id="L163">            return getAllCustomers();</span>
+        }
+        
+        // Simple search: filter by name or phone containing search term
+<span class="nc" id="L167">        return customerRepository.findAll().stream()</span>
+<span class="nc bnc" id="L168" title="All 2 branches missed.">                .filter(c -&gt; c.getCustomerName().toLowerCase().contains(searchTerm.toLowerCase()) ||</span>
+<span class="nc bnc" id="L169" title="All 4 branches missed.">                           (c.getPhoneNumber() != null &amp;&amp; c.getPhoneNumber().contains(searchTerm)))</span>
+<span class="nc" id="L170">                .toList();</span>
+    }
+    
+    /**
+     * Validate customer input.
+     */
+    private void validateCustomerInput(String customerName, CustomerType customerType,
+                                       String email, String phoneNumber) {
+<span class="nc bnc" id="L178" title="All 2 branches missed.">        if (!Validator.isValidString(customerName)) {</span>
+<span class="nc" id="L179">            throw new ValidationException(&quot;Customer name cannot be empty&quot;);</span>
+        }
+        
+<span class="nc bnc" id="L182" title="All 2 branches missed.">        if (customerType == null) {</span>
+<span class="nc" id="L183">            throw new ValidationException(&quot;Customer type must be specified&quot;);</span>
+        }
+        
+<span class="nc bnc" id="L186" title="All 4 branches missed.">        if (Validator.isValidString(email) &amp;&amp; !Validator.isValidEmail(email)) {</span>
+<span class="nc" id="L187">            throw new ValidationException(&quot;Invalid email format&quot;);</span>
+        }
+        
+<span class="nc bnc" id="L190" title="All 4 branches missed.">        if (Validator.isValidString(phoneNumber) &amp;&amp; !Validator.isValidPhoneNumber(phoneNumber)) {</span>
+<span class="nc" id="L191">            throw new ValidationException(&quot;Invalid phone number format&quot;);</span>
+        }
+<span class="nc" id="L193">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

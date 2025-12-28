@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BillBuilder.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.service.builder</a> &gt; <span class="el_source">BillBuilder.java</span></div><h1>BillBuilder.java</h1><pre class="source lang-java linenums">package com.syos.service.builder;
+
+import com.syos.model.Bill;
+import com.syos.model.BillItem;
+import com.syos.model.Customer;
+import com.syos.model.User;
+import com.syos.model.enums.BillStatus;
+import com.syos.model.enums.BillType;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Builder for constructing Bill objects.
+ * Implements Builder Pattern for flexible bill creation.
+ * Provides fluent API for step-by-step bill construction.
+ */
+public class BillBuilder {
+    
+    private Integer billId;
+    private String serialNo;
+    private LocalDateTime billDate;
+    private BillType billType;
+    private BillStatus status;
+    private BigDecimal subtotal;
+    private BigDecimal taxAmount;
+    private BigDecimal totalAmount;
+    private Customer customer;
+    private User issuedBy;
+    private List&lt;BillItem&gt; billItems;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    
+    /**
+     * Create a new BillBuilder with defaults.
+     */
+<span class="fc" id="L39">    public BillBuilder() {</span>
+        // Set sensible defaults
+<span class="fc" id="L41">        this.billDate = LocalDateTime.now();</span>
+<span class="fc" id="L42">        this.status = BillStatus.OPEN;</span>
+<span class="fc" id="L43">        this.subtotal = BigDecimal.ZERO;</span>
+<span class="fc" id="L44">        this.taxAmount = BigDecimal.ZERO;</span>
+<span class="fc" id="L45">        this.totalAmount = BigDecimal.ZERO;</span>
+<span class="fc" id="L46">        this.billItems = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L47">        this.createdAt = LocalDateTime.now();</span>
+<span class="fc" id="L48">        this.updatedAt = LocalDateTime.now();</span>
+<span class="fc" id="L49">    }</span>
+    
+    public BillBuilder billId(Integer billId) {
+<span class="nc" id="L52">        this.billId = billId;</span>
+<span class="nc" id="L53">        return this;</span>
+    }
+    
+    public BillBuilder serialNo(String serialNo) {
+<span class="fc" id="L57">        this.serialNo = serialNo;</span>
+<span class="fc" id="L58">        return this;</span>
+    }
+    
+    public BillBuilder billDate(LocalDateTime billDate) {
+<span class="fc" id="L62">        this.billDate = billDate;</span>
+<span class="fc" id="L63">        return this;</span>
+    }
+    
+    public BillBuilder billType(BillType billType) {
+<span class="fc" id="L67">        this.billType = billType;</span>
+<span class="fc" id="L68">        return this;</span>
+    }
+    
+    public BillBuilder status(BillStatus status) {
+<span class="fc" id="L72">        this.status = status;</span>
+<span class="fc" id="L73">        return this;</span>
+    }
+    
+    public BillBuilder subtotal(BigDecimal subtotal) {
+<span class="fc" id="L77">        this.subtotal = subtotal;</span>
+<span class="fc" id="L78">        return this;</span>
+    }
+    
+    public BillBuilder taxAmount(BigDecimal taxAmount) {
+<span class="fc" id="L82">        this.taxAmount = taxAmount;</span>
+<span class="fc" id="L83">        return this;</span>
+    }
+    
+    public BillBuilder totalAmount(BigDecimal totalAmount) {
+<span class="fc" id="L87">        this.totalAmount = totalAmount;</span>
+<span class="fc" id="L88">        return this;</span>
+    }
+    
+    public BillBuilder customer(Customer customer) {
+<span class="fc" id="L92">        this.customer = customer;</span>
+<span class="fc" id="L93">        return this;</span>
+    }
+    
+    public BillBuilder issuedBy(User issuedBy) {
+<span class="fc" id="L97">        this.issuedBy = issuedBy;</span>
+<span class="fc" id="L98">        return this;</span>
+    }
+    
+    public BillBuilder addBillItem(BillItem item) {
+<span class="nc" id="L102">        this.billItems.add(item);</span>
+<span class="nc" id="L103">        return this;</span>
+    }
+    
+    public BillBuilder billItems(List&lt;BillItem&gt; billItems) {
+<span class="nc" id="L107">        this.billItems = new ArrayList&lt;&gt;(billItems);</span>
+<span class="nc" id="L108">        return this;</span>
+    }
+    
+    public BillBuilder createdAt(LocalDateTime createdAt) {
+<span class="nc" id="L112">        this.createdAt = createdAt;</span>
+<span class="nc" id="L113">        return this;</span>
+    }
+    
+    public BillBuilder updatedAt(LocalDateTime updatedAt) {
+<span class="nc" id="L117">        this.updatedAt = updatedAt;</span>
+<span class="nc" id="L118">        return this;</span>
+    }
+    
+    /**
+     * Build the Bill object.
+     * @return constructed Bill
+     */
+    public Bill build() {
+<span class="fc" id="L126">        Bill bill = new Bill();</span>
+<span class="fc" id="L127">        bill.setBillId(this.billId);</span>
+<span class="fc" id="L128">        bill.setSerialNo(this.serialNo);</span>
+<span class="fc" id="L129">        bill.setBillDate(this.billDate);</span>
+<span class="fc" id="L130">        bill.setBillType(this.billType);</span>
+<span class="fc" id="L131">        bill.setStatus(this.status);</span>
+<span class="fc" id="L132">        bill.setSubtotal(this.subtotal);</span>
+<span class="fc" id="L133">        bill.setTaxAmount(this.taxAmount);</span>
+<span class="fc" id="L134">        bill.setTotalAmount(this.totalAmount);</span>
+<span class="pc bpc" id="L135" title="1 of 2 branches missed.">        if (this.customer != null) bill.setCustomerId(this.customer.getId());</span>
+<span class="pc bpc" id="L136" title="1 of 2 branches missed.">        if (this.issuedBy != null) bill.setIssuedByUserId(this.issuedBy.getUserId());</span>
+<span class="fc" id="L137">        bill.setCreatedAt(this.createdAt);</span>
+<span class="fc" id="L138">        bill.setUpdatedAt(this.updatedAt);</span>
+        
+<span class="fc" id="L140">        return bill;</span>
+    }
+    
+    /**
+     * Create a builder from an existing Bill.
+     * Useful for creating modified copies.
+     * 
+     * @param bill the bill to copy
+     * @return builder with bill's values
+     */
+    public static BillBuilder from(Bill bill) {
+<span class="nc" id="L151">        return new BillBuilder()</span>
+<span class="nc" id="L152">                .billId(bill.getBillId())</span>
+<span class="nc" id="L153">                .serialNo(bill.getSerialNo())</span>
+<span class="nc" id="L154">                .billDate(bill.getBillDate())</span>
+<span class="nc" id="L155">                .billType(bill.getBillType())</span>
+<span class="nc" id="L156">                .status(bill.getStatus())</span>
+<span class="nc" id="L157">                .subtotal(bill.getSubtotal())</span>
+<span class="nc" id="L158">                .taxAmount(bill.getTaxAmount())</span>
+<span class="nc" id="L159">                .totalAmount(bill.getTotalAmount())</span>
+<span class="nc" id="L160">                .createdAt(bill.getCreatedAt())</span>
+<span class="nc" id="L161">                .updatedAt(bill.getUpdatedAt());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

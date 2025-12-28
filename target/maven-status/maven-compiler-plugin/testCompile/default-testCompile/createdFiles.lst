@@ -1,0 +1,14 @@
+com\syos\model\ItemTest.class
+com\syos\model\CategoryTest.class
+com\syos\model\UserTest.class
+com\syos\network\RequestTest.class
+com\syos\util\PasswordHasherTest.class
+com\syos\util\DateTimeUtilsTest.class
+com\syos\network\ResponseTest.class
+com\syos\model\RoleTest.class
+com\syos\model\CustomerTest.class
+com\syos\model\BillTest.class
+com\syos\util\ValidationUtilsTest.class
+com\syos\model\BatchTest.class
+com\syos\service\BillingServiceTest.class
+com\syos\model\PaymentTest.class

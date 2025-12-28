@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BillItem.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.model</a> &gt; <span class="el_source">BillItem.java</span></div><h1>BillItem.java</h1><pre class="source lang-java linenums">package com.syos.model;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Objects;
+
+/**
+ * Entity representing a line item in a bill.
+ * 
+ * &lt;p&gt;This class represents individual items purchased in a transaction,
+ * linking to the batch for inventory deduction and pricing.&lt;/p&gt;
+ * 
+ * &lt;p&gt;&lt;strong&gt;SOLID Principle:&lt;/strong&gt; SRP - Manages only bill line item data&lt;/p&gt;
+ * 
+ * @author SYOS Development Team
+ * @version 1.0.0
+ */
+public class BillItem implements Serializable {
+    private static final long serialVersionUID = 1L;
+    private Integer id;
+    private Integer billId;
+    private Integer itemId;
+    private Integer batchId;
+    private Integer quantity;
+    private BigDecimal unitPrice;
+    private BigDecimal totalAmount;
+    private LocalDateTime createdAt;
+    
+    // Transient fields for associated objects (not persisted to database)
+    private transient Batch batch;
+    private transient Item item;
+    private transient Bill bill;
+    
+<span class="fc" id="L35">    public BillItem() {</span>
+<span class="fc" id="L36">        this.createdAt = LocalDateTime.now();</span>
+<span class="fc" id="L37">    }</span>
+    
+    public BillItem(Integer billId, Integer itemId, Integer batchId, 
+                    Integer quantity, BigDecimal unitPrice) {
+<span class="nc" id="L41">        this();</span>
+<span class="nc" id="L42">        this.billId = billId;</span>
+<span class="nc" id="L43">        this.itemId = itemId;</span>
+<span class="nc" id="L44">        this.batchId = batchId;</span>
+<span class="nc" id="L45">        this.quantity = quantity;</span>
+<span class="nc" id="L46">        this.unitPrice = unitPrice;</span>
+<span class="nc" id="L47">        calculateTotalAmount();</span>
+<span class="nc" id="L48">    }</span>
+    
+    public Integer getId() {
+<span class="nc" id="L51">        return id;</span>
+    }
+    
+    public void setId(Integer id) {
+<span class="nc" id="L55">        this.id = id;</span>
+<span class="nc" id="L56">    }</span>
+    
+    public Integer getBillItemId() {
+<span class="fc" id="L59">        return id;</span>
+    }
+    
+    public void setBillItemId(Integer id) {
+<span class="fc" id="L63">        this.id = id;</span>
+<span class="fc" id="L64">    }</span>
+    
+    public Integer getBillId() {
+<span class="nc" id="L67">        return billId;</span>
+    }
+    
+    public void setBillId(Integer billId) {
+<span class="nc" id="L71">        this.billId = billId;</span>
+<span class="nc" id="L72">    }</span>
+    
+    public Integer getItemId() {
+<span class="fc" id="L75">        return itemId;</span>
+    }
+    
+    public void setItemId(Integer itemId) {
+<span class="fc" id="L79">        this.itemId = itemId;</span>
+<span class="fc" id="L80">    }</span>
+    
+    public Integer getBatchId() {
+<span class="fc" id="L83">        return batchId;</span>
+    }
+    
+    public void setBatchId(Integer batchId) {
+<span class="fc" id="L87">        this.batchId = batchId;</span>
+<span class="fc" id="L88">    }</span>
+    
+    public Integer getQuantity() {
+<span class="fc" id="L91">        return quantity;</span>
+    }
+    
+    public void setQuantity(Integer quantity) {
+<span class="fc" id="L95">        this.quantity = quantity;</span>
+<span class="fc" id="L96">        calculateTotalAmount();</span>
+<span class="fc" id="L97">    }</span>
+    
+    public BigDecimal getUnitPrice() {
+<span class="nc" id="L100">        return unitPrice;</span>
+    }
+    
+    public void setUnitPrice(BigDecimal unitPrice) {
+<span class="fc" id="L104">        this.unitPrice = unitPrice;</span>
+<span class="fc" id="L105">        calculateTotalAmount();</span>
+<span class="fc" id="L106">    }</span>
+    
+    public BigDecimal getTotalAmount() {
+<span class="fc" id="L109">        return totalAmount;</span>
+    }
+    
+    public void setTotalAmount(BigDecimal totalAmount) {
+<span class="fc" id="L113">        this.totalAmount = totalAmount;</span>
+<span class="fc" id="L114">    }</span>
+    
+    public Bill getBill() {
+<span class="fc" id="L117">        return bill;</span>
+    }
+    
+    public void setBill(Bill bill) {
+<span class="fc" id="L121">        this.bill = bill;</span>
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">        if (bill != null) {</span>
+<span class="fc" id="L123">            this.billId = bill.getBillId();</span>
+        }
+<span class="fc" id="L125">    }</span>
+    
+    public Item getItem() {
+<span class="fc" id="L128">        return item;</span>
+    }
+    
+    public void setItem(Item item) {
+<span class="fc" id="L132">        this.item = item;</span>
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">        if (item != null) {</span>
+<span class="fc" id="L134">            this.itemId = item.getItemId();</span>
+        }
+<span class="fc" id="L136">    }</span>
+    
+    public Batch getBatch() {
+<span class="fc" id="L139">        return batch;</span>
+    }
+    
+    public void setBatch(Batch batch) {
+<span class="fc" id="L143">        this.batch = batch;</span>
+<span class="pc bpc" id="L144" title="1 of 2 branches missed.">        if (batch != null) {</span>
+<span class="fc" id="L145">            this.batchId = batch.getId();</span>
+        }
+<span class="fc" id="L147">    }</span>
+    
+    public LocalDateTime getCreatedAt() {
+<span class="nc" id="L150">        return createdAt;</span>
+    }
+    
+    public void setCreatedAt(LocalDateTime createdAt) {
+<span class="nc" id="L154">        this.createdAt = createdAt;</span>
+<span class="nc" id="L155">    }</span>
+    
+    public void calculateTotalAmount() {
+<span class="pc bpc" id="L158" title="1 of 4 branches missed.">        if (quantity != null &amp;&amp; unitPrice != null) {</span>
+<span class="fc" id="L159">            this.totalAmount = unitPrice.multiply(BigDecimal.valueOf(quantity));</span>
+        }
+<span class="fc" id="L161">    }</span>
+    
+    @Override
+    public boolean equals(Object o) {
+<span class="nc bnc" id="L165" title="All 2 branches missed.">        if (this == o) return true;</span>
+<span class="nc bnc" id="L166" title="All 4 branches missed.">        if (o == null || getClass() != o.getClass()) return false;</span>
+<span class="nc" id="L167">        BillItem billItem = (BillItem) o;</span>
+<span class="nc" id="L168">        return Objects.equals(id, billItem.id);</span>
+    }
+    
+    @Override
+    public int hashCode() {
+<span class="nc" id="L173">        return Objects.hash(id);</span>
+    }
+    
+    @Override
+    public String toString() {
+<span class="nc" id="L178">        return &quot;BillItem{&quot; +</span>
+                &quot;id=&quot; + id +
+                &quot;, billId=&quot; + billId +
+                &quot;, itemId=&quot; + itemId +
+                &quot;, quantity=&quot; + quantity +
+                &quot;, unitPrice=&quot; + unitPrice +
+                &quot;, totalAmount=&quot; + totalAmount +
+                '}';
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

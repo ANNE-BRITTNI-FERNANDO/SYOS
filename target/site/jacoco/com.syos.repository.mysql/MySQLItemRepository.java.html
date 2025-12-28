@@ -1,0 +1,351 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MySQLItemRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.repository.mysql</a> &gt; <span class="el_source">MySQLItemRepository.java</span></div><h1>MySQLItemRepository.java</h1><pre class="source lang-java linenums">package com.syos.repository.mysql;
+
+import com.syos.exception.DatabaseException;
+import com.syos.model.Item;
+import com.syos.model.enums.UnitOfMeasure;
+import com.syos.repository.ItemRepository;
+import com.syos.util.ApplicationLogger;
+import com.syos.util.DatabaseConnection;
+
+import java.math.BigDecimal;
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * MySQL implementation of ItemRepository.
+ * Implements DAO pattern with JDBC operations.
+ */
+public class MySQLItemRepository implements ItemRepository {
+    
+<span class="nc" id="L22">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final DatabaseConnection dbConnection;
+    
+<span class="nc" id="L25">    public MySQLItemRepository() {</span>
+<span class="nc" id="L26">        this.dbConnection = DatabaseConnection.getInstance();</span>
+<span class="nc" id="L27">    }</span>
+    
+    @Override
+    public Optional&lt;Item&gt; findById(String itemId) {
+<span class="nc" id="L31">        return findByCode(itemId);</span>
+    }
+    
+    /**
+     * Find item by numeric item_id (database primary key)
+     */
+    public Optional&lt;Item&gt; findByNumericId(Integer itemId) {
+<span class="nc" id="L38">        String sql = &quot;SELECT * FROM Item WHERE item_id = ?&quot;;</span>
+        
+<span class="nc" id="L40">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L41">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L43">            stmt.setInt(1, itemId);</span>
+<span class="nc" id="L44">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L46" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L47">                return Optional.of(mapResultSetToItem(rs));</span>
+            }
+<span class="nc" id="L49">            return Optional.empty();</span>
+            
+<span class="nc bnc" id="L51" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L52">            logger.error(&quot;Error finding item by numeric ID: {}&quot;, itemId, e);</span>
+<span class="nc" id="L53">            throw new DatabaseException(&quot;Failed to find item by numeric ID: &quot; + itemId, e);</span>
+        }
+    }
+    
+    @Override
+    public Optional&lt;Item&gt; findByCode(String itemCode) {
+<span class="nc" id="L59">        String sql = &quot;SELECT * FROM Item WHERE item_code = ?&quot;;</span>
+        
+<span class="nc" id="L61">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L62">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L64">            stmt.setString(1, itemCode);</span>
+<span class="nc" id="L65">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L67" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L68">                return Optional.of(mapResultSetToItem(rs));</span>
+            }
+<span class="nc" id="L70">            return Optional.empty();</span>
+            
+<span class="nc bnc" id="L72" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L73">            logger.error(&quot;Error finding item by code: {}&quot;, itemCode, e);</span>
+<span class="nc" id="L74">            throw new DatabaseException(&quot;Failed to find item by code: &quot; + itemCode, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Item&gt; findByCategory(Integer categoryId) {
+<span class="nc" id="L80">        String sql = &quot;SELECT * FROM Item WHERE category_id = ? ORDER BY item_name&quot;;</span>
+<span class="nc" id="L81">        List&lt;Item&gt; items = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L83">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L84">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L86">            stmt.setInt(1, categoryId);</span>
+<span class="nc" id="L87">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L89" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L90">                items.add(mapResultSetToItem(rs));</span>
+            }
+<span class="nc" id="L92">            return items;</span>
+            
+<span class="nc" id="L94">        } catch (SQLException e) {</span>
+<span class="nc" id="L95">            logger.error(&quot;Error finding items by category: {}&quot;, categoryId, e);</span>
+<span class="nc" id="L96">            throw new DatabaseException(&quot;Failed to find items by category: &quot; + categoryId, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Item&gt; findByNameContaining(String name) {
+<span class="nc" id="L102">        String sql = &quot;SELECT * FROM Item WHERE item_name LIKE ? ORDER BY item_name&quot;;</span>
+<span class="nc" id="L103">        List&lt;Item&gt; items = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L105">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L106">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L108">            stmt.setString(1, &quot;%&quot; + name + &quot;%&quot;);</span>
+<span class="nc" id="L109">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L111" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L112">                items.add(mapResultSetToItem(rs));</span>
+            }
+<span class="nc" id="L114">            return items;</span>
+            
+<span class="nc" id="L116">        } catch (SQLException e) {</span>
+<span class="nc" id="L117">            logger.error(&quot;Error finding items by name containing: {}&quot;, name, e);</span>
+<span class="nc" id="L118">            throw new DatabaseException(&quot;Failed to find items by name: &quot; + name, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Item&gt; findAll() {
+<span class="nc" id="L124">        String sql = &quot;SELECT * FROM Item ORDER BY item_name&quot;;</span>
+<span class="nc" id="L125">        List&lt;Item&gt; items = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L127">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L128">             Statement stmt = conn.createStatement();</span>
+<span class="nc" id="L129">             ResultSet rs = stmt.executeQuery(sql)) {</span>
+            
+<span class="nc bnc" id="L131" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L132">                items.add(mapResultSetToItem(rs));</span>
+            }
+<span class="nc" id="L134">            return items;</span>
+            
+<span class="nc" id="L136">        } catch (SQLException e) {</span>
+<span class="nc" id="L137">            logger.error(&quot;Error finding all items&quot;, e);</span>
+<span class="nc" id="L138">            throw new DatabaseException(&quot;Failed to retrieve all items&quot;, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Item&gt; findBelowReorderLevel() {
+<span class="nc" id="L144">        String sql = &quot;SELECT i.* FROM Item i &quot; +</span>
+                     &quot;LEFT JOIN v_current_stock v ON i.item_code = v.item_code &quot; +
+                     &quot;WHERE COALESCE(v.available_quantity, 0) &lt; i.reorder_level &quot; +
+                     &quot;ORDER BY i.item_name&quot;;
+<span class="nc" id="L148">        List&lt;Item&gt; items = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L150">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L151">             Statement stmt = conn.createStatement();</span>
+<span class="nc" id="L152">             ResultSet rs = stmt.executeQuery(sql)) {</span>
+            
+<span class="nc bnc" id="L154" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L155">                items.add(mapResultSetToItem(rs));</span>
+            }
+<span class="nc" id="L157">            return items;</span>
+            
+<span class="nc" id="L159">        } catch (SQLException e) {</span>
+<span class="nc" id="L160">            logger.error(&quot;Error finding items below reorder level&quot;, e);</span>
+<span class="nc" id="L161">            throw new DatabaseException(&quot;Failed to find items below reorder level&quot;, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Item&gt; findItemsBelowReorderLevel() {
+<span class="nc" id="L167">        return findBelowReorderLevel();</span>
+    }
+    
+    @Override
+    public List&lt;Item&gt; findInStock() {
+<span class="nc" id="L172">        String sql = &quot;SELECT DISTINCT i.* FROM Item i &quot; +</span>
+                     &quot;JOIN Batch b ON i.item_id = b.item_id &quot; +
+                     &quot;WHERE b.quantity &gt; 0 AND b.expiry_date &gt; CURDATE() &quot; +
+                     &quot;ORDER BY i.item_name&quot;;
+<span class="nc" id="L176">        List&lt;Item&gt; items = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L178">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L179">             Statement stmt = conn.createStatement();</span>
+<span class="nc" id="L180">             ResultSet rs = stmt.executeQuery(sql)) {</span>
+            
+<span class="nc bnc" id="L182" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L183">                items.add(mapResultSetToItem(rs));</span>
+            }
+<span class="nc" id="L185">            return items;</span>
+            
+<span class="nc" id="L187">        } catch (SQLException e) {</span>
+<span class="nc" id="L188">            logger.error(&quot;Error finding items in stock&quot;, e);</span>
+<span class="nc" id="L189">            throw new DatabaseException(&quot;Failed to find items in stock&quot;, e);</span>
+        }
+    }
+    
+    @Override
+    public Item save(Item item) {
+<span class="nc" id="L195">        String sql = &quot;INSERT INTO Item (item_code, item_name, description, category_id, &quot; +</span>
+                     &quot;unit_of_measure, selling_price, reorder_level, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)&quot;;
+        
+<span class="nc" id="L198">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L199">             PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {</span>
+            
+<span class="nc" id="L201">            stmt.setString(1, item.getItemCode());</span>
+<span class="nc" id="L202">            stmt.setString(2, item.getItemName());</span>
+<span class="nc" id="L203">            stmt.setString(3, item.getDescription());</span>
+<span class="nc" id="L204">            stmt.setInt(4, item.getCategoryId());</span>
+<span class="nc" id="L205">            stmt.setString(5, item.getUnitOfMeasure().toString());</span>
+<span class="nc" id="L206">            stmt.setBigDecimal(6, item.getCurrentSellingPrice());</span>
+<span class="nc" id="L207">            stmt.setInt(7, item.getReorderLevel());</span>
+<span class="nc" id="L208">            stmt.setBoolean(8, item.isActive());</span>
+            
+<span class="nc" id="L210">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L212" title="All 2 branches missed.">            if (affectedRows == 0) {</span>
+<span class="nc" id="L213">                throw new DatabaseException(&quot;Creating item failed, no rows affected.&quot;);</span>
+            }
+            
+<span class="nc" id="L216">            logger.info(&quot;Item created successfully: {}&quot;, item.getItemCode());</span>
+<span class="nc" id="L217">            return item;</span>
+            
+<span class="nc" id="L219">        } catch (SQLException e) {</span>
+<span class="nc" id="L220">            logger.error(&quot;Error saving item: {}&quot;, item.getItemCode(), e);</span>
+<span class="nc" id="L221">            throw new DatabaseException(&quot;Failed to save item: &quot; + item.getItemCode(), e);</span>
+        }
+    }
+    
+    @Override
+    public Item update(Item item) {
+<span class="nc" id="L227">        String sql = &quot;UPDATE Item SET item_name = ?, description = ?, category_id = ?, &quot; +</span>
+                     &quot;unit_of_measure = ?, selling_price = ?, reorder_level = ?, is_active = ? WHERE item_code = ?&quot;;
+        
+<span class="nc" id="L230">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L231">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L233">            stmt.setString(1, item.getItemName());</span>
+<span class="nc" id="L234">            stmt.setString(2, item.getDescription());</span>
+<span class="nc" id="L235">            stmt.setInt(3, item.getCategoryId());</span>
+<span class="nc" id="L236">            stmt.setString(4, item.getUnitOfMeasure().toString());</span>
+<span class="nc" id="L237">            stmt.setBigDecimal(5, item.getCurrentSellingPrice());</span>
+<span class="nc" id="L238">            stmt.setInt(6, item.getReorderLevel());</span>
+<span class="nc" id="L239">            stmt.setBoolean(7, item.isActive());</span>
+<span class="nc" id="L240">            stmt.setString(8, item.getItemCode());</span>
+            
+<span class="nc" id="L242">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L244" title="All 2 branches missed.">            if (affectedRows == 0) {</span>
+<span class="nc" id="L245">                throw new DatabaseException(&quot;Updating item failed, no rows affected.&quot;);</span>
+            }
+            
+<span class="nc" id="L248">            logger.info(&quot;Item updated successfully: {}&quot;, item.getItemCode());</span>
+<span class="nc" id="L249">            return item;</span>
+            
+<span class="nc" id="L251">        } catch (SQLException e) {</span>
+<span class="nc" id="L252">            logger.error(&quot;Error updating item: {}&quot;, item.getItemCode(), e);</span>
+<span class="nc" id="L253">            throw new DatabaseException(&quot;Failed to update item: &quot; + item.getItemCode(), e);</span>
+        }
+    }
+    
+    @Override
+    public boolean delete(String itemCode) {
+<span class="nc" id="L259">        String sql = &quot;DELETE FROM Item WHERE item_code = ?&quot;;</span>
+        
+<span class="nc" id="L261">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L262">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L264">            stmt.setString(1, itemCode);</span>
+<span class="nc" id="L265">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L267" title="All 2 branches missed.">            if (affectedRows &gt; 0) {</span>
+<span class="nc" id="L268">                logger.info(&quot;Item deleted successfully: {}&quot;, itemCode);</span>
+<span class="nc" id="L269">                return true;</span>
+            }
+<span class="nc" id="L271">            return false;</span>
+            
+<span class="nc bnc" id="L273" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L274">            logger.error(&quot;Error deleting item: {}&quot;, itemCode, e);</span>
+<span class="nc" id="L275">            throw new DatabaseException(&quot;Failed to delete item: &quot; + itemCode, e);</span>
+        }
+    }
+    
+    @Override
+    public int getCurrentStock(String itemCode) {
+<span class="nc" id="L281">        String sql = &quot;SELECT COALESCE(SUM(quantity), 0) as total_stock FROM Batch &quot; +</span>
+                     &quot;WHERE item_id = (SELECT item_id FROM Item WHERE item_code = ?) AND expiry_date &gt; CURDATE()&quot;;
+        
+<span class="nc" id="L284">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L285">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L287">            stmt.setString(1, itemCode);</span>
+<span class="nc" id="L288">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L290" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L291">                return rs.getInt(&quot;total_stock&quot;);</span>
+            }
+<span class="nc" id="L293">            return 0;</span>
+            
+<span class="nc bnc" id="L295" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L296">            logger.error(&quot;Error getting current stock for item: {}&quot;, itemCode, e);</span>
+<span class="nc" id="L297">            throw new DatabaseException(&quot;Failed to get current stock: &quot; + itemCode, e);</span>
+        }
+    }
+    
+    @Override
+    public void updateSellingPrice(String itemCode, BigDecimal newPrice) {
+<span class="nc" id="L303">        String sql = &quot;UPDATE Item SET selling_price = ? WHERE item_code = ?&quot;;</span>
+        
+<span class="nc" id="L305">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L306">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L308">            stmt.setBigDecimal(1, newPrice);</span>
+<span class="nc" id="L309">            stmt.setString(2, itemCode);</span>
+            
+<span class="nc" id="L311">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L313" title="All 2 branches missed.">            if (affectedRows == 0) {</span>
+<span class="nc" id="L314">                throw new DatabaseException(&quot;Updating selling price failed, no rows affected.&quot;);</span>
+            }
+            
+<span class="nc" id="L317">            logger.info(&quot;Selling price updated for item {}: {}&quot;, itemCode, newPrice);</span>
+            
+<span class="nc" id="L319">        } catch (SQLException e) {</span>
+<span class="nc" id="L320">            logger.error(&quot;Error updating selling price for item: {}&quot;, itemCode, e);</span>
+<span class="nc" id="L321">            throw new DatabaseException(&quot;Failed to update selling price: &quot; + itemCode, e);</span>
+<span class="nc" id="L322">        }</span>
+<span class="nc" id="L323">    }</span>
+    
+    @Override
+    public void updatePrice(String itemCode, BigDecimal newPrice) {
+<span class="nc" id="L327">        updateSellingPrice(itemCode, newPrice);</span>
+<span class="nc" id="L328">    }</span>
+    
+    private Item mapResultSetToItem(ResultSet rs) throws SQLException {
+<span class="nc" id="L331">        Item item = new Item();</span>
+<span class="nc" id="L332">        item.setItemId(rs.getInt(&quot;item_id&quot;));  // Read primary key</span>
+<span class="nc" id="L333">        item.setItemCode(rs.getString(&quot;item_code&quot;));</span>
+<span class="nc" id="L334">        item.setItemName(rs.getString(&quot;item_name&quot;));</span>
+<span class="nc" id="L335">        item.setDescription(rs.getString(&quot;description&quot;));</span>
+<span class="nc" id="L336">        item.setCategoryId(rs.getInt(&quot;category_id&quot;));</span>
+<span class="nc" id="L337">        String unitStr = rs.getString(&quot;unit_of_measure&quot;);</span>
+<span class="nc bnc" id="L338" title="All 2 branches missed.">        if (unitStr != null) {</span>
+            try {
+<span class="nc" id="L340">                item.setUnitOfMeasure(UnitOfMeasure.valueOf(unitStr));</span>
+<span class="nc" id="L341">            } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L342">                item.setUnitOfMeasure(UnitOfMeasure.UNIT);</span>
+<span class="nc" id="L343">            }</span>
+        }
+<span class="nc" id="L345">        item.setReorderLevel(rs.getInt(&quot;reorder_level&quot;));</span>
+<span class="nc" id="L346">        item.setCurrentSellingPrice(rs.getBigDecimal(&quot;selling_price&quot;));</span>
+<span class="nc" id="L347">        item.setActive(rs.getBoolean(&quot;is_active&quot;));</span>
+<span class="nc" id="L348">        return item;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InventoryLocation.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.model</a> &gt; <span class="el_source">InventoryLocation.java</span></div><h1>InventoryLocation.java</h1><pre class="source lang-java linenums">package com.syos.model;
+
+import java.io.Serializable;
+import java.util.Objects;
+
+import com.syos.model.enums.LocationType;
+
+/**
+ * Entity representing physical inventory storage locations.
+ * 
+ * &lt;p&gt;This class supports separate inventory management for store shelf,
+ * store warehouse, and online warehouse, enabling independent stock tracking.&lt;/p&gt;
+ * 
+ * &lt;p&gt;&lt;strong&gt;SOLID Principle:&lt;/strong&gt; SRP - Manages only location data&lt;/p&gt;
+ * 
+ * @author SYOS Development Team
+ * @version 1.0.0
+ */
+public class InventoryLocation implements Serializable {
+    private static final long serialVersionUID = 1L;
+    
+    private Integer id;
+    private String name;
+    private LocationType locationType;
+    private String description;
+    private boolean isActive;
+    
+<span class="nc" id="L28">    public InventoryLocation() {</span>
+<span class="nc" id="L29">        this.isActive = true;</span>
+<span class="nc" id="L30">    }</span>
+    
+    public InventoryLocation(String name, LocationType locationType) {
+<span class="nc" id="L33">        this();</span>
+<span class="nc" id="L34">        this.name = name;</span>
+<span class="nc" id="L35">        this.locationType = locationType;</span>
+<span class="nc" id="L36">    }</span>
+    
+    public InventoryLocation(Integer id, String name, LocationType locationType, 
+<span class="nc" id="L39">                           String description, boolean isActive) {</span>
+<span class="nc" id="L40">        this.id = id;</span>
+<span class="nc" id="L41">        this.name = name;</span>
+<span class="nc" id="L42">        this.locationType = locationType;</span>
+<span class="nc" id="L43">        this.description = description;</span>
+<span class="nc" id="L44">        this.isActive = isActive;</span>
+<span class="nc" id="L45">    }</span>
+    
+    public Integer getId() {
+<span class="nc" id="L48">        return id;</span>
+    }
+    
+    public void setId(Integer id) {
+<span class="nc" id="L52">        this.id = id;</span>
+<span class="nc" id="L53">    }</span>
+    
+    public Integer getLocationId() {
+<span class="nc" id="L56">        return id;</span>
+    }
+    
+    public void setLocationId(Integer id) {
+<span class="nc" id="L60">        this.id = id;</span>
+<span class="nc" id="L61">    }</span>
+    
+    public String getName() {
+<span class="nc" id="L64">        return name;</span>
+    }
+    
+    public void setName(String name) {
+<span class="nc" id="L68">        this.name = name;</span>
+<span class="nc" id="L69">    }</span>
+    
+    public String getLocationName() {
+<span class="nc" id="L72">        return name;</span>
+    }
+    
+    public void setLocationName(String name) {
+<span class="nc" id="L76">        this.name = name;</span>
+<span class="nc" id="L77">    }</span>
+    
+    public LocationType getLocationType() {
+<span class="nc" id="L80">        return locationType;</span>
+    }
+    
+    public void setLocationType(LocationType locationType) {
+<span class="nc" id="L84">        this.locationType = locationType;</span>
+<span class="nc" id="L85">    }</span>
+    
+    public String getDescription() {
+<span class="nc" id="L88">        return description;</span>
+    }
+    
+    public void setDescription(String description) {
+<span class="nc" id="L92">        this.description = description;</span>
+<span class="nc" id="L93">    }</span>
+    
+    public boolean isActive() {
+<span class="nc" id="L96">        return isActive;</span>
+    }
+    
+    public void setActive(boolean active) {
+<span class="nc" id="L100">        isActive = active;</span>
+<span class="nc" id="L101">    }</span>
+    
+    public boolean isStoreShelf() {
+<span class="nc bnc" id="L104" title="All 2 branches missed.">        return locationType == LocationType.STORE_SHELF;</span>
+    }
+    
+    public boolean isStoreWarehouse() {
+<span class="nc bnc" id="L108" title="All 2 branches missed.">        return locationType == LocationType.STORE_WAREHOUSE;</span>
+    }
+    
+    public boolean isOnlineWarehouse() {
+<span class="nc bnc" id="L112" title="All 2 branches missed.">        return locationType == LocationType.ONLINE_WAREHOUSE;</span>
+    }
+    
+    @Override
+    public boolean equals(Object o) {
+<span class="nc bnc" id="L117" title="All 2 branches missed.">        if (this == o) return true;</span>
+<span class="nc bnc" id="L118" title="All 4 branches missed.">        if (o == null || getClass() != o.getClass()) return false;</span>
+<span class="nc" id="L119">        InventoryLocation that = (InventoryLocation) o;</span>
+<span class="nc" id="L120">        return Objects.equals(id, that.id);</span>
+    }
+    
+    @Override
+    public int hashCode() {
+<span class="nc" id="L125">        return Objects.hash(id);</span>
+    }
+    
+    @Override
+    public String toString() {
+<span class="nc" id="L130">        return &quot;InventoryLocation{&quot; +</span>
+                &quot;id=&quot; + id +
+                &quot;, name='&quot; + name + '\'' +
+                &quot;, locationType=&quot; + locationType +
+                '}';
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

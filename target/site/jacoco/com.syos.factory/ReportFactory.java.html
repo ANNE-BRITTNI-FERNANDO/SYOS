@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReportFactory.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.factory</a> &gt; <span class="el_source">ReportFactory.java</span></div><h1>ReportFactory.java</h1><pre class="source lang-java linenums">package com.syos.factory;
+
+import com.syos.model.Bill;
+import com.syos.repository.BillItemRepository;
+import com.syos.repository.BillRepository;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * Factory class for creating various reports.
+ * Implements Factory Method pattern.
+ * This provides a centralized way to generate different types of reports
+ * without clients needing to know the specific report generation logic.
+ */
+public class ReportFactory {
+    
+    private static ReportFactory instance;
+    
+    private final BillRepository billRepository;
+    private final BillItemRepository billItemRepository;
+    
+    // Private constructor to prevent direct instantiation
+<span class="nc" id="L25">    private ReportFactory() {</span>
+<span class="nc" id="L26">        DAOFactory daoFactory = DAOFactory.getInstance();</span>
+<span class="nc" id="L27">        this.billRepository = daoFactory.getBillRepository();</span>
+<span class="nc" id="L28">        this.billItemRepository = daoFactory.getBillItemRepository();</span>
+<span class="nc" id="L29">    }</span>
+    
+    /**
+     * Get the singleton instance of ReportFactory.
+     * Thread-safe lazy initialization.
+     * @return ReportFactory instance
+     */
+    public static synchronized ReportFactory getInstance() {
+<span class="nc bnc" id="L37" title="All 2 branches missed.">        if (instance == null) {</span>
+<span class="nc" id="L38">            instance = new ReportFactory();</span>
+        }
+<span class="nc" id="L40">        return instance;</span>
+    }
+    
+    /**
+     * Generate a daily sales report.
+     * @param date the date for the report
+     * @return DailySalesReport object
+     */
+    public DailySalesReport createDailySalesReport(LocalDate date) {
+<span class="nc" id="L49">        List&lt;Bill&gt; bills = billRepository.findByDate(date);</span>
+<span class="nc" id="L50">        BigDecimal totalSales = billRepository.getTotalSales(date, date);</span>
+        
+<span class="nc" id="L52">        return new DailySalesReport(date, bills, totalSales);</span>
+    }
+    
+    /**
+     * Generate a monthly sales report.
+     * @param year the year
+     * @param month the month (1-12)
+     * @return MonthlySalesReport object
+     */
+    public MonthlySalesReport createMonthlySalesReport(int year, int month) {
+<span class="nc" id="L62">        LocalDate startDate = LocalDate.of(year, month, 1);</span>
+<span class="nc" id="L63">        LocalDate endDate = startDate.withDayOfMonth(startDate.lengthOfMonth());</span>
+        
+<span class="nc" id="L65">        List&lt;Bill&gt; bills = billRepository.findByDateRange(startDate, endDate);</span>
+<span class="nc" id="L66">        BigDecimal totalSales = billRepository.getTotalSales(startDate, endDate);</span>
+        
+<span class="nc" id="L68">        return new MonthlySalesReport(year, month, bills, totalSales);</span>
+    }
+    
+    /**
+     * Generate a custom date range sales report.
+     * @param startDate the start date
+     * @param endDate the end date
+     * @return DateRangeSalesReport object
+     */
+    public DateRangeSalesReport createDateRangeSalesReport(LocalDate startDate, LocalDate endDate) {
+<span class="nc" id="L78">        List&lt;Bill&gt; bills = billRepository.findByDateRange(startDate, endDate);</span>
+<span class="nc" id="L79">        BigDecimal totalSales = billRepository.getTotalSales(startDate, endDate);</span>
+        
+<span class="nc" id="L81">        return new DateRangeSalesReport(startDate, endDate, bills, totalSales);</span>
+    }
+    
+    // Inner classes representing different report types
+    
+    /**
+     * Daily Sales Report structure.
+     */
+    public static class DailySalesReport {
+        private final LocalDate date;
+        private final List&lt;Bill&gt; bills;
+        private final BigDecimal totalSales;
+        private final int billCount;
+        
+<span class="nc" id="L95">        public DailySalesReport(LocalDate date, List&lt;Bill&gt; bills, BigDecimal totalSales) {</span>
+<span class="nc" id="L96">            this.date = date;</span>
+<span class="nc" id="L97">            this.bills = bills;</span>
+<span class="nc" id="L98">            this.totalSales = totalSales;</span>
+<span class="nc" id="L99">            this.billCount = bills.size();</span>
+<span class="nc" id="L100">        }</span>
+        
+<span class="nc" id="L102">        public LocalDate getDate() { return date; }</span>
+<span class="nc" id="L103">        public List&lt;Bill&gt; getBills() { return bills; }</span>
+<span class="nc" id="L104">        public BigDecimal getTotalSales() { return totalSales; }</span>
+<span class="nc" id="L105">        public int getBillCount() { return billCount; }</span>
+        
+        @Override
+        public String toString() {
+<span class="nc" id="L109">            return String.format(&quot;Daily Sales Report for %s:%n&quot; +</span>
+                    &quot;  Total Bills: %d%n&quot; +
+                    &quot;  Total Sales: LKR %.2f&quot;,
+<span class="nc" id="L112">                    date, billCount, totalSales);</span>
+        }
+    }
+    
+    /**
+     * Monthly Sales Report structure.
+     */
+    public static class MonthlySalesReport {
+        private final int year;
+        private final int month;
+        private final List&lt;Bill&gt; bills;
+        private final BigDecimal totalSales;
+        private final int billCount;
+        
+<span class="nc" id="L126">        public MonthlySalesReport(int year, int month, List&lt;Bill&gt; bills, BigDecimal totalSales) {</span>
+<span class="nc" id="L127">            this.year = year;</span>
+<span class="nc" id="L128">            this.month = month;</span>
+<span class="nc" id="L129">            this.bills = bills;</span>
+<span class="nc" id="L130">            this.totalSales = totalSales;</span>
+<span class="nc" id="L131">            this.billCount = bills.size();</span>
+<span class="nc" id="L132">        }</span>
+        
+<span class="nc" id="L134">        public int getYear() { return year; }</span>
+<span class="nc" id="L135">        public int getMonth() { return month; }</span>
+<span class="nc" id="L136">        public List&lt;Bill&gt; getBills() { return bills; }</span>
+<span class="nc" id="L137">        public BigDecimal getTotalSales() { return totalSales; }</span>
+<span class="nc" id="L138">        public int getBillCount() { return billCount; }</span>
+        
+        @Override
+        public String toString() {
+<span class="nc" id="L142">            return String.format(&quot;Monthly Sales Report for %d-%02d:%n&quot; +</span>
+                    &quot;  Total Bills: %d%n&quot; +
+                    &quot;  Total Sales: LKR %.2f&quot;,
+<span class="nc" id="L145">                    year, month, billCount, totalSales);</span>
+        }
+    }
+    
+    /**
+     * Date Range Sales Report structure.
+     */
+    public static class DateRangeSalesReport {
+        private final LocalDate startDate;
+        private final LocalDate endDate;
+        private final List&lt;Bill&gt; bills;
+        private final BigDecimal totalSales;
+        private final int billCount;
+        
+        public DateRangeSalesReport(LocalDate startDate, LocalDate endDate, 
+<span class="nc" id="L160">                                   List&lt;Bill&gt; bills, BigDecimal totalSales) {</span>
+<span class="nc" id="L161">            this.startDate = startDate;</span>
+<span class="nc" id="L162">            this.endDate = endDate;</span>
+<span class="nc" id="L163">            this.bills = bills;</span>
+<span class="nc" id="L164">            this.totalSales = totalSales;</span>
+<span class="nc" id="L165">            this.billCount = bills.size();</span>
+<span class="nc" id="L166">        }</span>
+        
+<span class="nc" id="L168">        public LocalDate getStartDate() { return startDate; }</span>
+<span class="nc" id="L169">        public LocalDate getEndDate() { return endDate; }</span>
+<span class="nc" id="L170">        public List&lt;Bill&gt; getBills() { return bills; }</span>
+<span class="nc" id="L171">        public BigDecimal getTotalSales() { return totalSales; }</span>
+<span class="nc" id="L172">        public int getBillCount() { return billCount; }</span>
+        
+        @Override
+        public String toString() {
+<span class="nc" id="L176">            return String.format(&quot;Sales Report from %s to %s:%n&quot; +</span>
+                    &quot;  Total Bills: %d%n&quot; +
+                    &quot;  Total Sales: LKR %.2f&quot;,
+<span class="nc" id="L179">                    startDate, endDate, billCount, totalSales);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

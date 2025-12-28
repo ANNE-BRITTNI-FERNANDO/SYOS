@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DatabaseConnection.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.util</a> &gt; <span class="el_source">DatabaseConnection.java</span></div><h1>DatabaseConnection.java</h1><pre class="source lang-java linenums">package com.syos.util;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.util.Properties;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Singleton class for managing database connections.
+ * 
+ * &lt;p&gt;This class implements the Singleton pattern to ensure only one database
+ * connection manager exists throughout the application lifecycle. It follows
+ * thread-safe lazy initialization using double-checked locking.&lt;/p&gt;
+ * 
+ * &lt;p&gt;&lt;strong&gt;Design Pattern:&lt;/strong&gt; Singleton (Thread-safe)&lt;/p&gt;
+ * &lt;p&gt;&lt;strong&gt;SOLID Principle:&lt;/strong&gt; SRP - Manages only database connectivity&lt;/p&gt;
+ * &lt;p&gt;&lt;strong&gt;SOLID Principle:&lt;/strong&gt; DIP - High-level code depends on this abstraction&lt;/p&gt;
+ * 
+ * @author SYOS Development Team
+ * @version 1.0.0
+ */
+public class DatabaseConnection {
+<span class="nc" id="L26">    private static final Logger logger = LoggerFactory.getLogger(DatabaseConnection.class);</span>
+    private static volatile DatabaseConnection instance;
+    
+    private final String url;
+    private final String username;
+    private final String password;
+    private final String driver;
+    
+    /**
+     * Private constructor to prevent external instantiation.
+     * Loads database configuration from application.properties.
+     */
+<span class="nc" id="L38">    private DatabaseConnection() {</span>
+<span class="nc" id="L39">        Properties props = ConfigurationManager.getInstance().getProperties();</span>
+<span class="nc" id="L40">        this.url = props.getProperty(&quot;db.url&quot;);</span>
+<span class="nc" id="L41">        this.username = props.getProperty(&quot;db.user&quot;);  // Changed from db.username to db.user</span>
+<span class="nc" id="L42">        this.password = props.getProperty(&quot;db.password&quot;, &quot;&quot;);  // Default to empty string</span>
+<span class="nc" id="L43">        this.driver = props.getProperty(&quot;db.driver&quot;);</span>
+        
+<span class="nc" id="L45">        loadDriver();</span>
+<span class="nc" id="L46">        logger.info(&quot;DatabaseConnection initialized with URL: {}&quot;, url);</span>
+<span class="nc" id="L47">    }</span>
+    
+    /**
+     * Gets the singleton instance of DatabaseConnection.
+     * Uses double-checked locking for thread safety and performance.
+     * 
+     * @return the singleton instance
+     */
+    public static DatabaseConnection getInstance() {
+<span class="nc bnc" id="L56" title="All 2 branches missed.">        if (instance == null) {</span>
+<span class="nc" id="L57">            synchronized (DatabaseConnection.class) {</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">                if (instance == null) {</span>
+<span class="nc" id="L59">                    instance = new DatabaseConnection();</span>
+                }
+<span class="nc" id="L61">            }</span>
+        }
+<span class="nc" id="L63">        return instance;</span>
+    }
+    
+    /**
+     * Loads the JDBC driver class.
+     */
+    private void loadDriver() {
+        try {
+<span class="nc" id="L71">            Class.forName(driver);</span>
+<span class="nc" id="L72">            logger.debug(&quot;JDBC Driver loaded successfully: {}&quot;, driver);</span>
+<span class="nc" id="L73">        } catch (ClassNotFoundException e) {</span>
+<span class="nc" id="L74">            logger.error(&quot;Failed to load JDBC driver: {}&quot;, driver, e);</span>
+<span class="nc" id="L75">            throw new RuntimeException(&quot;Database driver not found: &quot; + driver, e);</span>
+<span class="nc" id="L76">        }</span>
+<span class="nc" id="L77">    }</span>
+    
+    /**
+     * Creates and returns a new database connection.
+     * 
+     * @return a new Connection object
+     * @throws SQLException if connection cannot be established
+     */
+    public Connection getConnection() throws SQLException {
+        try {
+<span class="nc" id="L87">            Connection conn = DriverManager.getConnection(url, username, password);</span>
+<span class="nc" id="L88">            logger.debug(&quot;Database connection established&quot;);</span>
+<span class="nc" id="L89">            return conn;</span>
+<span class="nc" id="L90">        } catch (SQLException e) {</span>
+<span class="nc" id="L91">            logger.error(&quot;Failed to establish database connection&quot;, e);</span>
+<span class="nc" id="L92">            throw e;</span>
+        }
+    }
+    
+    /**
+     * Safely closes a database connection.
+     * 
+     * @param connection the connection to close
+     */
+    public void closeConnection(Connection connection) {
+<span class="nc bnc" id="L102" title="All 2 branches missed.">        if (connection != null) {</span>
+            try {
+<span class="nc bnc" id="L104" title="All 2 branches missed.">                if (!connection.isClosed()) {</span>
+<span class="nc" id="L105">                    connection.close();</span>
+<span class="nc" id="L106">                    logger.debug(&quot;Database connection closed&quot;);</span>
+                }
+<span class="nc" id="L108">            } catch (SQLException e) {</span>
+<span class="nc" id="L109">                logger.error(&quot;Error closing database connection&quot;, e);</span>
+<span class="nc" id="L110">            }</span>
+        }
+<span class="nc" id="L112">    }</span>
+    
+    /**
+     * Tests the database connection.
+     * 
+     * @return true if connection is successful, false otherwise
+     */
+    public boolean testConnection() {
+<span class="nc" id="L120">        try (Connection conn = getConnection()) {</span>
+<span class="nc bnc" id="L121" title="All 4 branches missed.">            boolean isValid = conn != null &amp;&amp; conn.isValid(5);</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">            logger.info(&quot;Database connection test: {}&quot;, isValid ? &quot;SUCCESS&quot; : &quot;FAILED&quot;);</span>
+<span class="nc" id="L123">            return isValid;</span>
+<span class="nc" id="L124">        } catch (SQLException e) {</span>
+<span class="nc" id="L125">            logger.error(&quot;Database connection test failed&quot;, e);</span>
+<span class="nc" id="L126">            return false;</span>
+        }
+    }
+    
+    public String getUrl() {
+<span class="nc" id="L131">        return url;</span>
+    }
+    
+    public String getUsername() {
+<span class="nc" id="L135">        return username;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

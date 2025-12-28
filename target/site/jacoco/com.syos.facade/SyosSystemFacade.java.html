@@ -1,0 +1,656 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SyosSystemFacade.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.facade</a> &gt; <span class="el_source">SyosSystemFacade.java</span></div><h1>SyosSystemFacade.java</h1><pre class="source lang-java linenums">package com.syos.facade;
+
+import com.syos.factory.DAOFactory;
+import com.syos.model.*;
+import com.syos.model.enums.BillType;
+import com.syos.model.enums.CustomerType;
+import com.syos.model.enums.PaymentMethod;
+import com.syos.service.*;
+import com.syos.service.observer.StockLevelObserver;
+import com.syos.service.strategy.*;
+import com.syos.util.ApplicationLogger;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * Facade providing a unified interface to the SYOS grocery management system.
+ * Implements Facade Pattern to simplify complex subsystem interactions.
+ * Coordinates between services, repositories, and strategies.
+ */
+public class SyosSystemFacade {
+    
+<span class="nc" id="L24">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    
+    // Services
+    private final AuthenticationService authService;
+    private final UserService userService;
+    private final CustomerService customerService;
+    private final InventoryService inventoryService;
+    private final BillingService billingService;
+    private final PaymentService paymentService;
+    private final ReportService reportService;
+    private final BatchService batchService;
+    private final LocationService locationService;
+    
+    // Payment strategies
+    private final PaymentStrategy cashPaymentStrategy;
+    private final PaymentStrategy cardPaymentStrategy;
+    
+    /**
+     * Constructor - initializes all services and components.
+     */
+<span class="nc" id="L44">    public SyosSystemFacade() {</span>
+<span class="nc" id="L45">        logger.info(&quot;Initializing SYOS System Facade...&quot;);</span>
+        
+        // Get repositories from factory
+<span class="nc" id="L48">        DAOFactory daoFactory = DAOFactory.getInstance();</span>
+        
+        // Initialize services
+<span class="nc" id="L51">        this.authService = new AuthenticationService(</span>
+<span class="nc" id="L52">                daoFactory.getUserRepository(),</span>
+<span class="nc" id="L53">                daoFactory.getRoleRepository()</span>
+        );
+        
+<span class="nc" id="L56">        this.userService = new UserService(</span>
+<span class="nc" id="L57">                daoFactory.getUserRepository(),</span>
+<span class="nc" id="L58">                daoFactory.getRoleRepository()</span>
+        );
+        
+<span class="nc" id="L61">        this.customerService = new CustomerService(daoFactory.getCustomerRepository());</span>
+        
+        // Initialize inventory service with FIFO strategy by default
+<span class="nc" id="L64">        this.inventoryService = new InventoryService(</span>
+<span class="nc" id="L65">                daoFactory.getItemRepository(),</span>
+<span class="nc" id="L66">                daoFactory.getBatchRepository(),</span>
+                new FIFORestockingStrategy()
+        );
+        
+        // Add stock level observer
+<span class="nc" id="L71">        this.inventoryService.addObserver(new StockLevelObserver());</span>
+        
+<span class="nc" id="L73">        this.billingService = new BillingService(</span>
+<span class="nc" id="L74">                daoFactory.getBillRepository(),</span>
+<span class="nc" id="L75">                daoFactory.getBillItemRepository(),</span>
+                this.inventoryService
+        );
+        
+<span class="nc" id="L79">        this.paymentService = new PaymentService(</span>
+<span class="nc" id="L80">                daoFactory.getPaymentRepository(),</span>
+<span class="nc" id="L81">                daoFactory.getBillRepository(),</span>
+                this.billingService
+        );
+        
+<span class="nc" id="L85">        this.reportService = new ReportService(</span>
+<span class="nc" id="L86">                daoFactory.getBillRepository(),</span>
+<span class="nc" id="L87">                daoFactory.getBillItemRepository()</span>
+        );
+        
+<span class="nc" id="L90">        this.batchService = new BatchService(daoFactory.getBatchRepository());</span>
+<span class="nc" id="L91">        this.locationService = new LocationService(daoFactory.getLocationRepository());</span>
+        
+        // Initialize payment strategies
+<span class="nc" id="L94">        this.cashPaymentStrategy = new CashPaymentStrategy();</span>
+<span class="nc" id="L95">        this.cardPaymentStrategy = new CardPaymentStrategy();</span>
+        
+<span class="nc" id="L97">        logger.info(&quot;SYOS System Facade initialized successfully&quot;);</span>
+<span class="nc" id="L98">    }</span>
+    
+    // ==================== AUTHENTICATION ====================
+    
+    /**
+     * Log in a user.
+     * @param username username
+     * @param password password
+     * @return authenticated user
+     */
+    public User login(String username, String password) {
+<span class="nc" id="L109">        return authService.login(username, password);</span>
+    }
+    
+    /**
+     * Log out the current user.
+     */
+    public void logout() {
+<span class="nc" id="L116">        authService.logout();</span>
+<span class="nc" id="L117">    }</span>
+    
+    /**
+     * Get the currently logged-in user.
+     * @return current user or null
+     */
+    public User getCurrentUser() {
+<span class="nc" id="L124">        return authService.getCurrentUser();</span>
+    }
+    
+    /**
+     * Check if a user is logged in.
+     * @return true if logged in
+     */
+    public boolean isLoggedIn() {
+<span class="nc" id="L132">        return authService.isLoggedIn();</span>
+    }
+    
+    // ==================== USER MANAGEMENT ====================
+    
+    /**
+     * Create a new user.
+     * @return created user
+     */
+    public User createUser(String username, String password, String fullName,
+                          String email, String phoneNumber, Integer roleId) {
+        // authService.requirePermission(&quot;MANAGE_USERS&quot;); // TODO: Fix session state
+<span class="nc" id="L144">        return userService.createUser(username, password, fullName, email, phoneNumber, roleId);</span>
+    }
+    
+    /**
+     * Get all users.
+     * @return list of users
+     */
+    public List&lt;User&gt; getAllUsers() {
+        // authService.requirePermission(&quot;VIEW_USERS&quot;); // TODO: Fix session state
+<span class="nc" id="L153">        return userService.getAllUsers();</span>
+    }
+    
+    /**
+     * Get all active users (excluding deleted/deactivated).
+     * @return list of active users
+     */
+    public List&lt;User&gt; getActiveUsers() {
+        // authService.requirePermission(&quot;VIEW_USERS&quot;);
+<span class="nc" id="L162">        return userService.getActiveUsers();</span>
+    }
+    
+    // ==================== CUSTOMER MANAGEMENT ====================
+    
+    /**
+     * Create a new customer.
+     * @return created customer
+     */
+    public Customer createCustomer(String customerName, CustomerType customerType,
+                                   String email, String phoneNumber, String address) {
+<span class="nc" id="L173">        authService.requireLogin();</span>
+<span class="nc" id="L174">        return customerService.createCustomer(customerName, customerType, email, phoneNumber, address);</span>
+    }
+    
+    /**
+     * Get all customers.
+     * @return list of customers
+     */
+    public List&lt;Customer&gt; getAllCustomers() {
+<span class="nc" id="L182">        authService.requireLogin();</span>
+<span class="nc" id="L183">        return customerService.getAllCustomers();</span>
+    }
+    
+    /**
+     * Search customers by name or phone.
+     * @param searchTerm search term
+     * @return matching customers
+     */
+    public List&lt;Customer&gt; searchCustomers(String searchTerm) {
+<span class="nc" id="L192">        authService.requireLogin();</span>
+<span class="nc" id="L193">        return customerService.searchCustomers(searchTerm);</span>
+    }
+    
+    // ==================== INVENTORY MANAGEMENT ====================
+    
+    /**
+     * Find item by code.
+     * @param itemCode item code
+     * @return item if found
+     */
+    public Item findItemByCode(String itemCode) {
+<span class="nc" id="L204">        authService.requireLogin();</span>
+<span class="nc" id="L205">        return inventoryService.findItemByCode(itemCode).orElse(null);</span>
+    }
+    
+    /**
+     * Search items by name (partial match).
+     * @param searchTerm search term
+     * @return list of matching items
+     */
+    public List&lt;Item&gt; searchItemsByName(String searchTerm) {
+<span class="nc" id="L214">        authService.requireLogin();</span>
+<span class="nc" id="L215">        return inventoryService.searchItemsByName(searchTerm);</span>
+    }
+    
+    /**
+     * Create a new item/product.
+     * @param itemCode item code
+     * @param itemName item name
+     * @param description item description
+     * @param categoryId category ID
+     * @param costPrice cost price
+     * @param sellingPrice current selling price
+     * @param reorderLevel reorder level
+     * @return created item
+     */
+    public Item createItem(String itemCode, String itemName, String description, 
+                          Integer categoryId, BigDecimal sellingPrice, Integer reorderLevel) {
+<span class="nc" id="L231">        authService.requireLogin();</span>
+<span class="nc" id="L232">        return inventoryService.createItem(itemCode, itemName, description, categoryId, sellingPrice, reorderLevel);</span>
+    }
+    
+    /**
+     * Get all items in stock.
+     * @return list of items with available stock
+     */
+    public List&lt;Item&gt; getAllItemsInStock() {
+<span class="nc" id="L240">        authService.requireLogin();</span>
+<span class="nc" id="L241">        return inventoryService.getAllItemsInStock();</span>
+    }
+    
+    /**
+     * Get inventory with stock breakdown by location.
+     * @return list of inventory data with location-based stock
+     */
+    public List&lt;java.util.Map&lt;String, Object&gt;&gt; getInventoryWithLocations() {
+<span class="nc" id="L249">        authService.requireLogin();</span>
+<span class="nc" id="L250">        return inventoryService.getInventoryWithLocations();</span>
+    }
+    
+    /**
+     * Get current stock for an item.
+     * @param itemCode item code
+     * @return current stock quantity
+     */
+    public int getCurrentStock(String itemCode) {
+<span class="nc" id="L259">        authService.requireLogin();</span>
+<span class="nc" id="L260">        return inventoryService.getCurrentStock(itemCode);</span>
+    }
+    
+    /**
+     * Get items needing reorder.
+     * @return items below reorder level
+     */
+    public List&lt;Item&gt; getItemsNeedingReorder() {
+<span class="nc" id="L268">        authService.requireLogin();</span>
+<span class="nc" id="L269">        return inventoryService.getItemsNeedingReorder();</span>
+    }
+    
+    /**
+     * Get batches expiring soon.
+     * @param days number of days threshold
+     * @return batches expiring within days
+     */
+    public List&lt;Batch&gt; getBatchesExpiringSoon(int days) {
+<span class="nc" id="L278">        authService.requireLogin();</span>
+<span class="nc" id="L279">        return inventoryService.getBatchesExpiringSoon(days);</span>
+    }
+    
+    /**
+     * Switch to FIFO restocking strategy.
+     */
+    public void useFIFOStrategy() {
+<span class="nc" id="L286">        authService.requirePermission(&quot;MANAGE_INVENTORY&quot;);</span>
+<span class="nc" id="L287">        inventoryService.setRestockingStrategy(new FIFORestockingStrategy());</span>
+<span class="nc" id="L288">        logger.info(&quot;Switched to FIFO restocking strategy&quot;);</span>
+<span class="nc" id="L289">    }</span>
+    
+    /**
+     * Switch to expiry-based restocking strategy.
+     */
+    public void useExpiryBasedStrategy() {
+<span class="nc" id="L295">        authService.requirePermission(&quot;MANAGE_INVENTORY&quot;);</span>
+<span class="nc" id="L296">        inventoryService.setRestockingStrategy(new ExpiryBasedRestockingStrategy());</span>
+<span class="nc" id="L297">        logger.info(&quot;Switched to expiry-based restocking strategy&quot;);</span>
+<span class="nc" id="L298">    }</span>
+    
+    /**
+     * Update item price.
+     * @param itemCode item code
+     * @param newPrice new price
+     */
+    public void updateItemPrice(String itemCode, BigDecimal newPrice) {
+<span class="nc" id="L306">        authService.requirePermission(&quot;MANAGE_INVENTORY&quot;);</span>
+<span class="nc" id="L307">        inventoryService.updateItemPrice(itemCode, newPrice);</span>
+<span class="nc" id="L308">    }</span>
+    
+    // ==================== BILLING ====================
+    
+    /**
+     * Create a new bill.
+     * @param billType bill type (STORE or ONLINE)
+     * @param customer customer (can be null for walk-in)
+     * @return created bill
+     */
+    public Bill createBill(BillType billType, Customer customer) {
+<span class="nc" id="L319">        authService.requireLogin();</span>
+<span class="nc" id="L320">        return billingService.createBill(billType, customer, authService.getCurrentUser());</span>
+    }
+    
+    /**
+     * Add an item to a bill.
+     * @param billId bill ID
+     * @param item item to add
+     * @param quantity quantity
+     * @return created bill item
+     */
+    public BillItem addItemToBill(Integer billId, Item item, int quantity) {
+<span class="nc" id="L331">        authService.requireLogin();</span>
+<span class="nc" id="L332">        return billingService.addItemToBill(billId, item, quantity);</span>
+    }
+    
+    /**
+     * Finalize a bill (ready for payment).
+     * @param billId bill ID
+     * @return finalized bill
+     */
+    public Bill finalizeBill(Integer billId) {
+<span class="nc" id="L341">        authService.requireLogin();</span>
+<span class="nc" id="L342">        return billingService.finalizeBill(billId);</span>
+    }
+    
+    /**
+     * Get bill items.
+     * @param billId bill ID
+     * @return list of bill items
+     */
+    public List&lt;BillItem&gt; getBillItems(Integer billId) {
+<span class="nc" id="L351">        authService.requireLogin();</span>
+<span class="nc" id="L352">        return billingService.getBillItems(billId);</span>
+    }
+    
+    /**
+     * Cancel a bill.
+     * @param billId bill ID
+     */
+    public void cancelBill(Integer billId) {
+<span class="nc" id="L360">        authService.requireLogin();</span>
+<span class="nc" id="L361">        billingService.cancelBill(billId);</span>
+<span class="nc" id="L362">    }</span>
+    
+    // ==================== PAYMENT ====================
+    
+    /**
+     * Process cash payment.
+     * @param billId bill ID
+     * @param amountTendered amount tendered
+     * @return payment record
+     */
+    public Payment processCashPayment(Integer billId, BigDecimal amountTendered) {
+<span class="nc" id="L373">        authService.requireLogin();</span>
+<span class="nc" id="L374">        return paymentService.processPayment(billId, cashPaymentStrategy, amountTendered);</span>
+    }
+    
+    /**
+     * Process card payment.
+     * @param billId bill ID
+     * @param amountTendered exact amount (should match bill total)
+     * @return payment record
+     */
+    public Payment processCardPayment(Integer billId, BigDecimal amountTendered) {
+<span class="nc" id="L384">        authService.requireLogin();</span>
+<span class="nc" id="L385">        return paymentService.processPayment(billId, cardPaymentStrategy, amountTendered);</span>
+    }
+    
+    /**
+     * Get payments for a bill.
+     * @param billId bill ID
+     * @return list of payments
+     */
+    public List&lt;Payment&gt; getPaymentsByBill(Integer billId) {
+<span class="nc" id="L394">        authService.requireLogin();</span>
+<span class="nc" id="L395">        return paymentService.getPaymentsByBill(billId);</span>
+    }
+    
+    /**
+     * Get total payments for a date range.
+     * @param startDate start date
+     * @param endDate end date
+     * @return total amount
+     */
+    public BigDecimal getTotalPayments(LocalDate startDate, LocalDate endDate) {
+<span class="nc" id="L405">        authService.requirePermission(&quot;VIEW_REPORTS&quot;);</span>
+<span class="nc" id="L406">        return paymentService.getTotalPayments(startDate, endDate);</span>
+    }
+    
+    // ==================== REPORTING ====================
+    
+    /**
+     * Generate daily sales report.
+     * @param date target date
+     * @return report content
+     */
+    public String generateDailySalesReport(LocalDate date) {
+<span class="nc" id="L417">        authService.requirePermission(&quot;VIEW_REPORTS&quot;);</span>
+<span class="nc" id="L418">        String generatedBy = authService.getCurrentUser().getFullName();</span>
+<span class="nc" id="L419">        return reportService.generateDailySalesReport(date, generatedBy);</span>
+    }
+    
+    /**
+     * Generate monthly sales report.
+     * @param year target year
+     * @param month target month
+     * @return report content
+     */
+    public String generateMonthlySalesReport(int year, int month) {
+<span class="nc" id="L429">        authService.requirePermission(&quot;VIEW_REPORTS&quot;);</span>
+<span class="nc" id="L430">        String generatedBy = authService.getCurrentUser().getFullName();</span>
+<span class="nc" id="L431">        return reportService.generateMonthlySalesReport(year, month, generatedBy);</span>
+    }
+    
+    /**
+     * Generate date range sales report.
+     * @param startDate start date
+     * @param endDate end date
+     * @param title report title
+     * @return report content
+     */
+    public String generateDateRangeSalesReport(LocalDate startDate, LocalDate endDate, String title) {
+<span class="nc" id="L442">        authService.requirePermission(&quot;VIEW_REPORTS&quot;);</span>
+<span class="nc" id="L443">        String generatedBy = authService.getCurrentUser().getFullName();</span>
+<span class="nc" id="L444">        return reportService.generateDateRangeSalesReport(startDate, endDate, title, generatedBy);</span>
+    }
+    
+    /**
+     * Generate top-selling items report.
+     * @param startDate start date
+     * @param endDate end date
+     * @param limit number of top items
+     * @return report content
+     */
+    public String generateTopSellingItemsReport(LocalDate startDate, LocalDate endDate, int limit) {
+<span class="nc" id="L455">        authService.requirePermission(&quot;VIEW_REPORTS&quot;);</span>
+<span class="nc" id="L456">        String generatedBy = authService.getCurrentUser().getFullName();</span>
+<span class="nc" id="L457">        return reportService.generateTopSellingItemsReport(startDate, endDate, limit, generatedBy);</span>
+    }
+    
+    // ==================== ADDITIONAL HELPER METHODS ====================
+    
+    /**
+     * Register a new user with role name.
+     */
+    public User registerUser(String username, String password, String name, String email, String phone, String roleName) {
+        // Map role name to role ID
+<span class="nc bnc" id="L467" title="All 4 branches missed.">        Integer roleId = switch (roleName.toUpperCase()) {</span>
+<span class="nc" id="L468">            case &quot;ADMIN&quot; -&gt; 1;</span>
+<span class="nc" id="L469">            case &quot;CASHIER&quot; -&gt; 2;</span>
+<span class="nc" id="L470">            case &quot;CUSTOMER&quot; -&gt; 3;</span>
+<span class="nc" id="L471">            default -&gt; 3; // Default to customer</span>
+        };
+        
+<span class="nc" id="L474">        return createUser(username, password, name, email, phone, roleId);</span>
+    }
+    
+    /**
+     * Delete a user by ID.
+     */
+    public void deleteUser(Integer userId) {
+        // authService.requirePermission(&quot;MANAGE_USERS&quot;); // TODO: Fix session state
+<span class="nc" id="L482">        userService.deleteUser(userId);</span>
+<span class="nc" id="L483">    }</span>
+    
+    /**
+     * Find user by username.
+     */
+    public User findUserByUsername(String username) {
+<span class="nc" id="L489">        authService.requireLogin();</span>
+<span class="nc" id="L490">        List&lt;User&gt; allUsers = userService.getAllUsers();</span>
+<span class="nc" id="L491">        return allUsers.stream()</span>
+<span class="nc" id="L492">                .filter(u -&gt; u.getUsername().equals(username))</span>
+<span class="nc" id="L493">                .findFirst()</span>
+<span class="nc" id="L494">                .orElse(null);</span>
+    }
+    
+    /**
+     * Find customer by phone number.
+     */
+    public Customer findCustomerByPhone(String phone) {
+<span class="nc" id="L501">        List&lt;Customer&gt; customers = searchCustomers(phone);</span>
+<span class="nc bnc" id="L502" title="All 2 branches missed.">        return customers.isEmpty() ? null : customers.get(0);</span>
+    }
+    
+    /**
+     * Get all items (for product management).
+     */
+    public List&lt;Item&gt; getAllItems() {
+        // authService.requireLogin(); // TODO: Fix session state
+<span class="nc" id="L510">        return inventoryService.getAllItems();</span>
+    }
+    
+    // ==================== BATCH MANAGEMENT ====================
+    
+    /**
+     * Create a new batch.
+     */
+    public Batch createBatch(String itemCode, String batchNumber, Integer locationId, 
+                            LocalDate receivedDate, LocalDate expiryDate, 
+                            java.math.BigDecimal buyingPrice, Integer quantity) {
+<span class="nc" id="L521">        return batchService.createBatch(itemCode, batchNumber, locationId, receivedDate, </span>
+                                       expiryDate, buyingPrice, quantity);
+    }
+    
+    /**
+     * Transfer stock from one batch to another location.
+     */
+    public Batch transferStock(Integer fromBatchId, Integer toLocationId, Integer quantity) {
+<span class="nc" id="L529">        return batchService.transferStock(fromBatchId, toLocationId, quantity);</span>
+    }
+    
+    /**
+     * Adjust batch stock.
+     */
+    public void adjustBatchStock(Integer batchId, Integer newQuantity) {
+<span class="nc" id="L536">        batchService.adjustStock(batchId, newQuantity);</span>
+<span class="nc" id="L537">    }</span>
+    
+    /**
+     * Get batches by item code.
+     */
+    public List&lt;Batch&gt; getBatchesByItemCode(String itemCode) {
+<span class="nc" id="L543">        return batchService.getBatchesByItemCode(itemCode);</span>
+    }
+    
+    /**
+     * Get batches by location.
+     */
+    public List&lt;Batch&gt; getBatchesByLocation(Integer locationId) {
+<span class="nc" id="L550">        return batchService.getBatchesByLocation(locationId);</span>
+    }
+    
+    /**
+     * Get all batches.
+     */
+    public List&lt;Batch&gt; getAllBatches() {
+<span class="nc" id="L557">        return batchService.getAllBatches();</span>
+    }
+    
+    /**
+     * Get expiring batches.
+     */
+    public List&lt;Batch&gt; getExpiringBatches(int withinDays) {
+<span class="nc" id="L564">        return batchService.getExpiringBatches(withinDays);</span>
+    }
+    
+    /**
+     * Delete a batch.
+     */
+    public void deleteBatch(Integer batchId) {
+<span class="nc" id="L571">        batchService.deleteBatch(batchId);</span>
+<span class="nc" id="L572">    }</span>
+    
+    /**
+     * Get total stock for an item.
+     */
+    public int getTotalStock(String itemCode) {
+<span class="nc" id="L578">        return batchService.getTotalStock(itemCode);</span>
+    }
+    
+    // ==================== LOCATION MANAGEMENT ====================
+    
+    /**
+     * Create a new inventory location.
+     */
+    public InventoryLocation createLocation(String name, String type, String description) {
+<span class="nc" id="L587">        return locationService.createLocation(name, type, description);</span>
+    }
+    
+    /**
+     * Get all locations.
+     */
+    public List&lt;InventoryLocation&gt; getAllLocations() {
+<span class="nc" id="L594">        return locationService.getAllLocations();</span>
+    }
+    
+    /**
+     * Get next batch sequence number for an item.
+     * @param itemCode the item code
+     * @return the next sequence number
+     */
+    public int getNextBatchSequence(String itemCode) {
+<span class="nc" id="L603">        authService.requireLogin();</span>
+<span class="nc" id="L604">        return batchService.getNextBatchSequence(itemCode);</span>
+    }
+    
+    /**
+     * Get locations by type.
+     */
+    public List&lt;InventoryLocation&gt; getLocationsByType(String type) {
+<span class="nc" id="L611">        return locationService.getLocationsByType(type);</span>
+    }
+    
+    /**
+     * Get store warehouses.
+     */
+    public List&lt;InventoryLocation&gt; getStoreWarehouses() {
+<span class="nc" id="L618">        return locationService.getStoreWarehouses();</span>
+    }
+    
+    /**
+     * Get store shelves.
+     */
+    public List&lt;InventoryLocation&gt; getStoreShelves() {
+<span class="nc" id="L625">        return locationService.getStoreShelves();</span>
+    }
+    
+    /**
+     * Get online warehouses.
+     */
+    public List&lt;InventoryLocation&gt; getOnlineWarehouses() {
+<span class="nc" id="L632">        return locationService.getOnlineWarehouses();</span>
+    }
+    
+    /**
+     * Get location by ID.
+     */
+    public InventoryLocation getLocationById(Integer locationId) {
+<span class="nc" id="L639">        return locationService.getLocationById(locationId);</span>
+    }
+    
+    /**
+     * Update location.
+     */
+    public void updateLocation(Integer locationId, String name, String type, String description) {
+<span class="nc" id="L646">        locationService.updateLocation(locationId, name, type, description);</span>
+<span class="nc" id="L647">    }</span>
+    
+    /**
+     * Delete location.
+     */
+    public void deleteLocation(Integer locationId) {
+<span class="nc" id="L653">        locationService.deleteLocation(locationId);</span>
+<span class="nc" id="L654">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InventoryManagementPanel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.gui.panels</a> &gt; <span class="el_source">InventoryManagementPanel.java</span></div><h1>InventoryManagementPanel.java</h1><pre class="source lang-java linenums">package com.syos.gui.panels;
+
+import com.syos.client.ServerConnection;
+import com.syos.network.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Inventory Management Panel for admin.
+ * Track stock levels and manage inventory.
+ */
+public class InventoryManagementPanel extends JPanel {
+    
+<span class="nc" id="L20">    private static final Logger logger = LoggerFactory.getLogger(&quot;SYOS_APPLICATION&quot;);</span>
+    
+    private ServerConnection serverConnection;
+    private String username;
+    
+    private JTable inventoryTable;
+    private DefaultTableModel inventoryTableModel;
+    
+<span class="nc" id="L28">    public InventoryManagementPanel(ServerConnection serverConnection, String username) {</span>
+<span class="nc" id="L29">        this.serverConnection = serverConnection;</span>
+<span class="nc" id="L30">        this.username = username;</span>
+        
+<span class="nc" id="L32">        initializeUI();</span>
+<span class="nc" id="L33">        loadInventory();</span>
+<span class="nc" id="L34">    }</span>
+    
+    private void initializeUI() {
+<span class="nc" id="L37">        setLayout(new BorderLayout(10, 10));</span>
+<span class="nc" id="L38">        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));</span>
+        
+        // Top panel
+<span class="nc" id="L41">        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));</span>
+        
+<span class="nc" id="L43">        JButton refreshButton = new JButton(&quot;Refresh&quot;);</span>
+<span class="nc" id="L44">        refreshButton.addActionListener(e -&gt; loadInventory());</span>
+<span class="nc" id="L45">        topPanel.add(refreshButton);</span>
+        
+<span class="nc" id="L47">        JButton addBatchButton = new JButton(&quot;Add Batch&quot;);</span>
+<span class="nc" id="L48">        addBatchButton.setBackground(new Color(76, 175, 80));</span>
+<span class="nc" id="L49">        addBatchButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L50">        addBatchButton.addActionListener(e -&gt; showAddBatchDialog());</span>
+<span class="nc" id="L51">        topPanel.add(addBatchButton);</span>
+        
+<span class="nc" id="L53">        JButton adjustStockButton = new JButton(&quot;Adjust Stock&quot;);</span>
+<span class="nc" id="L54">        adjustStockButton.setBackground(new Color(33, 150, 243));</span>
+<span class="nc" id="L55">        adjustStockButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L56">        adjustStockButton.addActionListener(e -&gt; showAdjustStockDialog());</span>
+<span class="nc" id="L57">        topPanel.add(adjustStockButton);</span>
+        
+        // Inventory table with location columns
+<span class="nc" id="L60">        String[] columns = {&quot;Item Code&quot;, &quot;Item Name&quot;, &quot;Total Stock&quot;, &quot;Store Stock&quot;, &quot;Warehouse Stock&quot;, &quot;Online Stock&quot;, &quot;Reorder Level&quot;, &quot;Status&quot;};</span>
+<span class="nc" id="L61">        inventoryTableModel = new DefaultTableModel(columns, 0) {</span>
+            @Override
+            public boolean isCellEditable(int row, int column) {
+<span class="nc" id="L64">                return false;</span>
+            }
+        };
+<span class="nc" id="L67">        inventoryTable = new JTable(inventoryTableModel);</span>
+<span class="nc" id="L68">        JScrollPane scrollPane = new JScrollPane(inventoryTable);</span>
+        
+<span class="nc" id="L70">        add(topPanel, BorderLayout.NORTH);</span>
+<span class="nc" id="L71">        add(scrollPane, BorderLayout.CENTER);</span>
+<span class="nc" id="L72">    }</span>
+    
+    private void loadInventory() {
+<span class="nc" id="L75">        Request request = new Request(RequestType.INVENTORY_MANAGEMENT, &quot;listInventoryWithLocations&quot;);</span>
+        
+<span class="nc" id="L77">        Response response = serverConnection.sendRequest(request);</span>
+        
+<span class="nc bnc" id="L79" title="All 2 branches missed.">        if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L80">            inventoryTableModel.setRowCount(0);</span>
+            
+            @SuppressWarnings(&quot;unchecked&quot;)
+<span class="nc" id="L83">            List&lt;Map&lt;String, Object&gt;&gt; inventoryData = (List&lt;Map&lt;String, Object&gt;&gt;) response.getData(&quot;inventory&quot;);</span>
+            
+<span class="nc bnc" id="L85" title="All 2 branches missed.">            if (inventoryData != null) {</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">                for (Map&lt;String, Object&gt; itemData : inventoryData) {</span>
+<span class="nc" id="L87">                    String itemCode = (String) itemData.get(&quot;itemCode&quot;);</span>
+<span class="nc" id="L88">                    String itemName = (String) itemData.get(&quot;itemName&quot;);</span>
+<span class="nc" id="L89">                    Integer totalStock = (Integer) itemData.getOrDefault(&quot;totalStock&quot;, 0);</span>
+<span class="nc" id="L90">                    Integer storeStock = (Integer) itemData.getOrDefault(&quot;storeStock&quot;, 0);</span>
+<span class="nc" id="L91">                    Integer warehouseStock = (Integer) itemData.getOrDefault(&quot;warehouseStock&quot;, 0);</span>
+<span class="nc" id="L92">                    Integer onlineStock = (Integer) itemData.getOrDefault(&quot;onlineStock&quot;, 0);</span>
+<span class="nc" id="L93">                    Integer reorderLevel = (Integer) itemData.getOrDefault(&quot;reorderLevel&quot;, 10);</span>
+<span class="nc bnc" id="L94" title="All 2 branches missed.">                    String status = totalStock &lt;= reorderLevel ? &quot;LOW STOCK&quot; : &quot;OK&quot;;</span>
+                    
+<span class="nc" id="L96">                    inventoryTableModel.addRow(new Object[]{</span>
+                            itemCode,
+                            itemName,
+                            totalStock,
+                            storeStock,
+                            warehouseStock,
+                            onlineStock,
+                            reorderLevel,
+                            status
+                    });
+<span class="nc" id="L106">                }</span>
+            }
+<span class="nc" id="L108">        } else {</span>
+<span class="nc" id="L109">            logger.error(&quot;Failed to load inventory: {}&quot;, response.getMessage());</span>
+        }
+<span class="nc" id="L111">    }</span>
+    
+    private void showAddBatchDialog() {
+<span class="nc" id="L114">        BatchManagementDialog dialog = new BatchManagementDialog(</span>
+<span class="nc" id="L115">            (Frame) SwingUtilities.getWindowAncestor(this), </span>
+            serverConnection
+        );
+<span class="nc" id="L118">        dialog.setVisible(true);</span>
+        
+        // Refresh inventory after adding batch
+<span class="nc bnc" id="L121" title="All 2 branches missed.">        if (dialog.isSuccess()) {</span>
+<span class="nc" id="L122">            loadInventory();</span>
+        }
+<span class="nc" id="L124">    }</span>
+    
+    private void showAdjustStockDialog() {
+<span class="nc" id="L127">        JOptionPane.showMessageDialog(this, &quot;Stock adjustment features will be implemented here&quot;, </span>
+                &quot;Info&quot;, JOptionPane.INFORMATION_MESSAGE);
+<span class="nc" id="L129">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

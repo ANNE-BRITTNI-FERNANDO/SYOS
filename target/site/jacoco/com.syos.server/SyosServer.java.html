@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SyosServer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.server</a> &gt; <span class="el_source">SyosServer.java</span></div><h1>SyosServer.java</h1><pre class="source lang-java linenums">package com.syos.server;
+
+import com.syos.facade.SyosSystemFacade;
+import com.syos.network.*;
+import com.syos.util.ApplicationLogger;
+
+import java.io.*;
+import java.net.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * SYOS Server Application.
+ * Multi-threaded server that handles concurrent client connections.
+ * 
+ * Clean Architecture: Infrastructure layer
+ * - Frameworks &amp; Drivers (Network I/O)
+ * 
+ * Concurrency Features:
+ * - Accepts multiple client connections simultaneously
+ * - Each client handled in separate thread
+ * - Request queue for processing requests
+ * - Thread-safe session management
+ */
+public class SyosServer {
+    
+<span class="nc" id="L27">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    
+    private final int port;
+    private final RequestQueueManager requestQueueManager;
+    private final ServerRequestHandler requestHandler;
+    private final ConcurrentHashMap&lt;String, ClientSession&gt; sessions;
+    private final ExecutorService clientExecutor;
+    private ServerSocket serverSocket;
+    private volatile boolean running;
+    
+    // Statistics
+<span class="nc" id="L38">    private final AtomicInteger clientCounter = new AtomicInteger(0);</span>
+<span class="nc" id="L39">    private final AtomicInteger activeClients = new AtomicInteger(0);</span>
+    
+<span class="nc" id="L41">    public SyosServer(int port, int threadPoolSize, int maxQueueSize) {</span>
+<span class="nc" id="L42">        this.port = port;</span>
+<span class="nc" id="L43">        this.requestQueueManager = new RequestQueueManager(threadPoolSize, maxQueueSize);</span>
+<span class="nc" id="L44">        this.requestHandler = new ServerRequestHandler(new SyosSystemFacade());</span>
+<span class="nc" id="L45">        this.sessions = new ConcurrentHashMap&lt;&gt;();</span>
+<span class="nc" id="L46">        this.clientExecutor = Executors.newCachedThreadPool(r -&gt; {</span>
+<span class="nc" id="L47">            Thread thread = new Thread(r);</span>
+<span class="nc" id="L48">            thread.setName(&quot;Client-Handler-&quot; + clientCounter.incrementAndGet());</span>
+<span class="nc" id="L49">            thread.setDaemon(true);</span>
+<span class="nc" id="L50">            return thread;</span>
+        });
+<span class="nc" id="L52">        this.running = false;</span>
+<span class="nc" id="L53">    }</span>
+    
+    /**
+     * Start the server.
+     */
+    public void start() throws IOException {
+<span class="nc" id="L59">        logger.info(&quot;=&quot;.repeat(60));</span>
+<span class="nc" id="L60">        logger.info(&quot;Starting SYOS Server on port {}&quot;, port);</span>
+<span class="nc" id="L61">        logger.info(&quot;=&quot;.repeat(60));</span>
+        
+<span class="nc" id="L63">        serverSocket = new ServerSocket(port);</span>
+<span class="nc" id="L64">        serverSocket.setReuseAddress(true);</span>
+<span class="nc" id="L65">        running = true;</span>
+        
+<span class="nc" id="L67">        logger.info(&quot;Server started successfully&quot;);</span>
+<span class="nc" id="L68">        logger.info(&quot;Listening for client connections...&quot;);</span>
+        
+        // Accept client connections
+<span class="nc bnc" id="L71" title="All 2 branches missed.">        while (running) {</span>
+            try {
+<span class="nc" id="L73">                Socket clientSocket = serverSocket.accept();</span>
+<span class="nc" id="L74">                int clientId = activeClients.incrementAndGet();</span>
+                
+<span class="nc" id="L76">                logger.info(&quot;New client connected: Client-{} from {}&quot;,</span>
+<span class="nc" id="L77">                        clientId, clientSocket.getInetAddress());</span>
+                
+                // Handle client in separate thread
+<span class="nc" id="L80">                clientExecutor.submit(new ClientHandler(clientSocket, clientId));</span>
+                
+<span class="nc" id="L82">            } catch (SocketException e) {</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">                if (running) {</span>
+<span class="nc" id="L84">                    logger.error(&quot;Socket error accepting client connection&quot;, e);</span>
+                }
+<span class="nc" id="L86">            } catch (IOException e) {</span>
+<span class="nc" id="L87">                logger.error(&quot;Error accepting client connection&quot;, e);</span>
+<span class="nc" id="L88">            }</span>
+        }
+<span class="nc" id="L90">    }</span>
+    
+    /**
+     * Stop the server.
+     */
+    public void stop() {
+<span class="nc" id="L96">        logger.info(&quot;Stopping server...&quot;);</span>
+<span class="nc" id="L97">        running = false;</span>
+        
+        try {
+<span class="nc bnc" id="L100" title="All 4 branches missed.">            if (serverSocket != null &amp;&amp; !serverSocket.isClosed()) {</span>
+<span class="nc" id="L101">                serverSocket.close();</span>
+            }
+<span class="nc" id="L103">        } catch (IOException e) {</span>
+<span class="nc" id="L104">            logger.error(&quot;Error closing server socket&quot;, e);</span>
+<span class="nc" id="L105">        }</span>
+        
+        // Close all client sessions
+<span class="nc" id="L108">        sessions.values().forEach(ClientSession::close);</span>
+<span class="nc" id="L109">        sessions.clear();</span>
+        
+        // Shutdown executors
+<span class="nc" id="L112">        clientExecutor.shutdown();</span>
+<span class="nc" id="L113">        requestQueueManager.shutdown();</span>
+        
+<span class="nc" id="L115">        logger.info(&quot;Server stopped. Statistics: {}&quot;, requestQueueManager.getStatistics());</span>
+<span class="nc" id="L116">    }</span>
+    
+    /**
+     * Get server statistics.
+     */
+    public String getStatistics() {
+<span class="nc" id="L122">        return String.format(&quot;Active Clients: %d, %s&quot;,</span>
+<span class="nc" id="L123">                activeClients.get(), requestQueueManager.getStatistics());</span>
+    }
+    
+    /**
+     * Client handler - handles communication with a single client.
+     */
+    private class ClientHandler implements Runnable {
+        private final Socket socket;
+        private final int clientId;
+        
+<span class="nc" id="L133">        ClientHandler(Socket socket, int clientId) {</span>
+<span class="nc" id="L134">            this.socket = socket;</span>
+<span class="nc" id="L135">            this.clientId = clientId;</span>
+<span class="nc" id="L136">        }</span>
+        
+        @Override
+        public void run() {
+<span class="nc" id="L140">            String sessionId = &quot;SESSION-&quot; + clientId + &quot;-&quot; + System.currentTimeMillis();</span>
+<span class="nc" id="L141">            ClientSession session = new ClientSession(sessionId, socket);</span>
+<span class="nc" id="L142">            sessions.put(sessionId, session);</span>
+            
+<span class="nc" id="L144">            try (ObjectInputStream in = new ObjectInputStream(socket.getInputStream());</span>
+<span class="nc" id="L145">                 ObjectOutputStream out = new ObjectOutputStream(socket.getOutputStream())) {</span>
+                
+<span class="nc" id="L147">                out.flush(); // Important: flush the header</span>
+                
+<span class="nc" id="L149">                logger.info(&quot;Client-{} session established: {}&quot;, clientId, sessionId);</span>
+                
+                // Handle requests from this client
+<span class="nc bnc" id="L152" title="All 4 branches missed.">                while (running &amp;&amp; !socket.isClosed()) {</span>
+                    try {
+<span class="nc" id="L154">                        Request request = (Request) in.readObject();</span>
+<span class="nc" id="L155">                        request.setSessionToken(sessionId);</span>
+                        
+<span class="nc" id="L157">                        logger.debug(&quot;Client-{} sent request: {}&quot;, clientId, request);</span>
+                        
+                        // Submit request to queue for processing
+<span class="nc" id="L160">                        Future&lt;Response&gt; futureResponse = requestQueueManager.submitRequest(</span>
+                                request, requestHandler);
+                        
+                        // Wait for response (with timeout)
+<span class="nc" id="L164">                        Response response = futureResponse.get(30, TimeUnit.SECONDS);</span>
+                        
+                        // Send response back to client
+<span class="nc" id="L167">                        out.writeObject(response);</span>
+<span class="nc" id="L168">                        out.flush();</span>
+                        
+<span class="nc" id="L170">                        logger.debug(&quot;Client-{} received response: {}&quot;, clientId, response);</span>
+                        
+<span class="nc" id="L172">                    } catch (ClassNotFoundException e) {</span>
+<span class="nc" id="L173">                        logger.error(&quot;Invalid request from Client-{}&quot;, clientId, e);</span>
+<span class="nc" id="L174">                        break;</span>
+<span class="nc" id="L175">                    } catch (TimeoutException e) {</span>
+<span class="nc" id="L176">                        logger.error(&quot;Request timeout for Client-{}&quot;, clientId);</span>
+<span class="nc" id="L177">                        Response errorResponse = Response.error(&quot;TIMEOUT&quot;, &quot;Request timeout&quot;);</span>
+<span class="nc" id="L178">                        out.writeObject(errorResponse);</span>
+<span class="nc" id="L179">                        out.flush();</span>
+<span class="nc" id="L180">                    } catch (EOFException e) {</span>
+<span class="nc" id="L181">                        logger.info(&quot;Client-{} disconnected&quot;, clientId);</span>
+<span class="nc" id="L182">                        break;</span>
+<span class="nc" id="L183">                    } catch (RejectedExecutionException e) {</span>
+<span class="nc" id="L184">                        logger.warn(&quot;Request rejected for Client-{}: Queue full&quot;, clientId);</span>
+<span class="nc" id="L185">                        Response errorResponse = Response.error(&quot;REJECTED&quot;, &quot;Server busy, please try again&quot;);</span>
+<span class="nc" id="L186">                        out.writeObject(errorResponse);</span>
+<span class="nc" id="L187">                        out.flush();</span>
+<span class="nc" id="L188">                    }</span>
+                }
+                
+<span class="nc" id="L191">            } catch (IOException e) {</span>
+<span class="nc" id="L192">                logger.info(&quot;Client-{} connection closed: {}&quot;, clientId, e.getMessage());</span>
+<span class="nc" id="L193">            } catch (Exception e) {</span>
+<span class="nc" id="L194">                logger.error(&quot;Error handling Client-&quot; + clientId, e);</span>
+            } finally {
+                // Clean up
+<span class="nc" id="L197">                sessions.remove(sessionId);</span>
+<span class="nc" id="L198">                session.close();</span>
+<span class="nc" id="L199">                activeClients.decrementAndGet();</span>
+<span class="nc" id="L200">                logger.info(&quot;Client-{} session ended. Active clients: {}&quot;, clientId, activeClients.get());</span>
+            }
+<span class="nc" id="L202">        }</span>
+    }
+    
+    /**
+     * Main method to start the server.
+     */
+    public static void main(String[] args) {
+<span class="nc" id="L209">        int port = 8888;</span>
+<span class="nc" id="L210">        int threadPoolSize = 10;</span>
+<span class="nc" id="L211">        int maxQueueSize = 100;</span>
+        
+<span class="nc bnc" id="L213" title="All 2 branches missed.">        if (args.length &gt; 0) {</span>
+<span class="nc" id="L214">            port = Integer.parseInt(args[0]);</span>
+        }
+<span class="nc bnc" id="L216" title="All 2 branches missed.">        if (args.length &gt; 1) {</span>
+<span class="nc" id="L217">            threadPoolSize = Integer.parseInt(args[1]);</span>
+        }
+<span class="nc bnc" id="L219" title="All 2 branches missed.">        if (args.length &gt; 2) {</span>
+<span class="nc" id="L220">            maxQueueSize = Integer.parseInt(args[2]);</span>
+        }
+        
+<span class="nc" id="L223">        final SyosServer server = new SyosServer(port, threadPoolSize, maxQueueSize);</span>
+        
+        // Add shutdown hook
+<span class="nc" id="L226">        Runtime.getRuntime().addShutdownHook(new Thread(() -&gt; {</span>
+<span class="nc" id="L227">            logger.info(&quot;Shutdown signal received&quot;);</span>
+<span class="nc" id="L228">            server.stop();</span>
+<span class="nc" id="L229">        }));</span>
+        
+        try {
+<span class="nc" id="L232">            server.start();</span>
+<span class="nc" id="L233">        } catch (IOException e) {</span>
+<span class="nc" id="L234">            logger.error(&quot;Failed to start server&quot;, e);</span>
+<span class="nc" id="L235">            System.exit(1);</span>
+<span class="nc" id="L236">        }</span>
+<span class="nc" id="L237">    }</span>
+    
+    /**
+     * Client session information.
+     */
+    private static class ClientSession {
+        final String sessionId;
+        final Socket socket;
+        final long connectedAt;
+        volatile boolean authenticated;
+        String username;
+        
+<span class="nc" id="L249">        ClientSession(String sessionId, Socket socket) {</span>
+<span class="nc" id="L250">            this.sessionId = sessionId;</span>
+<span class="nc" id="L251">            this.socket = socket;</span>
+<span class="nc" id="L252">            this.connectedAt = System.currentTimeMillis();</span>
+<span class="nc" id="L253">            this.authenticated = false;</span>
+<span class="nc" id="L254">        }</span>
+        
+        void close() {
+            try {
+<span class="nc bnc" id="L258" title="All 4 branches missed.">                if (socket != null &amp;&amp; !socket.isClosed()) {</span>
+<span class="nc" id="L259">                    socket.close();</span>
+                }
+<span class="nc" id="L261">            } catch (IOException e) {</span>
+                // Ignore
+<span class="nc" id="L263">            }</span>
+<span class="nc" id="L264">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

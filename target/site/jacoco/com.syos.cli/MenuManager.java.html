@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MenuManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.cli</a> &gt; <span class="el_source">MenuManager.java</span></div><h1>MenuManager.java</h1><pre class="source lang-java linenums">package com.syos.cli;
+
+import com.syos.cli.command.*;
+import com.syos.facade.SyosSystemFacade;
+import com.syos.model.User;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Scanner;
+
+/**
+ * Menu manager for CLI navigation.
+ * Manages command dispatch and menu display.
+ */
+public class MenuManager {
+    
+    private final Map&lt;String, Command&gt; commands;
+    private final Scanner scanner;
+    private final SyosSystemFacade facade;
+    private final ExitCommand exitCommand;
+    
+<span class="nc" id="L22">    public MenuManager(SyosSystemFacade facade, Scanner scanner) {</span>
+<span class="nc" id="L23">        this.facade = facade;</span>
+<span class="nc" id="L24">        this.scanner = scanner;</span>
+<span class="nc" id="L25">        this.commands = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L26">        this.exitCommand = new ExitCommand();</span>
+        
+<span class="nc" id="L28">        initializeCommands();</span>
+<span class="nc" id="L29">    }</span>
+    
+    /**
+     * Initialize all available commands.
+     */
+    private void initializeCommands() {
+<span class="nc" id="L35">        commands.put(&quot;1&quot;, new LoginCommand(facade, scanner));</span>
+<span class="nc" id="L36">        commands.put(&quot;2&quot;, new LogoutCommand(facade));</span>
+<span class="nc" id="L37">        commands.put(&quot;3&quot;, new POSTerminalCommand(facade, scanner));</span>
+<span class="nc" id="L38">        commands.put(&quot;4&quot;, new GenerateReportCommand(facade, scanner));</span>
+<span class="nc" id="L39">        commands.put(&quot;5&quot;, new ManageInventoryCommand(facade, scanner));</span>
+<span class="nc" id="L40">        commands.put(&quot;0&quot;, exitCommand);</span>
+<span class="nc" id="L41">    }</span>
+    
+    /**
+     * Display the main menu.
+     */
+    public void displayMenu() {
+<span class="nc" id="L47">        System.out.println(&quot;\n&quot; + &quot;=&quot;.repeat(60));</span>
+<span class="nc" id="L48">        System.out.println(&quot;           SYOS GROCERY MANAGEMENT SYSTEM&quot;);</span>
+<span class="nc" id="L49">        System.out.println(&quot;=&quot;.repeat(60));</span>
+        
+        // Show login status
+<span class="nc bnc" id="L52" title="All 2 branches missed.">        if (facade.isLoggedIn()) {</span>
+<span class="nc" id="L53">            User currentUser = facade.getCurrentUser();</span>
+<span class="nc bnc" id="L54" title="All 2 branches missed.">            String roleName = currentUser.getRole() != null ? currentUser.getRole().getRoleName() : &quot;Unknown&quot;;</span>
+<span class="nc" id="L55">            System.out.println(&quot;Logged in as: &quot; + currentUser.getFullName() + &quot; (&quot; + roleName + &quot;)&quot;);</span>
+<span class="nc" id="L56">        } else {</span>
+<span class="nc" id="L57">            System.out.println(&quot;Status: Not logged in&quot;);</span>
+        }
+        
+<span class="nc" id="L60">        System.out.println(&quot;-&quot;.repeat(60));</span>
+<span class="nc" id="L61">        System.out.println(&quot;\nMAIN MENU:&quot;);</span>
+        
+<span class="nc bnc" id="L63" title="All 2 branches missed.">        if (!facade.isLoggedIn()) {</span>
+            // Not logged in - show login option
+<span class="nc" id="L65">            System.out.println(&quot;  1. Login&quot;);</span>
+        } else {
+            // Logged in - show logout and other options
+<span class="nc" id="L68">            System.out.println(&quot;  2. Logout&quot;);</span>
+        }
+        
+<span class="nc" id="L71">        System.out.println(&quot;  3. POS Terminal&quot;);</span>
+<span class="nc" id="L72">        System.out.println(&quot;  4. Generate Report&quot;);</span>
+<span class="nc" id="L73">        System.out.println(&quot;  5. Manage Inventory&quot;);</span>
+<span class="nc" id="L74">        System.out.println(&quot;  0. Exit&quot;);</span>
+<span class="nc" id="L75">        System.out.println(&quot;-&quot;.repeat(60));</span>
+<span class="nc" id="L76">        System.out.print(&quot;Enter your choice: &quot;);</span>
+<span class="nc" id="L77">    }</span>
+    
+    /**
+     * Process user input and execute corresponding command.
+     * 
+     * @return true if application should continue, false if should exit
+     */
+    public boolean processInput() {
+<span class="nc" id="L85">        String choice = scanner.nextLine().trim();</span>
+        
+<span class="nc" id="L87">        Command command = commands.get(choice);</span>
+        
+<span class="nc bnc" id="L89" title="All 2 branches missed.">        if (command != null) {</span>
+<span class="nc" id="L90">            command.execute();</span>
+        } else {
+<span class="nc" id="L92">            System.out.println(&quot;\n✗ Invalid choice. Please try again.&quot;);</span>
+        }
+        
+<span class="nc bnc" id="L95" title="All 2 branches missed.">        return !exitCommand.shouldExit();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

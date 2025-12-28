@@ -1,0 +1,574 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>POSTerminalCommand.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.cli.command</a> &gt; <span class="el_source">POSTerminalCommand.java</span></div><h1>POSTerminalCommand.java</h1><pre class="source lang-java linenums">package com.syos.cli.command;
+
+import com.syos.facade.SyosSystemFacade;
+import com.syos.model.*;
+import com.syos.model.enums.BillType;
+import com.syos.util.ApplicationLogger;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.NumberFormat;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+
+/**
+ * Professional POS Terminal Command for Store Purchases.
+ * Provides a complete point-of-sale interface with item scanning,
+ * cart management, checkout, and payment processing.
+ */
+public class POSTerminalCommand implements Command {
+    
+<span class="nc" id="L22">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final SyosSystemFacade facade;
+    private final Scanner scanner;
+    private final NumberFormat currencyFormatter;
+    private final DateTimeFormatter dateTimeFormatter;
+    
+    // Current transaction state
+    private Bill currentBill;
+    private final List&lt;POSCartItem&gt; cart;
+    private String transactionId;
+    
+    // Constants
+<span class="nc" id="L34">    private static final BigDecimal VAT_RATE = new BigDecimal(&quot;0.10&quot;); // 10% VAT</span>
+    private static final String CURRENCY = &quot;LKR&quot;;
+    
+<span class="nc" id="L37">    public POSTerminalCommand(SyosSystemFacade facade, Scanner scanner) {</span>
+<span class="nc" id="L38">        this.facade = facade;</span>
+<span class="nc" id="L39">        this.scanner = scanner;</span>
+<span class="nc" id="L40">        this.cart = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L41">        this.currencyFormatter = NumberFormat.getCurrencyInstance(new Locale(&quot;en&quot;, &quot;LK&quot;));</span>
+<span class="nc" id="L42">        this.dateTimeFormatter = DateTimeFormatter.ofPattern(&quot;yyyy-MM-dd HH:mm:ss&quot;);</span>
+<span class="nc" id="L43">    }</span>
+    
+    @Override
+    public void execute() {
+        try {
+<span class="nc bnc" id="L48" title="All 2 branches missed.">            if (!facade.isLoggedIn()) {</span>
+<span class="nc" id="L49">                System.out.println(&quot;✗ You must be logged in to use the POS terminal.&quot;);</span>
+<span class="nc" id="L50">                return;</span>
+            }
+            
+            // Generate transaction ID
+<span class="nc" id="L54">            generateTransactionId();</span>
+            
+            // Create bill
+<span class="nc" id="L57">            currentBill = facade.createBill(BillType.STORE, null);</span>
+            
+            // Display POS header
+<span class="nc" id="L60">            displayPOSHeader();</span>
+            
+            // Main POS loop
+<span class="nc" id="L63">            boolean running = true;</span>
+<span class="nc bnc" id="L64" title="All 2 branches missed.">            while (running) {</span>
+<span class="nc" id="L65">                displayCart();</span>
+<span class="nc" id="L66">                displayCommands();</span>
+                
+<span class="nc" id="L68">                System.out.print(&quot;Enter: &quot;);</span>
+<span class="nc" id="L69">                String input = scanner.nextLine().trim();</span>
+                
+<span class="nc bnc" id="L71" title="All 2 branches missed.">                if (input.isEmpty()) {</span>
+<span class="nc" id="L72">                    continue;</span>
+                }
+                
+                // Process command
+<span class="nc bnc" id="L76" title="All 2 branches missed.">                if (input.equalsIgnoreCase(&quot;q&quot;)) {</span>
+<span class="nc" id="L77">                    running = handleQuit();</span>
+<span class="nc bnc" id="L78" title="All 2 branches missed.">                } else if (input.equalsIgnoreCase(&quot;c&quot;)) {</span>
+<span class="nc bnc" id="L79" title="All 2 branches missed.">                    running = !handleCheckout();</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">                } else if (input.equalsIgnoreCase(&quot;r&quot;)) {</span>
+<span class="nc" id="L81">                    handleRemoveItem();</span>
+                } else {
+<span class="nc" id="L83">                    handleAddItem(input);</span>
+                }
+<span class="nc" id="L85">            }</span>
+            
+<span class="nc" id="L87">        } catch (Exception e) {</span>
+<span class="nc" id="L88">            System.out.println(&quot;\n✗ Error in POS terminal: &quot; + e.getMessage());</span>
+<span class="nc" id="L89">            logger.error(&quot;Error in POS terminal&quot;, e);</span>
+<span class="nc" id="L90">        }</span>
+<span class="nc" id="L91">    }</span>
+    
+    /**
+     * Generate unique transaction ID.
+     */
+    private void generateTransactionId() {
+<span class="nc" id="L97">        LocalDateTime now = LocalDateTime.now();</span>
+<span class="nc" id="L98">        String date = now.format(DateTimeFormatter.ofPattern(&quot;yyyyMMdd&quot;));</span>
+<span class="nc" id="L99">        String time = now.format(DateTimeFormatter.ofPattern(&quot;HHmmss&quot;));</span>
+<span class="nc" id="L100">        this.transactionId = &quot;POS-&quot; + date + &quot;-&quot; + time;</span>
+<span class="nc" id="L101">    }</span>
+    
+    /**
+     * Display POS terminal header.
+     */
+    private void displayPOSHeader() {
+<span class="nc" id="L107">        System.out.println(&quot;\n&quot; + &quot;=&quot;.repeat(71));</span>
+<span class="nc" id="L108">        System.out.println(centerText(&quot;POS TERMINAL&quot;, 71));</span>
+<span class="nc" id="L109">        System.out.println(&quot;=&quot;.repeat(71));</span>
+        
+<span class="nc" id="L111">        String mode = String.format(&quot;Mode: PHYSICAL STORE&quot;);</span>
+<span class="nc" id="L112">        String trans = String.format(&quot;Transaction: %s&quot;, transactionId);</span>
+<span class="nc" id="L113">        System.out.printf(&quot;%-35s %35s\n&quot;, mode, trans);</span>
+        
+<span class="nc" id="L115">        String cashier = String.format(&quot;Cashier: %s&quot;, facade.getCurrentUser().getFullName());</span>
+<span class="nc" id="L116">        String date = String.format(&quot;Date: %s&quot;, LocalDateTime.now().format(dateTimeFormatter));</span>
+<span class="nc" id="L117">        System.out.printf(&quot;%-35s %35s\n&quot;, cashier, date);</span>
+        
+<span class="nc" id="L119">        System.out.println(&quot;─&quot;.repeat(71));</span>
+<span class="nc" id="L120">    }</span>
+    
+    /**
+     * Display current cart contents.
+     */
+    private void displayCart() {
+<span class="nc" id="L126">        System.out.println(&quot;┌&quot; + &quot;─&quot;.repeat(69) + &quot;┐&quot;);</span>
+<span class="nc" id="L127">        System.out.println(&quot;│&quot; + centerText(&quot;CURRENT TRANSACTION&quot;, 69) + &quot;│&quot;);</span>
+<span class="nc" id="L128">        System.out.println(&quot;├─────────┬──────────────────────────────┬─────┬─────────┬─────────────┤&quot;);</span>
+<span class="nc" id="L129">        System.out.println(&quot;│ Code    │ Item Name                    │ Qty │ Price   │ Total       │&quot;);</span>
+<span class="nc" id="L130">        System.out.println(&quot;├─────────┼──────────────────────────────┼─────┼─────────┼─────────────┤&quot;);</span>
+        
+<span class="nc bnc" id="L132" title="All 2 branches missed.">        if (cart.isEmpty()) {</span>
+<span class="nc" id="L133">            System.out.println(&quot;│         │                              │     │         │             │&quot;);</span>
+<span class="nc" id="L134">            System.out.println(&quot;│         │&quot; + centerText(&quot;EMPTY CART&quot;, 30) + &quot;│     │         │             │&quot;);</span>
+<span class="nc" id="L135">            System.out.println(&quot;│         │                              │     │         │             │&quot;);</span>
+        } else {
+<span class="nc bnc" id="L137" title="All 2 branches missed.">            for (POSCartItem cartItem : cart) {</span>
+<span class="nc" id="L138">                String code = padRight(cartItem.item.getItemCode(), 7);</span>
+<span class="nc" id="L139">                String name = padRight(truncate(cartItem.item.getItemName(), 28), 28);</span>
+<span class="nc" id="L140">                String qty = String.format(&quot;%3d&quot;, cartItem.quantity);</span>
+<span class="nc" id="L141">                String price = String.format(&quot;%7.2f&quot;, cartItem.item.getCurrentSellingPrice());</span>
+<span class="nc" id="L142">                String total = String.format(&quot;%11.2f&quot;, cartItem.getTotal());</span>
+                
+<span class="nc" id="L144">                System.out.printf(&quot;│ %-7s │ %-28s │ %3s │ %7s │ %11s │\n&quot;,</span>
+                        code, name, qty, price, total);
+<span class="nc" id="L146">            }</span>
+        }
+        
+<span class="nc" id="L149">        System.out.println(&quot;└─────────┴──────────────────────────────┴─────┴─────────┴─────────────┘&quot;);</span>
+        
+        // Display totals
+<span class="nc" id="L152">        BigDecimal subtotal = calculateSubtotal();</span>
+<span class="nc" id="L153">        BigDecimal total = subtotal;</span>
+        
+<span class="nc" id="L155">        System.out.printf(&quot;%56s %s %,11.2f\n&quot;, &quot;&quot;, &quot;Subtotal: &quot; + CURRENCY, subtotal);</span>
+<span class="nc" id="L156">        System.out.printf(&quot;%56s %s %,11.2f\n&quot;, &quot;&quot;, &quot;Total: &quot; + CURRENCY, total);</span>
+<span class="nc" id="L157">    }</span>
+    
+    /**
+     * Display available commands.
+     */
+    private void displayCommands() {
+<span class="nc" id="L163">        System.out.println(&quot;Commands: [CODE] Add item | [r] Remove item | [c] Checkout | [q] Quit&quot;);</span>
+<span class="nc" id="L164">    }</span>
+    
+    /**
+     * Handle adding an item by code.
+     */
+    private void handleAddItem(String itemCode) {
+        try {
+            // Search for item
+<span class="nc" id="L172">            Item item = facade.findItemByCode(itemCode.toUpperCase());</span>
+            
+<span class="nc bnc" id="L174" title="All 2 branches missed.">            if (item == null) {</span>
+<span class="nc" id="L175">                System.out.println(&quot;✗ Item not found: &quot; + itemCode);</span>
+<span class="nc" id="L176">                return;</span>
+            }
+            
+            // Display item details
+<span class="nc" id="L180">            System.out.println(&quot;Item Found: &quot; + item.getItemCode() + &quot; - &quot; + item.getItemName());</span>
+<span class="nc" id="L181">            System.out.printf(&quot;Price: %s %.2f\n&quot;, CURRENCY, item.getCurrentSellingPrice());</span>
+            
+            // Get available stock
+<span class="nc" id="L184">            int availableStock = facade.getCurrentStock(item.getItemCode());</span>
+<span class="nc" id="L185">            System.out.printf(&quot;Available Stock: %d units\n&quot;, availableStock);</span>
+            
+<span class="nc bnc" id="L187" title="All 2 branches missed.">            if (availableStock &lt;= 0) {</span>
+<span class="nc" id="L188">                System.out.println(&quot;✗ Item out of stock!&quot;);</span>
+<span class="nc" id="L189">                return;</span>
+            }
+            
+            // Get quantity
+<span class="nc" id="L193">            System.out.print(&quot;Enter quantity [1]: &quot;);</span>
+<span class="nc" id="L194">            String qtyInput = scanner.nextLine().trim();</span>
+<span class="nc bnc" id="L195" title="All 2 branches missed.">            int quantity = qtyInput.isEmpty() ? 1 : Integer.parseInt(qtyInput);</span>
+            
+<span class="nc bnc" id="L197" title="All 2 branches missed.">            if (quantity &lt;= 0) {</span>
+<span class="nc" id="L198">                System.out.println(&quot;✗ Invalid quantity!&quot;);</span>
+<span class="nc" id="L199">                return;</span>
+            }
+            
+<span class="nc bnc" id="L202" title="All 2 branches missed.">            if (quantity &gt; availableStock) {</span>
+<span class="nc" id="L203">                System.out.println(&quot;✗ Insufficient stock! Only &quot; + availableStock + &quot; units available.&quot;);</span>
+<span class="nc" id="L204">                return;</span>
+            }
+            
+            // Check if item already in cart
+<span class="nc" id="L208">            POSCartItem existingItem = findInCart(item.getItemCode());</span>
+<span class="nc bnc" id="L209" title="All 2 branches missed.">            if (existingItem != null) {</span>
+<span class="nc" id="L210">                int newQty = existingItem.quantity + quantity;</span>
+<span class="nc bnc" id="L211" title="All 2 branches missed.">                if (newQty &gt; availableStock) {</span>
+<span class="nc" id="L212">                    System.out.println(&quot;✗ Cannot add. Total would exceed available stock!&quot;);</span>
+<span class="nc" id="L213">                    return;</span>
+                }
+<span class="nc" id="L215">                existingItem.quantity = newQty;</span>
+<span class="nc" id="L216">                System.out.printf(&quot;✓ Updated: %d x %s @ %s %.2f\n&quot;,</span>
+<span class="nc" id="L217">                        existingItem.quantity, item.getItemName(), CURRENCY, item.getCurrentSellingPrice());</span>
+<span class="nc" id="L218">            } else {</span>
+<span class="nc" id="L219">                POSCartItem cartItem = new POSCartItem(item, quantity);</span>
+<span class="nc" id="L220">                cart.add(cartItem);</span>
+<span class="nc" id="L221">                System.out.printf(&quot;✓ Added: %d x %s @ %s %.2f\n&quot;,</span>
+<span class="nc" id="L222">                        quantity, item.getItemName(), CURRENCY, item.getCurrentSellingPrice());</span>
+            }
+            
+<span class="nc" id="L225">        } catch (NumberFormatException e) {</span>
+<span class="nc" id="L226">            System.out.println(&quot;✗ Invalid quantity!&quot;);</span>
+<span class="nc" id="L227">        } catch (Exception e) {</span>
+<span class="nc" id="L228">            System.out.println(&quot;✗ Error adding item: &quot; + e.getMessage());</span>
+<span class="nc" id="L229">            logger.error(&quot;Error adding item to cart&quot;, e);</span>
+<span class="nc" id="L230">        }</span>
+<span class="nc" id="L231">    }</span>
+    
+    /**
+     * Handle removing items from cart.
+     */
+    private void handleRemoveItem() {
+<span class="nc bnc" id="L237" title="All 2 branches missed.">        if (cart.isEmpty()) {</span>
+<span class="nc" id="L238">            System.out.println(&quot;✗ Cart is empty!&quot;);</span>
+<span class="nc" id="L239">            return;</span>
+        }
+        
+<span class="nc" id="L242">        System.out.println(&quot;\nRemove Item Options:&quot;);</span>
+<span class="nc" id="L243">        System.out.println(&quot;1. Remove by item number (position in cart)&quot;);</span>
+<span class="nc" id="L244">        System.out.println(&quot;2. Remove by product code&quot;);</span>
+<span class="nc" id="L245">        System.out.print(&quot;Select option [1-2]: &quot;);</span>
+        
+<span class="nc" id="L247">        String option = scanner.nextLine().trim();</span>
+        
+<span class="nc bnc" id="L249" title="All 2 branches missed.">        if (option.equals(&quot;1&quot;)) {</span>
+<span class="nc" id="L250">            removeByPosition();</span>
+<span class="nc bnc" id="L251" title="All 2 branches missed.">        } else if (option.equals(&quot;2&quot;)) {</span>
+<span class="nc" id="L252">            removeByCode();</span>
+        } else {
+<span class="nc" id="L254">            System.out.println(&quot;✗ Invalid option!&quot;);</span>
+        }
+<span class="nc" id="L256">    }</span>
+    
+    /**
+     * Remove item by position in cart.
+     */
+    private void removeByPosition() {
+<span class="nc" id="L262">        System.out.println(&quot;Current items:&quot;);</span>
+<span class="nc bnc" id="L263" title="All 2 branches missed.">        for (int i = 0; i &lt; cart.size(); i++) {</span>
+<span class="nc" id="L264">            POSCartItem item = cart.get(i);</span>
+<span class="nc" id="L265">            System.out.printf(&quot;%d. %s - %s (Qty: %d)\n&quot;,</span>
+<span class="nc" id="L266">                    i + 1, item.item.getItemCode(), item.item.getItemName(), item.quantity);</span>
+        }
+        
+<span class="nc" id="L269">        System.out.print(&quot;Remove item number [1-&quot; + cart.size() + &quot;]: &quot;);</span>
+        try {
+<span class="nc" id="L271">            int position = Integer.parseInt(scanner.nextLine().trim()) - 1;</span>
+            
+<span class="nc bnc" id="L273" title="All 4 branches missed.">            if (position &lt; 0 || position &gt;= cart.size()) {</span>
+<span class="nc" id="L274">                System.out.println(&quot;✗ Invalid item number!&quot;);</span>
+<span class="nc" id="L275">                return;</span>
+            }
+            
+<span class="nc" id="L278">            POSCartItem item = cart.get(position);</span>
+            
+<span class="nc" id="L280">            System.out.println(&quot;Select removal type:&quot;);</span>
+<span class="nc" id="L281">            System.out.println(&quot;1. Remove all quantities (&quot; + item.quantity + &quot; units)&quot;);</span>
+<span class="nc" id="L282">            System.out.println(&quot;2. Remove specific quantity&quot;);</span>
+<span class="nc" id="L283">            System.out.print(&quot;Select [1-2]: &quot;);</span>
+            
+<span class="nc" id="L285">            String removeType = scanner.nextLine().trim();</span>
+            
+<span class="nc bnc" id="L287" title="All 2 branches missed.">            if (removeType.equals(&quot;1&quot;)) {</span>
+<span class="nc" id="L288">                cart.remove(position);</span>
+<span class="nc" id="L289">                System.out.printf(&quot;✓ Removed: %s\n&quot;, item.item.getItemName());</span>
+<span class="nc bnc" id="L290" title="All 2 branches missed.">            } else if (removeType.equals(&quot;2&quot;)) {</span>
+<span class="nc" id="L291">                System.out.print(&quot;Enter quantity to remove [1-&quot; + item.quantity + &quot;]: &quot;);</span>
+<span class="nc" id="L292">                int qtyToRemove = Integer.parseInt(scanner.nextLine().trim());</span>
+                
+<span class="nc bnc" id="L294" title="All 4 branches missed.">                if (qtyToRemove &lt;= 0 || qtyToRemove &gt; item.quantity) {</span>
+<span class="nc" id="L295">                    System.out.println(&quot;✗ Invalid quantity!&quot;);</span>
+<span class="nc" id="L296">                    return;</span>
+                }
+                
+<span class="nc" id="L299">                item.quantity -= qtyToRemove;</span>
+<span class="nc" id="L300">                System.out.printf(&quot;✓ Removed: %d x %s\n&quot;, qtyToRemove, item.item.getItemName());</span>
+                
+<span class="nc bnc" id="L302" title="All 2 branches missed.">                if (item.quantity &gt; 0) {</span>
+<span class="nc" id="L303">                    System.out.printf(&quot;✓ Remaining: %d x %s\n&quot;, item.quantity, item.item.getItemName());</span>
+                } else {
+<span class="nc" id="L305">                    cart.remove(position);</span>
+                }
+<span class="nc" id="L307">            } else {</span>
+<span class="nc" id="L308">                System.out.println(&quot;✗ Invalid option!&quot;);</span>
+            }
+            
+<span class="nc" id="L311">        } catch (NumberFormatException e) {</span>
+<span class="nc" id="L312">            System.out.println(&quot;✗ Invalid input!&quot;);</span>
+<span class="nc" id="L313">        }</span>
+<span class="nc" id="L314">    }</span>
+    
+    /**
+     * Remove item by code.
+     */
+    private void removeByCode() {
+<span class="nc" id="L320">        System.out.print(&quot;Enter product code: &quot;);</span>
+<span class="nc" id="L321">        String code = scanner.nextLine().trim().toUpperCase();</span>
+        
+<span class="nc" id="L323">        POSCartItem item = findInCart(code);</span>
+<span class="nc bnc" id="L324" title="All 2 branches missed.">        if (item == null) {</span>
+<span class="nc" id="L325">            System.out.println(&quot;✗ Item not found in cart!&quot;);</span>
+<span class="nc" id="L326">            return;</span>
+        }
+        
+<span class="nc" id="L329">        cart.remove(item);</span>
+<span class="nc" id="L330">        System.out.printf(&quot;✓ Removed: %s\n&quot;, item.item.getItemName());</span>
+<span class="nc" id="L331">    }</span>
+    
+    /**
+     * Handle checkout process.
+     */
+    private boolean handleCheckout() {
+<span class="nc bnc" id="L337" title="All 2 branches missed.">        if (cart.isEmpty()) {</span>
+<span class="nc" id="L338">            System.out.println(&quot;✗ Cannot checkout with empty cart!&quot;);</span>
+<span class="nc" id="L339">            return false;</span>
+        }
+        
+        try {
+<span class="nc" id="L343">            System.out.println(&quot;\n&quot; + &quot;=&quot;.repeat(71));</span>
+<span class="nc" id="L344">            System.out.println(centerText(&quot;CHECKOUT&quot;, 71));</span>
+<span class="nc" id="L345">            System.out.println(&quot;=&quot;.repeat(71));</span>
+<span class="nc" id="L346">            System.out.printf(&quot;Transaction: %-35s Date: %s\n&quot;,</span>
+<span class="nc" id="L347">                    transactionId, LocalDateTime.now().format(dateTimeFormatter));</span>
+            
+            // Display final bill
+<span class="nc" id="L350">            displayFinalBill();</span>
+            
+            // Add items to bill
+<span class="nc bnc" id="L353" title="All 2 branches missed.">            for (POSCartItem cartItem : cart) {</span>
+<span class="nc" id="L354">                facade.addItemToBill(currentBill.getBillId(), cartItem.item, cartItem.quantity);</span>
+<span class="nc" id="L355">            }</span>
+            
+            // Finalize bill
+<span class="nc" id="L358">            currentBill = facade.finalizeBill(currentBill.getBillId());</span>
+            
+            // Process payment
+<span class="nc" id="L361">            BigDecimal total = calculateTotal();</span>
+<span class="nc" id="L362">            processPayment(total);</span>
+            
+<span class="nc" id="L364">            System.out.println(&quot;\n✓ Transaction completed successfully!&quot;);</span>
+<span class="nc" id="L365">            System.out.println(&quot;✓ Bill saved: &quot; + currentBill.getSerialNo());</span>
+            
+            // Ask to start new transaction
+<span class="nc" id="L368">            System.out.print(&quot;\nStart new transaction? [y/n]: &quot;);</span>
+<span class="nc" id="L369">            String response = scanner.nextLine().trim().toLowerCase();</span>
+            
+<span class="nc bnc" id="L371" title="All 2 branches missed.">            if (response.equals(&quot;y&quot;)) {</span>
+<span class="nc" id="L372">                cart.clear();</span>
+<span class="nc" id="L373">                generateTransactionId();</span>
+<span class="nc" id="L374">                currentBill = facade.createBill(BillType.STORE, null);</span>
+<span class="nc" id="L375">                return false; // Continue POS</span>
+            }
+            
+<span class="nc" id="L378">            return true; // Exit POS</span>
+            
+<span class="nc" id="L380">        } catch (Exception e) {</span>
+<span class="nc" id="L381">            System.out.println(&quot;✗ Checkout failed: &quot; + e.getMessage());</span>
+<span class="nc" id="L382">            logger.error(&quot;Checkout failed&quot;, e);</span>
+<span class="nc" id="L383">            return false;</span>
+        }
+    }
+    
+    /**
+     * Display final bill before payment.
+     */
+    private void displayFinalBill() {
+<span class="nc" id="L391">        System.out.println(&quot;\nFINAL BILL:&quot;);</span>
+<span class="nc" id="L392">        System.out.println(&quot;┌─────────┬──────────────────────────────┬─────┬─────────┬─────────────┐&quot;);</span>
+<span class="nc" id="L393">        System.out.println(&quot;│ Code    │ Item Name                    │ Qty │ Price   │ Total       │&quot;);</span>
+<span class="nc" id="L394">        System.out.println(&quot;├─────────┼──────────────────────────────┼─────┼─────────┼─────────────┤&quot;);</span>
+        
+<span class="nc bnc" id="L396" title="All 2 branches missed.">        for (POSCartItem cartItem : cart) {</span>
+<span class="nc" id="L397">            String code = padRight(cartItem.item.getItemCode(), 7);</span>
+<span class="nc" id="L398">            String name = padRight(truncate(cartItem.item.getItemName(), 28), 28);</span>
+<span class="nc" id="L399">            String qty = String.format(&quot;%3d&quot;, cartItem.quantity);</span>
+<span class="nc" id="L400">            String price = String.format(&quot;%7.2f&quot;, cartItem.item.getCurrentSellingPrice());</span>
+<span class="nc" id="L401">            String total = String.format(&quot;%11.2f&quot;, cartItem.getTotal());</span>
+            
+<span class="nc" id="L403">            System.out.printf(&quot;│ %-7s │ %-28s │ %3s │ %7s │ %11s │\n&quot;,</span>
+                    code, name, qty, price, total);
+<span class="nc" id="L405">        }</span>
+        
+<span class="nc" id="L407">        System.out.println(&quot;└─────────┴──────────────────────────────┴─────┴─────────┴─────────────┘&quot;);</span>
+        
+<span class="nc" id="L409">        BigDecimal subtotal = calculateSubtotal();</span>
+<span class="nc" id="L410">        BigDecimal vat = subtotal.multiply(VAT_RATE).setScale(2, RoundingMode.HALF_UP);</span>
+<span class="nc" id="L411">        BigDecimal total = subtotal.add(vat);</span>
+        
+<span class="nc" id="L413">        System.out.printf(&quot;%50s %s %,11.2f\n&quot;, &quot;&quot;, &quot;Subtotal: &quot; + CURRENCY, subtotal);</span>
+<span class="nc" id="L414">        System.out.printf(&quot;%50s %s %,11.2f\n&quot;, &quot;&quot;, &quot;VAT (10%): &quot; + CURRENCY, vat);</span>
+<span class="nc" id="L415">        System.out.printf(&quot;%50s %s %,11.2f\n&quot;, &quot;&quot;, &quot;TOTAL AMOUNT: &quot; + CURRENCY, total);</span>
+<span class="nc" id="L416">    }</span>
+    
+    /**
+     * Process payment.
+     */
+    private void processPayment(BigDecimal total) {
+<span class="nc" id="L422">        System.out.println(&quot;\nPayment (Cash Only):&quot;);</span>
+<span class="nc" id="L423">        System.out.print(&quot;Enter cash received: &quot;);</span>
+        
+        try {
+<span class="nc" id="L426">            BigDecimal cashReceived = new BigDecimal(scanner.nextLine().trim());</span>
+            
+<span class="nc bnc" id="L428" title="All 2 branches missed.">            if (cashReceived.compareTo(total) &lt; 0) {</span>
+<span class="nc" id="L429">                System.out.println(&quot;✗ Insufficient payment!&quot;);</span>
+<span class="nc" id="L430">                processPayment(total); // Retry</span>
+<span class="nc" id="L431">                return;</span>
+            }
+            
+<span class="nc" id="L434">            BigDecimal change = cashReceived.subtract(total);</span>
+            
+<span class="nc" id="L436">            System.out.printf(&quot;%50s %s %,11.2f\n&quot;, &quot;&quot;, &quot;Cash Received: &quot; + CURRENCY, cashReceived);</span>
+<span class="nc" id="L437">            System.out.printf(&quot;%50s %s %,11.2f\n&quot;, &quot;&quot;, &quot;Change Return: &quot; + CURRENCY, change);</span>
+            
+<span class="nc" id="L439">            System.out.print(&quot;\nConfirm transaction? [y/n]: &quot;);</span>
+<span class="nc" id="L440">            String confirm = scanner.nextLine().trim().toLowerCase();</span>
+            
+<span class="nc bnc" id="L442" title="All 2 branches missed.">            if (!confirm.equals(&quot;y&quot;)) {</span>
+<span class="nc" id="L443">                System.out.println(&quot;✗ Transaction cancelled!&quot;);</span>
+<span class="nc" id="L444">                throw new RuntimeException(&quot;Transaction cancelled by user&quot;);</span>
+            }
+            
+            // Process payment through facade
+<span class="nc" id="L448">            facade.processCashPayment(currentBill.getBillId(), cashReceived);</span>
+            
+<span class="nc" id="L450">            System.out.println(&quot;✓ Payment processed successfully&quot;);</span>
+<span class="nc" id="L451">            System.out.println(&quot;✓ Stock updated&quot;);</span>
+            
+<span class="nc" id="L453">        } catch (NumberFormatException e) {</span>
+<span class="nc" id="L454">            System.out.println(&quot;✗ Invalid amount!&quot;);</span>
+<span class="nc" id="L455">            processPayment(total); // Retry</span>
+<span class="nc" id="L456">        }</span>
+<span class="nc" id="L457">    }</span>
+    
+    /**
+     * Handle quit command.
+     */
+    private boolean handleQuit() {
+<span class="nc bnc" id="L463" title="All 2 branches missed.">        if (!cart.isEmpty()) {</span>
+<span class="nc" id="L464">            System.out.print(&quot;Cart has items. Are you sure you want to quit? [y/n]: &quot;);</span>
+<span class="nc" id="L465">            String confirm = scanner.nextLine().trim().toLowerCase();</span>
+            
+<span class="nc bnc" id="L467" title="All 2 branches missed.">            if (!confirm.equals(&quot;y&quot;)) {</span>
+<span class="nc" id="L468">                return true; // Continue POS</span>
+            }
+            
+            // Cancel bill if exists
+<span class="nc bnc" id="L472" title="All 2 branches missed.">            if (currentBill != null) {</span>
+                try {
+<span class="nc" id="L474">                    facade.cancelBill(currentBill.getBillId());</span>
+<span class="nc" id="L475">                } catch (Exception e) {</span>
+<span class="nc" id="L476">                    logger.error(&quot;Error cancelling bill on quit&quot;, e);</span>
+<span class="nc" id="L477">                }</span>
+            }
+        }
+        
+<span class="nc" id="L481">        System.out.println(&quot;✓ Exiting POS Terminal&quot;);</span>
+<span class="nc" id="L482">        return false; // Exit POS</span>
+    }
+    
+    /**
+     * Calculate subtotal of cart.
+     */
+    private BigDecimal calculateSubtotal() {
+<span class="nc" id="L489">        BigDecimal subtotal = BigDecimal.ZERO;</span>
+<span class="nc bnc" id="L490" title="All 2 branches missed.">        for (POSCartItem item : cart) {</span>
+<span class="nc" id="L491">            subtotal = subtotal.add(item.getTotal());</span>
+<span class="nc" id="L492">        }</span>
+<span class="nc" id="L493">        return subtotal.setScale(2, RoundingMode.HALF_UP);</span>
+    }
+    
+    /**
+     * Calculate total including VAT.
+     */
+    private BigDecimal calculateTotal() {
+<span class="nc" id="L500">        BigDecimal subtotal = calculateSubtotal();</span>
+<span class="nc" id="L501">        BigDecimal vat = subtotal.multiply(VAT_RATE);</span>
+<span class="nc" id="L502">        return subtotal.add(vat).setScale(2, RoundingMode.HALF_UP);</span>
+    }
+    
+    /**
+     * Find item in cart by code.
+     */
+    private POSCartItem findInCart(String itemCode) {
+<span class="nc bnc" id="L509" title="All 2 branches missed.">        for (POSCartItem item : cart) {</span>
+<span class="nc bnc" id="L510" title="All 2 branches missed.">            if (item.item.getItemCode().equalsIgnoreCase(itemCode)) {</span>
+<span class="nc" id="L511">                return item;</span>
+            }
+<span class="nc" id="L513">        }</span>
+<span class="nc" id="L514">        return null;</span>
+    }
+    
+    /**
+     * Helper method to center text.
+     */
+    private String centerText(String text, int width) {
+<span class="nc" id="L521">        int padding = (width - text.length()) / 2;</span>
+<span class="nc" id="L522">        return &quot; &quot;.repeat(Math.max(0, padding)) + text + &quot; &quot;.repeat(Math.max(0, width - text.length() - padding));</span>
+    }
+    
+    /**
+     * Helper method to pad right.
+     */
+    private String padRight(String text, int length) {
+<span class="nc bnc" id="L529" title="All 2 branches missed.">        if (text.length() &gt;= length) {</span>
+<span class="nc" id="L530">            return text.substring(0, length);</span>
+        }
+<span class="nc" id="L532">        return text + &quot; &quot;.repeat(length - text.length());</span>
+    }
+    
+    /**
+     * Helper method to truncate text.
+     */
+    private String truncate(String text, int maxLength) {
+<span class="nc bnc" id="L539" title="All 2 branches missed.">        if (text.length() &lt;= maxLength) {</span>
+<span class="nc" id="L540">            return text;</span>
+        }
+<span class="nc" id="L542">        return text.substring(0, maxLength - 3) + &quot;...&quot;;</span>
+    }
+    
+    @Override
+    public String getName() {
+<span class="nc" id="L547">        return &quot;POS Terminal&quot;;</span>
+    }
+    
+    @Override
+    public String getDescription() {
+<span class="nc" id="L552">        return &quot;Professional point-of-sale terminal for store purchases&quot;;</span>
+    }
+    
+    /**
+     * Inner class to represent cart items.
+     */
+    private static class POSCartItem {
+        Item item;
+        int quantity;
+        
+<span class="nc" id="L562">        POSCartItem(Item item, int quantity) {</span>
+<span class="nc" id="L563">            this.item = item;</span>
+<span class="nc" id="L564">            this.quantity = quantity;</span>
+<span class="nc" id="L565">        }</span>
+        
+        BigDecimal getTotal() {
+<span class="nc" id="L568">            return item.getCurrentSellingPrice()</span>
+<span class="nc" id="L569">                    .multiply(new BigDecimal(quantity))</span>
+<span class="nc" id="L570">                    .setScale(2, RoundingMode.HALF_UP);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

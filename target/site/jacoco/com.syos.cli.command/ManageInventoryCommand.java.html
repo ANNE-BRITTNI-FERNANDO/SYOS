@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ManageInventoryCommand.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.cli.command</a> &gt; <span class="el_source">ManageInventoryCommand.java</span></div><h1>ManageInventoryCommand.java</h1><pre class="source lang-java linenums">package com.syos.cli.command;
+
+import com.syos.facade.SyosSystemFacade;
+import com.syos.model.Batch;
+import com.syos.model.Item;
+import com.syos.util.ApplicationLogger;
+
+import java.util.List;
+import java.util.Scanner;
+
+/**
+ * Command for managing inventory.
+ * Implements Command Pattern.
+ */
+public class ManageInventoryCommand implements Command {
+    
+<span class="nc" id="L17">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final SyosSystemFacade facade;
+    private final Scanner scanner;
+    
+<span class="nc" id="L21">    public ManageInventoryCommand(SyosSystemFacade facade, Scanner scanner) {</span>
+<span class="nc" id="L22">        this.facade = facade;</span>
+<span class="nc" id="L23">        this.scanner = scanner;</span>
+<span class="nc" id="L24">    }</span>
+    
+    @Override
+    public void execute() {
+<span class="nc" id="L28">        System.out.println(&quot;\n&quot; + &quot;=&quot;.repeat(60));</span>
+<span class="nc" id="L29">        System.out.println(&quot;                INVENTORY MANAGEMENT&quot;);</span>
+<span class="nc" id="L30">        System.out.println(&quot;=&quot;.repeat(60));</span>
+        
+        try {
+<span class="nc bnc" id="L33" title="All 2 branches missed.">            if (!facade.isLoggedIn()) {</span>
+<span class="nc" id="L34">                System.out.println(&quot;✗ You must be logged in to manage inventory.&quot;);</span>
+<span class="nc" id="L35">                return;</span>
+            }
+            
+<span class="nc" id="L38">            System.out.println(&quot;\nSelect Action:&quot;);</span>
+<span class="nc" id="L39">            System.out.println(&quot;1. View Reorder Alerts&quot;);</span>
+<span class="nc" id="L40">            System.out.println(&quot;2. View Expiring Items&quot;);</span>
+<span class="nc" id="L41">            System.out.println(&quot;3. Switch to FIFO Strategy&quot;);</span>
+<span class="nc" id="L42">            System.out.println(&quot;4. Switch to Expiry-Based Strategy&quot;);</span>
+<span class="nc" id="L43">            System.out.print(&quot;Choice: &quot;);</span>
+            
+<span class="nc" id="L45">            int choice = Integer.parseInt(scanner.nextLine().trim());</span>
+            
+<span class="nc bnc" id="L47" title="All 5 branches missed.">            switch (choice) {</span>
+                case 1:
+<span class="nc" id="L49">                    viewReorderAlerts();</span>
+<span class="nc" id="L50">                    break;</span>
+                case 2:
+<span class="nc" id="L52">                    viewExpiringItems();</span>
+<span class="nc" id="L53">                    break;</span>
+                case 3:
+<span class="nc" id="L55">                    facade.useFIFOStrategy();</span>
+<span class="nc" id="L56">                    System.out.println(&quot;\n✓ Switched to FIFO restocking strategy&quot;);</span>
+<span class="nc" id="L57">                    break;</span>
+                case 4:
+<span class="nc" id="L59">                    facade.useExpiryBasedStrategy();</span>
+<span class="nc" id="L60">                    System.out.println(&quot;\n✓ Switched to expiry-based restocking strategy&quot;);</span>
+<span class="nc" id="L61">                    break;</span>
+                default:
+<span class="nc" id="L63">                    System.out.println(&quot;✗ Invalid choice&quot;);</span>
+            }
+            
+<span class="nc" id="L66">        } catch (NumberFormatException e) {</span>
+<span class="nc" id="L67">            System.out.println(&quot;\n✗ Invalid input. Please enter valid numbers.&quot;);</span>
+<span class="nc" id="L68">        } catch (Exception e) {</span>
+<span class="nc" id="L69">            System.out.println(&quot;\n✗ Error managing inventory: &quot; + e.getMessage());</span>
+<span class="nc" id="L70">            logger.error(&quot;Error managing inventory&quot;, e);</span>
+<span class="nc" id="L71">        }</span>
+        
+<span class="nc" id="L73">        System.out.println(&quot;=&quot;.repeat(60));</span>
+<span class="nc" id="L74">    }</span>
+    
+    private void viewReorderAlerts() {
+<span class="nc" id="L77">        List&lt;Item&gt; itemsNeedingReorder = facade.getItemsNeedingReorder();</span>
+        
+<span class="nc bnc" id="L79" title="All 2 branches missed.">        if (itemsNeedingReorder.isEmpty()) {</span>
+<span class="nc" id="L80">            System.out.println(&quot;\n✓ All items are adequately stocked!&quot;);</span>
+        } else {
+<span class="nc" id="L82">            System.out.println(&quot;\n⚠️  REORDER ALERTS:&quot;);</span>
+<span class="nc" id="L83">            System.out.println(&quot;-&quot;.repeat(60));</span>
+<span class="nc" id="L84">            System.out.println(String.format(&quot;%-10s %-30s %-15s %-15s&quot;,</span>
+                    &quot;Item ID&quot;, &quot;Item Name&quot;, &quot;Current Stock&quot;, &quot;Reorder Level&quot;));
+<span class="nc" id="L86">            System.out.println(&quot;-&quot;.repeat(60));</span>
+            
+<span class="nc bnc" id="L88" title="All 2 branches missed.">            for (Item item : itemsNeedingReorder) {</span>
+<span class="nc" id="L89">                int currentStock = facade.getCurrentStock(item.getItemCode());</span>
+<span class="nc" id="L90">                System.out.println(String.format(&quot;%-10s %-30s %-15d %-15d&quot;,</span>
+<span class="nc" id="L91">                        item.getItemCode(), item.getItemName(),</span>
+<span class="nc" id="L92">                        currentStock, item.getReorderLevel()));</span>
+<span class="nc" id="L93">            }</span>
+        }
+<span class="nc" id="L95">    }</span>
+    
+    private void viewExpiringItems() {
+<span class="nc" id="L98">        System.out.print(&quot;\nEnter days threshold (e.g., 7 for items expiring in next 7 days): &quot;);</span>
+<span class="nc" id="L99">        int days = Integer.parseInt(scanner.nextLine().trim());</span>
+        
+<span class="nc" id="L101">        List&lt;Batch&gt; expiringBatches = facade.getBatchesExpiringSoon(days);</span>
+        
+<span class="nc bnc" id="L103" title="All 2 branches missed.">        if (expiringBatches.isEmpty()) {</span>
+<span class="nc" id="L104">            System.out.println(&quot;\n✓ No items expiring in the next &quot; + days + &quot; days&quot;);</span>
+        } else {
+<span class="nc" id="L106">            System.out.println(&quot;\n⚠️  EXPIRING ITEMS (Next &quot; + days + &quot; days):&quot;);</span>
+<span class="nc" id="L107">            System.out.println(&quot;-&quot;.repeat(60));</span>
+<span class="nc" id="L108">            System.out.println(String.format(&quot;%-10s %-30s %-15s %-15s&quot;,</span>
+                    &quot;Batch ID&quot;, &quot;Item Name&quot;, &quot;Stock&quot;, &quot;Expiry Date&quot;));
+<span class="nc" id="L110">            System.out.println(&quot;-&quot;.repeat(60));</span>
+            
+<span class="nc bnc" id="L112" title="All 2 branches missed.">            for (Batch batch : expiringBatches) {</span>
+<span class="nc" id="L113">                System.out.println(String.format(&quot;%-10d %-30s %-15d %-15s&quot;,</span>
+<span class="nc" id="L114">                        batch.getBatchId(), batch.getItem().getItemName(),</span>
+<span class="nc" id="L115">                        batch.getCurrentStock(), batch.getExpiryDate()));</span>
+<span class="nc" id="L116">            }</span>
+        }
+<span class="nc" id="L118">    }</span>
+    
+    @Override
+    public String getName() {
+<span class="nc" id="L122">        return &quot;Manage Inventory&quot;;</span>
+    }
+    
+    @Override
+    public String getDescription() {
+<span class="nc" id="L127">        return &quot;View stock alerts and manage inventory settings&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

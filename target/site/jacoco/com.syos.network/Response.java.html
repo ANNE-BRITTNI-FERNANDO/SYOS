@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Response.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.network</a> &gt; <span class="el_source">Response.java</span></div><h1>Response.java</h1><pre class="source lang-java linenums">package com.syos.network;
+
+import java.io.Serializable;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Response object for client-server communication.
+ * Represents a response sent from server to client.
+ * 
+ * Clean Architecture: Part of Interface Adapters layer
+ */
+public class Response implements Serializable {
+    private static final long serialVersionUID = 1L;
+    
+    private String requestId;
+    private ResponseStatus status;
+    private String message;
+    private Map&lt;String, Object&gt; data;
+    private String errorCode;
+    private long timestamp;
+    
+<span class="fc" id="L23">    public Response() {</span>
+<span class="fc" id="L24">        this.data = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L25">        this.timestamp = System.currentTimeMillis();</span>
+<span class="fc" id="L26">    }</span>
+    
+    public Response(String requestId, ResponseStatus status) {
+<span class="fc" id="L29">        this();</span>
+<span class="fc" id="L30">        this.requestId = requestId;</span>
+<span class="fc" id="L31">        this.status = status;</span>
+<span class="fc" id="L32">    }</span>
+    
+    public static Response success(String requestId) {
+<span class="fc" id="L35">        return new Response(requestId, ResponseStatus.SUCCESS);</span>
+    }
+    
+    public static Response error(String requestId, String message) {
+<span class="fc" id="L39">        Response response = new Response(requestId, ResponseStatus.ERROR);</span>
+<span class="fc" id="L40">        response.setMessage(message);</span>
+<span class="fc" id="L41">        return response;</span>
+    }
+    
+    public static Response error(String requestId, String message, String errorCode) {
+<span class="fc" id="L45">        Response response = error(requestId, message);</span>
+<span class="fc" id="L46">        response.setErrorCode(errorCode);</span>
+<span class="fc" id="L47">        return response;</span>
+    }
+    
+    // Getters and setters
+    public String getRequestId() {
+<span class="fc" id="L52">        return requestId;</span>
+    }
+    
+    public void setRequestId(String requestId) {
+<span class="nc" id="L56">        this.requestId = requestId;</span>
+<span class="nc" id="L57">    }</span>
+    
+    public ResponseStatus getStatus() {
+<span class="fc" id="L60">        return status;</span>
+    }
+    
+    public void setStatus(ResponseStatus status) {
+<span class="nc" id="L64">        this.status = status;</span>
+<span class="nc" id="L65">    }</span>
+    
+    public String getMessage() {
+<span class="fc" id="L68">        return message;</span>
+    }
+    
+    public void setMessage(String message) {
+<span class="fc" id="L72">        this.message = message;</span>
+<span class="fc" id="L73">    }</span>
+    
+    public Map&lt;String, Object&gt; getData() {
+<span class="fc" id="L76">        return data;</span>
+    }
+    
+    public void setData(Map&lt;String, Object&gt; data) {
+<span class="nc" id="L80">        this.data = data;</span>
+<span class="nc" id="L81">    }</span>
+    
+    public void addData(String key, Object value) {
+<span class="fc" id="L84">        this.data.put(key, value);</span>
+<span class="fc" id="L85">    }</span>
+    
+    public Object getData(String key) {
+<span class="nc" id="L88">        return data.get(key);</span>
+    }
+    
+    public String getErrorCode() {
+<span class="fc" id="L92">        return errorCode;</span>
+    }
+    
+    public void setErrorCode(String errorCode) {
+<span class="fc" id="L96">        this.errorCode = errorCode;</span>
+<span class="fc" id="L97">    }</span>
+    
+    public long getTimestamp() {
+<span class="fc" id="L100">        return timestamp;</span>
+    }
+    
+    public void setTimestamp(long timestamp) {
+<span class="nc" id="L104">        this.timestamp = timestamp;</span>
+<span class="nc" id="L105">    }</span>
+    
+    public boolean isSuccess() {
+<span class="nc bnc" id="L108" title="All 2 branches missed.">        return status == ResponseStatus.SUCCESS;</span>
+    }
+    
+    @Override
+    public String toString() {
+<span class="nc" id="L113">        return String.format(&quot;Response[id=%s, status=%s, message=%s]&quot;,</span>
+                requestId, status, message);
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

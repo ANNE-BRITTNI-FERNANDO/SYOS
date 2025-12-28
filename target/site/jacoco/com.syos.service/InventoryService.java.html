@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InventoryService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.service</a> &gt; <span class="el_source">InventoryService.java</span></div><h1>InventoryService.java</h1><pre class="source lang-java linenums">package com.syos.service;
+
+import com.syos.exception.InsufficientStockException;
+import com.syos.exception.ResourceNotFoundException;
+import com.syos.exception.ValidationException;
+import com.syos.model.Batch;
+import com.syos.model.Item;
+import com.syos.repository.BatchRepository;
+import com.syos.repository.ItemRepository;
+import com.syos.service.observer.StockObserver;
+import com.syos.service.strategy.RestockingStrategy;
+import com.syos.util.ApplicationLogger;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Service for inventory management operations.
+ * Handles stock tracking, batch management, and reorder alerts.
+ * Implements Observer Pattern for stock monitoring.
+ * Implements Strategy Pattern for restocking algorithms.
+ */
+public class InventoryService {
+    
+<span class="fc" id="L27">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final ItemRepository itemRepository;
+    private final BatchRepository batchRepository;
+    private final List&lt;StockObserver&gt; observers;
+    private RestockingStrategy restockingStrategy;
+    
+    /**
+     * Constructor with dependency injection.
+     * @param itemRepository repository for item data access
+     * @param batchRepository repository for batch data access
+     * @param restockingStrategy strategy for batch selection
+     */
+    public InventoryService(ItemRepository itemRepository, BatchRepository batchRepository,
+<span class="nc" id="L40">                           RestockingStrategy restockingStrategy) {</span>
+<span class="nc" id="L41">        this.itemRepository = itemRepository;</span>
+<span class="nc" id="L42">        this.batchRepository = batchRepository;</span>
+<span class="nc" id="L43">        this.restockingStrategy = restockingStrategy;</span>
+<span class="nc" id="L44">        this.observers = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L45">    }</span>
+    
+    /**
+     * Add a stock observer.
+     * @param observer observer to add
+     */
+    public void addObserver(StockObserver observer) {
+<span class="nc bnc" id="L52" title="All 2 branches missed.">        if (!observers.contains(observer)) {</span>
+<span class="nc" id="L53">            observers.add(observer);</span>
+<span class="nc" id="L54">            logger.debug(&quot;Added stock observer: {}&quot;, observer.getObserverName());</span>
+        }
+<span class="nc" id="L56">    }</span>
+    
+    /**
+     * Remove a stock observer.
+     * @param observer observer to remove
+     */
+    public void removeObserver(StockObserver observer) {
+<span class="nc" id="L63">        observers.remove(observer);</span>
+<span class="nc" id="L64">        logger.debug(&quot;Removed stock observer: {}&quot;, observer.getObserverName());</span>
+<span class="nc" id="L65">    }</span>
+    
+    /**
+     * Notify all observers of stock change.
+     * @param item item whose stock changed
+     * @param currentStock current stock quantity
+     */
+    private void notifyObservers(Item item, int currentStock) {
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        for (StockObserver observer : observers) {</span>
+<span class="nc" id="L74">            observer.update(item, currentStock);</span>
+<span class="nc" id="L75">        }</span>
+<span class="nc" id="L76">    }</span>
+    
+    /**
+     * Set the restocking strategy.
+     * @param restockingStrategy new strategy
+     */
+    public void setRestockingStrategy(RestockingStrategy restockingStrategy) {
+<span class="nc" id="L83">        this.restockingStrategy = restockingStrategy;</span>
+<span class="nc" id="L84">        logger.info(&quot;Restocking strategy changed to: {}&quot;, restockingStrategy.getStrategyName());</span>
+<span class="nc" id="L85">    }</span>
+    
+    /**
+     * Find item by code.
+     * @param itemCode item code
+     * @return Optional containing item if found
+     */
+    public java.util.Optional&lt;Item&gt; findItemByCode(String itemCode) {
+<span class="nc" id="L93">        return itemRepository.findByCode(itemCode);</span>
+    }
+    
+    /**
+     * Search items by name (partial match).
+     * @param searchTerm search term
+     * @return list of matching items
+     */
+    public List&lt;Item&gt; searchItemsByName(String searchTerm) {
+<span class="nc" id="L102">        return itemRepository.findByNameContaining(searchTerm);</span>
+    }
+    
+    /**
+     * Get all items in stock.
+     * @return list of items with available stock
+     */
+    public List&lt;Item&gt; getAllItemsInStock() {
+<span class="nc" id="L110">        return itemRepository.findInStock();</span>
+    }
+    
+    /**
+     * Get all items (including out of stock).
+     * @return list of all items
+     */
+    public List&lt;Item&gt; getAllItems() {
+<span class="nc" id="L118">        return itemRepository.findAll();</span>
+    }
+    
+    /**
+     * Get inventory with stock breakdown by location.
+     * Returns data showing total stock, store stock, warehouse stock, and online stock per item.
+     * 
+     * @return list of maps containing inventory data with location breakdown
+     */
+    public List&lt;java.util.Map&lt;String, Object&gt;&gt; getInventoryWithLocations() {
+<span class="nc" id="L128">        List&lt;Item&gt; allItems = itemRepository.findAll();</span>
+<span class="nc" id="L129">        List&lt;java.util.Map&lt;String, Object&gt;&gt; inventoryData = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc bnc" id="L131" title="All 2 branches missed.">        for (Item item : allItems) {</span>
+<span class="nc" id="L132">            java.util.Map&lt;String, Object&gt; itemData = new java.util.HashMap&lt;&gt;();</span>
+<span class="nc" id="L133">            itemData.put(&quot;itemCode&quot;, item.getItemCode());</span>
+<span class="nc" id="L134">            itemData.put(&quot;itemName&quot;, item.getItemName());</span>
+<span class="nc" id="L135">            itemData.put(&quot;reorderLevel&quot;, item.getReorderLevel());</span>
+            
+<span class="nc" id="L137">            int totalStock = 0;</span>
+<span class="nc" id="L138">            int storeStock = 0;</span>
+<span class="nc" id="L139">            int warehouseStock = 0;</span>
+<span class="nc" id="L140">            int onlineStock = 0;</span>
+            
+            try {
+                // Get batches for this item - may not exist for new items
+<span class="nc" id="L144">                List&lt;Batch&gt; batches = batchRepository.findByItemCode(item.getItemCode());</span>
+                
+<span class="nc bnc" id="L146" title="All 2 branches missed.">                for (Batch batch : batches) {</span>
+<span class="nc" id="L147">                    int batchStock = batch.getCurrentStock();</span>
+<span class="nc" id="L148">                    totalStock += batchStock;</span>
+                    
+                    // Categorize by location type (location IDs: 1-3 main, 4-7 shelves)
+<span class="nc" id="L151">                    Integer locationId = batch.getLocationId();</span>
+<span class="nc bnc" id="L152" title="All 2 branches missed.">                    if (locationId != null) {</span>
+<span class="nc bnc" id="L153" title="All 6 branches missed.">                        if (locationId == 1 || (locationId &gt;= 4 &amp;&amp; locationId &lt;= 7)) {</span>
+                            // Main Store Shelf or specific shelves (A1-B2) = Store
+<span class="nc" id="L155">                            storeStock += batchStock;</span>
+<span class="nc bnc" id="L156" title="All 2 branches missed.">                        } else if (locationId == 2) {</span>
+                            // Store Warehouse
+<span class="nc" id="L158">                            warehouseStock += batchStock;</span>
+<span class="nc bnc" id="L159" title="All 2 branches missed.">                        } else if (locationId == 3) {</span>
+                            // Online Warehouse
+<span class="nc" id="L161">                            onlineStock += batchStock;</span>
+                        }
+                    }
+<span class="nc" id="L164">                }</span>
+<span class="nc" id="L165">            } catch (Exception e) {</span>
+                // No batches found for this item (new item with no stock yet)
+<span class="nc" id="L167">                logger.debug(&quot;No batches found for item: {} - {}&quot;, item.getItemCode(), e.getMessage());</span>
+<span class="nc" id="L168">            }</span>
+            
+<span class="nc" id="L170">            itemData.put(&quot;totalStock&quot;, totalStock);</span>
+<span class="nc" id="L171">            itemData.put(&quot;storeStock&quot;, storeStock);</span>
+<span class="nc" id="L172">            itemData.put(&quot;warehouseStock&quot;, warehouseStock);</span>
+<span class="nc" id="L173">            itemData.put(&quot;onlineStock&quot;, onlineStock);</span>
+            
+<span class="nc" id="L175">            inventoryData.add(itemData);</span>
+<span class="nc" id="L176">        }</span>
+        
+<span class="nc" id="L178">        return inventoryData;</span>
+    }
+    
+    /**
+     * Create a new item/product.
+     * @param itemCode item code
+     * @param itemName item name
+     * @param description item description
+     * @param categoryId category ID
+     * @param sellingPrice selling price (current market price)
+     * @param reorderLevel reorder level
+     * @return created item
+     */
+    public Item createItem(String itemCode, String itemName, String description, 
+                          Integer categoryId, BigDecimal sellingPrice, Integer reorderLevel) {
+        // Validate inputs
+<span class="nc bnc" id="L194" title="All 4 branches missed.">        if (itemCode == null || itemCode.trim().isEmpty()) {</span>
+<span class="nc" id="L195">            throw new ValidationException(&quot;Item code is required&quot;);</span>
+        }
+<span class="nc bnc" id="L197" title="All 4 branches missed.">        if (itemName == null || itemName.trim().isEmpty()) {</span>
+<span class="nc" id="L198">            throw new ValidationException(&quot;Item name is required&quot;);</span>
+        }
+        
+        // Check if item code already exists
+<span class="nc bnc" id="L202" title="All 2 branches missed.">        if (itemRepository.findByCode(itemCode).isPresent()) {</span>
+<span class="nc" id="L203">            throw new ValidationException(&quot;Item with code &quot; + itemCode + &quot; already exists&quot;);</span>
+        }
+        
+        // Create new item
+<span class="nc" id="L207">        Item item = new Item();</span>
+<span class="nc" id="L208">        item.setItemCode(itemCode.trim());</span>
+<span class="nc" id="L209">        item.setItemName(itemName.trim());</span>
+<span class="nc bnc" id="L210" title="All 2 branches missed.">        item.setDescription(description != null ? description.trim() : &quot;&quot;);</span>
+<span class="nc" id="L211">        item.setCategoryId(categoryId);</span>
+<span class="nc" id="L212">        item.setCurrentSellingPrice(sellingPrice);</span>
+<span class="nc bnc" id="L213" title="All 2 branches missed.">        item.setReorderLevel(reorderLevel != null ? reorderLevel : 10);</span>
+<span class="nc" id="L214">        item.setActive(true);</span>
+<span class="nc" id="L215">        item.setUnitOfMeasure(com.syos.model.enums.UnitOfMeasure.UNIT);</span>
+        
+<span class="nc" id="L217">        Item createdItem = itemRepository.save(item);</span>
+<span class="nc" id="L218">        logger.info(&quot;Created new item: {} - {}&quot;, itemCode, itemName);</span>
+        
+<span class="nc" id="L220">        return createdItem;</span>
+    }
+    
+    /**
+     * Get current stock quantity for an item.
+     * 
+     * @param itemCode item code
+     * @return current stock quantity
+     */
+    public int getCurrentStock(String itemCode) {
+<span class="nc" id="L230">        return itemRepository.getCurrentStock(itemCode);</span>
+    }
+    
+    /**
+     * Check if item has sufficient stock.
+     * 
+     * @param itemCode item code
+     * @param quantityNeeded quantity needed
+     * @return true if sufficient stock available
+     */
+    public boolean hasSufficientStock(String itemCode, int quantityNeeded) {
+<span class="nc" id="L241">        int currentStock = getCurrentStock(itemCode);</span>
+<span class="nc bnc" id="L242" title="All 2 branches missed.">        return currentStock &gt;= quantityNeeded;</span>
+    }
+    
+    /**
+     * Select a batch for sale using the current restocking strategy.
+     * 
+     * @param itemCode item code
+     * @param quantityNeeded quantity needed
+     * @return selected batch
+     * @throws InsufficientStockException if no suitable batch available
+     */
+    public Batch selectBatchForSale(String itemCode, int quantityNeeded) {
+        // Get all available batches for this item
+<span class="nc" id="L255">        List&lt;Batch&gt; availableBatches = batchRepository.findByItemIdWithStock(itemCode);</span>
+        
+<span class="nc bnc" id="L257" title="All 2 branches missed.">        if (availableBatches.isEmpty()) {</span>
+<span class="nc" id="L258">            throw new InsufficientStockException(&quot;No stock available for item code: &quot; + itemCode);</span>
+        }
+        
+        // Use strategy to select batch
+<span class="nc" id="L262">        Batch selectedBatch = restockingStrategy.selectBatchForSale(availableBatches, quantityNeeded);</span>
+        
+<span class="nc bnc" id="L264" title="All 2 branches missed.">        if (selectedBatch == null) {</span>
+<span class="nc" id="L265">            throw new InsufficientStockException(&quot;No suitable batch found for item code: &quot; + itemCode);</span>
+        }
+        
+        // Verify selected batch has sufficient stock
+<span class="nc bnc" id="L269" title="All 2 branches missed.">        if (selectedBatch.getCurrentStock() &lt; quantityNeeded) {</span>
+<span class="nc" id="L270">            throw new InsufficientStockException(</span>
+<span class="nc" id="L271">                String.format(&quot;Batch %d has insufficient stock. Available: %d, Needed: %d&quot;,</span>
+<span class="nc" id="L272">                    selectedBatch.getBatchId(), selectedBatch.getCurrentStock(), quantityNeeded));</span>
+        }
+        
+<span class="nc" id="L275">        logger.debug(&quot;Selected batch {} for item {} using {} strategy&quot;,</span>
+<span class="nc" id="L276">                selectedBatch.getBatchId(), itemCode, restockingStrategy.getStrategyName());</span>
+        
+<span class="nc" id="L278">        return selectedBatch;</span>
+    }
+    
+    /**
+     * Deduct stock from a batch.
+     * This method should be called during bill processing.
+     * 
+     * @param batchId batch ID
+     * @param quantity quantity to deduct
+     * @param itemCode item code (for observer notification)
+     */
+    public void deductStock(Integer batchId, int quantity, String itemCode) {
+<span class="nc bnc" id="L290" title="All 2 branches missed.">        if (quantity &lt;= 0) {</span>
+<span class="nc" id="L291">            throw new ValidationException(&quot;Quantity to deduct must be positive&quot;);</span>
+        }
+        
+<span class="nc" id="L294">        Batch batch = batchRepository.findById(batchId)</span>
+<span class="nc" id="L295">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Batch with ID &quot; + batchId + &quot; not found&quot;));</span>
+        
+        // Deduct stock from batch (triggers database trigger)
+<span class="nc" id="L298">        batchRepository.deductStock(batchId, quantity);</span>
+        
+        // Get updated stock and notify observers
+<span class="nc" id="L301">        int currentStock = getCurrentStock(itemCode);</span>
+<span class="nc" id="L302">        Item item = itemRepository.findById(itemCode)</span>
+<span class="nc" id="L303">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Item with code &quot; + itemCode + &quot; not found&quot;));</span>
+        
+<span class="nc" id="L305">        notifyObservers(item, currentStock);</span>
+        
+<span class="nc" id="L307">        logger.info(&quot;Deducted {} units from batch {}. Remaining stock for item {}: {}&quot;,</span>
+<span class="nc" id="L308">                quantity, batchId, itemCode, currentStock);</span>
+<span class="nc" id="L309">    }</span>
+    
+    /**
+     * Get items that need reordering.
+     * 
+     * @return list of items below reorder level
+     */
+    public List&lt;Item&gt; getItemsNeedingReorder() {
+<span class="nc" id="L317">        return itemRepository.findItemsBelowReorderLevel();</span>
+    }
+    
+    /**
+     * Get batches expiring soon.
+     * 
+     * @param days number of days threshold
+     * @return list of batches expiring within days
+     */
+    public List&lt;Batch&gt; getBatchesExpiringSoon(int days) {
+<span class="nc" id="L327">        LocalDate thresholdDate = LocalDate.now().plusDays(days);</span>
+<span class="nc" id="L328">        return batchRepository.findExpiringBefore(thresholdDate);</span>
+    }
+    
+    /**
+     * Get expired batches.
+     * 
+     * @return list of expired batches
+     */
+    public List&lt;Batch&gt; getExpiredBatches() {
+<span class="nc" id="L337">        return batchRepository.findExpiredBatches();</span>
+    }
+    
+    /**
+     * Update item price.
+     * 
+     * @param itemCode item code
+     * @param newPrice new selling price
+     */
+    public void updateItemPrice(String itemCode, BigDecimal newPrice) {
+<span class="nc bnc" id="L347" title="All 2 branches missed.">        if (newPrice.compareTo(BigDecimal.ZERO) &lt;= 0) {</span>
+<span class="nc" id="L348">            throw new ValidationException(&quot;Price must be positive&quot;);</span>
+        }
+        
+<span class="nc" id="L351">        itemRepository.updatePrice(itemCode, newPrice);</span>
+<span class="nc" id="L352">        logger.info(&quot;Updated price for item {} to {}&quot;, itemCode, newPrice);</span>
+<span class="nc" id="L353">    }</span>
+    
+    /**
+     * Calculate total inventory value.
+     * 
+     * @return total value of all inventory
+     */
+    public BigDecimal calculateTotalInventoryValue() {
+<span class="nc" id="L361">        List&lt;Batch&gt; allBatches = batchRepository.findAll();</span>
+        
+<span class="nc" id="L363">        return allBatches.stream()</span>
+<span class="nc" id="L364">                .map(batch -&gt; {</span>
+                    // Use batch buying price for stock value calculation
+<span class="nc" id="L366">                    return batch.getBuyingPrice().multiply(BigDecimal.valueOf(batch.getCurrentStock()));</span>
+                })
+<span class="nc" id="L368">                .reduce(BigDecimal.ZERO, BigDecimal::add);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

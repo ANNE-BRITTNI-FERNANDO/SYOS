@@ -1,0 +1,571 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MySQLBatchRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.repository.mysql</a> &gt; <span class="el_source">MySQLBatchRepository.java</span></div><h1>MySQLBatchRepository.java</h1><pre class="source lang-java linenums">package com.syos.repository.mysql;
+
+import com.syos.exception.DatabaseException;
+import com.syos.model.Batch;
+import com.syos.repository.BatchRepository;
+import com.syos.util.ApplicationLogger;
+import com.syos.util.DatabaseConnection;
+
+import java.sql.*;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * MySQL implementation of BatchRepository.
+ * Implements DAO pattern with JDBC operations.
+ * This is a critical class for inventory management using FIFO and expiry-based strategies.
+ */
+public class MySQLBatchRepository implements BatchRepository {
+    
+<span class="nc" id="L22">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final DatabaseConnection dbConnection;
+    
+<span class="nc" id="L25">    public MySQLBatchRepository() {</span>
+<span class="nc" id="L26">        this.dbConnection = DatabaseConnection.getInstance();</span>
+<span class="nc" id="L27">    }</span>
+    
+    @Override
+    public Optional&lt;Batch&gt; findById(Integer batchId) {
+<span class="nc" id="L31">        logger.debug(&quot;MySQLBatchRepository.findById called with batchId={}&quot;, batchId);</span>
+        // JOIN with Item to get item_code since Batch table only has item_id FK
+<span class="nc" id="L33">        String sql = &quot;SELECT b.*, i.item_code FROM Batch b &quot; +</span>
+                     &quot;JOIN Item i ON b.item_id = i.item_id &quot; +
+                     &quot;WHERE b.batch_id = ?&quot;;
+        
+<span class="nc" id="L37">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L38">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L40">            stmt.setInt(1, batchId);</span>
+<span class="nc" id="L41">            logger.debug(&quot;Executing SQL: {} with batchId={}&quot;, sql, batchId);</span>
+<span class="nc" id="L42">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L44" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L45">                Batch batch = mapResultSetToBatchWithItemCode(rs);</span>
+<span class="nc" id="L46">                logger.debug(&quot;Found Batch: batchId={}, batchNumber={}, itemCode={}, quantity={}&quot;, </span>
+<span class="nc" id="L47">                    batch.getBatchId(), batch.getBatchNumber(), batch.getItemCode(), batch.getQuantity());</span>
+<span class="nc" id="L48">                return Optional.of(batch);</span>
+            }
+<span class="nc" id="L50">            logger.warn(&quot;No Batch found with batchId={}&quot;, batchId);</span>
+<span class="nc" id="L51">            return Optional.empty();</span>
+            
+<span class="nc bnc" id="L53" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L54">            logger.error(&quot;Error finding batch by ID: {}&quot;, batchId, e);</span>
+<span class="nc" id="L55">            throw new DatabaseException(&quot;Failed to find batch by ID: &quot; + batchId, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Batch&gt; findByItemCode(String itemCode) {
+        // Database uses item_id FK, need to JOIN with Item table
+<span class="nc" id="L62">        String sql = &quot;SELECT b.* FROM Batch b &quot; +</span>
+                    &quot;JOIN Item i ON b.item_id = i.item_id &quot; +
+                    &quot;WHERE i.item_code = ? ORDER BY b.received_date&quot;;
+<span class="nc" id="L65">        List&lt;Batch&gt; batches = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L67">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L68">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L70">            stmt.setString(1, itemCode);</span>
+<span class="nc" id="L71">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L73" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L74">                batches.add(mapResultSetToBatch(rs, itemCode));</span>
+            }
+<span class="nc" id="L76">            return batches;</span>
+            
+<span class="nc" id="L78">        } catch (SQLException e) {</span>
+<span class="nc" id="L79">            logger.error(&quot;Error finding batches by item code: {}&quot;, itemCode, e);</span>
+<span class="nc" id="L80">            throw new DatabaseException(&quot;Failed to find batches by item code: &quot; + itemCode, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Batch&gt; findByLocation(Integer locationId) {
+        // JOIN with Item to get item_code
+<span class="nc" id="L87">        String sql = &quot;SELECT b.*, i.item_code FROM Batch b &quot; +</span>
+                     &quot;JOIN Item i ON b.item_id = i.item_id &quot; +
+                     &quot;WHERE b.location_id = ? ORDER BY b.received_date&quot;;
+<span class="nc" id="L90">        List&lt;Batch&gt; batches = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L92">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L93">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L95">            stmt.setInt(1, locationId);</span>
+<span class="nc" id="L96">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L98" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L99">                batches.add(mapResultSetToBatchWithItemCode(rs));</span>
+            }
+<span class="nc" id="L101">            return batches;</span>
+            
+<span class="nc" id="L103">        } catch (SQLException e) {</span>
+<span class="nc" id="L104">            logger.error(&quot;Error finding batches by location: {}&quot;, locationId, e);</span>
+<span class="nc" id="L105">            throw new DatabaseException(&quot;Failed to find batches by location: &quot; + locationId, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Batch&gt; findAvailableBatchesFIFO(String itemCode) {
+        // Batch table uses item_id FK, need to JOIN with Item to filter by item_code
+<span class="nc" id="L112">        String sql = &quot;SELECT b.* FROM Batch b &quot; +</span>
+                     &quot;JOIN Item i ON b.item_id = i.item_id &quot; +
+                     &quot;WHERE i.item_code = ? AND b.quantity &gt; 0 AND b.expiry_date &gt; CURDATE() &quot; +
+                     &quot;ORDER BY b.received_date ASC, b.batch_id ASC&quot;;
+<span class="nc" id="L116">        List&lt;Batch&gt; batches = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L118">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L119">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L121">            stmt.setString(1, itemCode);</span>
+<span class="nc" id="L122">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L124" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L125">                batches.add(mapResultSetToBatch(rs, itemCode));</span>
+            }
+<span class="nc" id="L127">            return batches;</span>
+            
+<span class="nc" id="L129">        } catch (SQLException e) {</span>
+<span class="nc" id="L130">            logger.error(&quot;Error finding available batches (FIFO) for item: {}&quot;, itemCode, e);</span>
+<span class="nc" id="L131">            throw new DatabaseException(&quot;Failed to find available batches (FIFO): &quot; + itemCode, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Batch&gt; findAvailableBatchesByExpiry(String itemCode) {
+        // Batch table uses item_id FK, need to JOIN with Item to filter by item_code
+<span class="nc" id="L138">        String sql = &quot;SELECT b.* FROM Batch b &quot; +</span>
+                     &quot;JOIN Item i ON b.item_id = i.item_id &quot; +
+                     &quot;WHERE i.item_code = ? AND b.quantity &gt; 0 AND b.expiry_date &gt; CURDATE() &quot; +
+                     &quot;ORDER BY b.expiry_date ASC, b.batch_id ASC&quot;;
+<span class="nc" id="L142">        List&lt;Batch&gt; batches = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L144">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L145">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L147">            stmt.setString(1, itemCode);</span>
+<span class="nc" id="L148">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L150" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L151">                batches.add(mapResultSetToBatch(rs, itemCode));</span>
+            }
+<span class="nc" id="L153">            return batches;</span>
+            
+<span class="nc" id="L155">        } catch (SQLException e) {</span>
+<span class="nc" id="L156">            logger.error(&quot;Error finding available batches (expiry) for item: {}&quot;, itemCode, e);</span>
+<span class="nc" id="L157">            throw new DatabaseException(&quot;Failed to find available batches (expiry): &quot; + itemCode, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Batch&gt; findExpiredBatches() {
+        // JOIN with Item to get item_code
+<span class="nc" id="L164">        String sql = &quot;SELECT b.*, i.item_code FROM Batch b &quot; +</span>
+                     &quot;JOIN Item i ON b.item_id = i.item_id &quot; +
+                     &quot;WHERE b.expiry_date &lt;= CURDATE() ORDER BY b.expiry_date&quot;;
+<span class="nc" id="L167">        List&lt;Batch&gt; batches = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L169">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L170">             Statement stmt = conn.createStatement();</span>
+<span class="nc" id="L171">             ResultSet rs = stmt.executeQuery(sql)) {</span>
+            
+<span class="nc bnc" id="L173" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L174">                batches.add(mapResultSetToBatchWithItemCode(rs));</span>
+            }
+<span class="nc" id="L176">            return batches;</span>
+            
+<span class="nc" id="L178">        } catch (SQLException e) {</span>
+<span class="nc" id="L179">            logger.error(&quot;Error finding expired batches&quot;, e);</span>
+<span class="nc" id="L180">            throw new DatabaseException(&quot;Failed to find expired batches&quot;, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Batch&gt; findExpiringSoon(int days) {
+        // JOIN with Item to get item_code
+<span class="nc" id="L187">        String sql = &quot;SELECT b.*, i.item_code FROM Batch b &quot; +</span>
+                     &quot;JOIN Item i ON b.item_id = i.item_id &quot; +
+                     &quot;WHERE b.expiry_date &gt; CURDATE() AND b.expiry_date &lt;= DATE_ADD(CURDATE(), INTERVAL ? DAY) &quot; +
+                     &quot;AND b.quantity &gt; 0 &quot; +
+                     &quot;ORDER BY b.expiry_date&quot;;
+<span class="nc" id="L192">        List&lt;Batch&gt; batches = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L194">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L195">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L197">            stmt.setInt(1, days);</span>
+<span class="nc" id="L198">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L200" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L201">                batches.add(mapResultSetToBatchWithItemCode(rs));</span>
+            }
+<span class="nc" id="L203">            return batches;</span>
+            
+<span class="nc" id="L205">        } catch (SQLException e) {</span>
+<span class="nc" id="L206">            logger.error(&quot;Error finding batches expiring soon (within {} days)&quot;, days, e);</span>
+<span class="nc" id="L207">            throw new DatabaseException(&quot;Failed to find batches expiring soon&quot;, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Batch&gt; findExpiringBefore(LocalDate expiryDate) {
+        // JOIN with Item to get item_code
+<span class="nc" id="L214">        String sql = &quot;SELECT b.*, i.item_code FROM Batch b &quot; +</span>
+                     &quot;JOIN Item i ON b.item_id = i.item_id &quot; +
+                     &quot;WHERE b.expiry_date &lt; ? AND b.quantity &gt; 0 ORDER BY b.expiry_date&quot;;
+<span class="nc" id="L217">        List&lt;Batch&gt; batches = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L219">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L220">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L222">            stmt.setDate(1, Date.valueOf(expiryDate));</span>
+<span class="nc" id="L223">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L225" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L226">                batches.add(mapResultSetToBatchWithItemCode(rs));</span>
+            }
+<span class="nc" id="L228">            return batches;</span>
+            
+<span class="nc" id="L230">        } catch (SQLException e) {</span>
+<span class="nc" id="L231">            logger.error(&quot;Error finding batches expiring before: {}&quot;, expiryDate, e);</span>
+<span class="nc" id="L232">            throw new DatabaseException(&quot;Failed to find batches expiring before date: &quot; + expiryDate, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Batch&gt; findByBatchNumber(String batchNumber) {
+        // JOIN with Item to get item_code
+<span class="nc" id="L239">        String sql = &quot;SELECT b.*, i.item_code FROM Batch b &quot; +</span>
+                     &quot;JOIN Item i ON b.item_id = i.item_id &quot; +
+                     &quot;WHERE b.batch_number = ? ORDER BY b.received_date&quot;;
+<span class="nc" id="L242">        List&lt;Batch&gt; batches = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L244">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L245">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L247">            stmt.setString(1, batchNumber);</span>
+<span class="nc" id="L248">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L250" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L251">                batches.add(mapResultSetToBatchWithItemCode(rs));</span>
+            }
+<span class="nc" id="L253">            return batches;</span>
+            
+<span class="nc" id="L255">        } catch (SQLException e) {</span>
+<span class="nc" id="L256">            logger.error(&quot;Error finding batches by batch number: {}&quot;, batchNumber, e);</span>
+<span class="nc" id="L257">            throw new DatabaseException(&quot;Failed to find batches by batch number: &quot; + batchNumber, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Batch&gt; findAll() {
+        // JOIN with Item to get item_code
+<span class="nc" id="L264">        String sql = &quot;SELECT b.*, i.item_code FROM Batch b &quot; +</span>
+                     &quot;JOIN Item i ON b.item_id = i.item_id &quot; +
+                     &quot;ORDER BY b.received_date DESC&quot;;
+<span class="nc" id="L267">        List&lt;Batch&gt; batches = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L269">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L270">             Statement stmt = conn.createStatement();</span>
+<span class="nc" id="L271">             ResultSet rs = stmt.executeQuery(sql)) {</span>
+            
+<span class="nc bnc" id="L273" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L274">                batches.add(mapResultSetToBatchWithItemCode(rs));</span>
+            }
+<span class="nc" id="L276">            return batches;</span>
+            
+<span class="nc" id="L278">        } catch (SQLException e) {</span>
+<span class="nc" id="L279">            logger.error(&quot;Error finding all batches&quot;, e);</span>
+<span class="nc" id="L280">            throw new DatabaseException(&quot;Failed to retrieve all batches&quot;, e);</span>
+        }
+    }
+    
+    @Override
+    public Batch save(Batch batch) {
+        // Schema uses item_id as FK, need to get item_id from item_code
+<span class="nc" id="L287">        String itemIdSql = &quot;SELECT item_id FROM Item WHERE item_code = ?&quot;;</span>
+<span class="nc" id="L288">        Integer itemId = null;</span>
+        
+<span class="nc" id="L290">        logger.info(&quot;Looking up item_id for item_code: {}&quot;, batch.getItemCode());</span>
+        
+<span class="nc" id="L292">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L293">             PreparedStatement itemStmt = conn.prepareStatement(itemIdSql)) {</span>
+            
+<span class="nc" id="L295">            itemStmt.setString(1, batch.getItemCode());</span>
+<span class="nc" id="L296">            ResultSet rs = itemStmt.executeQuery();</span>
+<span class="nc bnc" id="L297" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L298">                itemId = rs.getInt(&quot;item_id&quot;);</span>
+<span class="nc" id="L299">                logger.info(&quot;Found item_id: {} for item_code: {}&quot;, itemId, batch.getItemCode());</span>
+            } else {
+<span class="nc" id="L301">                logger.error(&quot;Item not found in database: {}&quot;, batch.getItemCode());</span>
+<span class="nc" id="L302">                throw new DatabaseException(&quot;Item '&quot; + batch.getItemCode() + &quot;' does not exist. Please create the product first.&quot;);</span>
+            }
+<span class="nc" id="L304">        } catch (SQLException e) {</span>
+<span class="nc" id="L305">            logger.error(&quot;SQL error finding item ID for code: {}&quot;, batch.getItemCode(), e);</span>
+<span class="nc" id="L306">            throw new DatabaseException(&quot;Failed to find item: &quot; + batch.getItemCode(), e);</span>
+<span class="nc" id="L307">        }</span>
+        
+<span class="nc" id="L309">        String sql = &quot;INSERT INTO Batch (item_id, batch_number, location_id, received_date, &quot; +</span>
+                     &quot;expiry_date, buying_price, quantity, initial_quantity) &quot; +
+                     &quot;VALUES (?, ?, ?, ?, ?, ?, ?, ?)&quot;;
+        
+<span class="nc" id="L313">        logger.info(&quot;Inserting batch: item_id={}, batch_number={}, location_id={}, quantity={}&quot;, </span>
+<span class="nc" id="L314">                   itemId, batch.getBatchNumber(), batch.getLocationId(), batch.getQuantity());</span>
+        
+<span class="nc" id="L316">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L317">             PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {</span>
+            
+<span class="nc" id="L319">            stmt.setInt(1, itemId);</span>
+<span class="nc" id="L320">            stmt.setString(2, batch.getBatchNumber());</span>
+<span class="nc" id="L321">            stmt.setInt(3, batch.getLocationId());</span>
+<span class="nc" id="L322">            stmt.setDate(4, Date.valueOf(batch.getReceivedDate()));</span>
+<span class="nc" id="L323">            stmt.setDate(5, Date.valueOf(batch.getExpiryDate()));</span>
+<span class="nc" id="L324">            stmt.setBigDecimal(6, batch.getBuyingPrice());</span>
+<span class="nc" id="L325">            stmt.setInt(7, batch.getQuantity());</span>
+<span class="nc" id="L326">            stmt.setInt(8, batch.getInitialQuantity());</span>
+            
+<span class="nc" id="L328">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L330" title="All 2 branches missed.">            if (affectedRows == 0) {</span>
+<span class="nc" id="L331">                logger.error(&quot;Batch insert affected 0 rows&quot;);</span>
+<span class="nc" id="L332">                throw new DatabaseException(&quot;Creating batch failed, no rows affected.&quot;);</span>
+            }
+            
+<span class="nc" id="L335">            try (ResultSet generatedKeys = stmt.getGeneratedKeys()) {</span>
+<span class="nc bnc" id="L336" title="All 2 branches missed.">                if (generatedKeys.next()) {</span>
+<span class="nc" id="L337">                    batch.setBatchId(generatedKeys.getInt(1));</span>
+<span class="nc" id="L338">                    logger.info(&quot;Batch created successfully with ID: {}&quot;, batch.getBatchId());</span>
+<span class="nc" id="L339">                    return batch;</span>
+                } else {
+<span class="nc" id="L341">                    logger.error(&quot;Batch insert succeeded but no ID generated&quot;);</span>
+<span class="nc" id="L342">                    throw new DatabaseException(&quot;Creating batch failed, no ID obtained.&quot;);</span>
+                }
+            }
+            
+<span class="nc" id="L346">        } catch (SQLException e) {</span>
+<span class="nc" id="L347">            logger.error(&quot;Error saving batch for item: {} - SQL State: {}, Error Code: {}, Message: {}&quot;, </span>
+<span class="nc" id="L348">                        batch.getItemCode(), e.getSQLState(), e.getErrorCode(), e.getMessage(), e);</span>
+            
+            // Provide specific error messages based on SQL error
+            String errorMsg;
+<span class="nc bnc" id="L352" title="All 2 branches missed.">            if (e.getErrorCode() == 1452) { // Foreign key constraint</span>
+<span class="nc bnc" id="L353" title="All 2 branches missed.">                if (e.getMessage().contains(&quot;item_id&quot;)) {</span>
+<span class="nc" id="L354">                    errorMsg = &quot;Item '&quot; + batch.getItemCode() + &quot;' does not exist. Please create the product first.&quot;;</span>
+<span class="nc bnc" id="L355" title="All 2 branches missed.">                } else if (e.getMessage().contains(&quot;location_id&quot;)) {</span>
+<span class="nc" id="L356">                    errorMsg = &quot;Invalid location ID: &quot; + batch.getLocationId();</span>
+                } else {
+<span class="nc" id="L358">                    errorMsg = &quot;Foreign key constraint violation: &quot; + e.getMessage();</span>
+                }
+<span class="nc bnc" id="L360" title="All 2 branches missed.">            } else if (e.getErrorCode() == 1062) { // Duplicate entry</span>
+<span class="nc" id="L361">                errorMsg = &quot;Duplicate batch: A batch with number '&quot; + batch.getBatchNumber() + </span>
+                          &quot;' already exists for this item at this location.&quot;;
+            } else {
+<span class="nc" id="L364">                errorMsg = &quot;Database error: &quot; + e.getMessage();</span>
+            }
+            
+<span class="nc" id="L367">            throw new DatabaseException(errorMsg, e);</span>
+        }
+    }
+    
+    @Override
+    public Batch update(Batch batch) {
+        // Batch table uses item_id FK, need to lookup item_id from item_code
+<span class="nc" id="L374">        String itemIdSql = &quot;SELECT item_id FROM Item WHERE item_code = ?&quot;;</span>
+<span class="nc" id="L375">        Integer itemId = null;</span>
+        
+<span class="nc" id="L377">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L378">             PreparedStatement itemStmt = conn.prepareStatement(itemIdSql)) {</span>
+            
+<span class="nc" id="L380">            itemStmt.setString(1, batch.getItemCode());</span>
+<span class="nc" id="L381">            ResultSet itemRs = itemStmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L383" title="All 2 branches missed.">            if (itemRs.next()) {</span>
+<span class="nc" id="L384">                itemId = itemRs.getInt(&quot;item_id&quot;);</span>
+            } else {
+<span class="nc" id="L386">                throw new DatabaseException(&quot;Item not found with code: &quot; + batch.getItemCode());</span>
+            }
+            
+<span class="nc" id="L389">        } catch (SQLException e) {</span>
+<span class="nc" id="L390">            logger.error(&quot;Error looking up item_id for update&quot;, e);</span>
+<span class="nc" id="L391">            throw new DatabaseException(&quot;Failed to lookup item for update&quot;, e);</span>
+<span class="nc" id="L392">        }</span>
+        
+<span class="nc" id="L394">        String sql = &quot;UPDATE Batch SET item_id = ?, batch_number = ?, location_id = ?, &quot; +</span>
+                     &quot;received_date = ?, expiry_date = ?, buying_price = ?, quantity = ?, &quot; +
+                     &quot;initial_quantity = ? WHERE batch_id = ?&quot;;
+        
+<span class="nc" id="L398">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L399">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L401">            stmt.setInt(1, itemId);  // Use item_id FK</span>
+<span class="nc" id="L402">            stmt.setString(2, batch.getBatchNumber());</span>
+<span class="nc" id="L403">            stmt.setInt(3, batch.getLocationId());</span>
+<span class="nc" id="L404">            stmt.setDate(4, Date.valueOf(batch.getReceivedDate()));</span>
+<span class="nc" id="L405">            stmt.setDate(5, Date.valueOf(batch.getExpiryDate()));</span>
+<span class="nc" id="L406">            stmt.setBigDecimal(6, batch.getBuyingPrice());</span>
+<span class="nc" id="L407">            stmt.setInt(7, batch.getQuantity());</span>
+<span class="nc" id="L408">            stmt.setInt(8, batch.getInitialQuantity());</span>
+<span class="nc" id="L409">            stmt.setInt(9, batch.getBatchId());</span>
+            
+<span class="nc" id="L411">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L413" title="All 2 branches missed.">            if (affectedRows == 0) {</span>
+<span class="nc" id="L414">                throw new DatabaseException(&quot;Updating batch failed, no rows affected.&quot;);</span>
+            }
+            
+<span class="nc" id="L417">            logger.info(&quot;Batch updated successfully: {}&quot;, batch.getBatchId());</span>
+<span class="nc" id="L418">            return batch;</span>
+            
+<span class="nc" id="L420">        } catch (SQLException e) {</span>
+<span class="nc" id="L421">            logger.error(&quot;Error updating batch: {}&quot;, batch.getBatchId(), e);</span>
+<span class="nc" id="L422">            throw new DatabaseException(&quot;Failed to update batch: &quot; + batch.getBatchId(), e);</span>
+        }
+    }
+    
+    @Override
+    public boolean delete(Integer batchId) {
+<span class="nc" id="L428">        String sql = &quot;DELETE FROM batch WHERE batch_id = ?&quot;;</span>
+        
+<span class="nc" id="L430">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L431">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L433">            stmt.setInt(1, batchId);</span>
+<span class="nc" id="L434">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L436" title="All 2 branches missed.">            if (affectedRows &gt; 0) {</span>
+<span class="nc" id="L437">                logger.info(&quot;Batch deleted successfully: {}&quot;, batchId);</span>
+<span class="nc" id="L438">                return true;</span>
+            }
+<span class="nc" id="L440">            return false;</span>
+            
+<span class="nc bnc" id="L442" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L443">            logger.error(&quot;Error deleting batch: {}&quot;, batchId, e);</span>
+<span class="nc" id="L444">            throw new DatabaseException(&quot;Failed to delete batch: &quot; + batchId, e);</span>
+        }
+    }
+    
+    @Override
+    public int getTotalStock(String itemCode) {
+        // Batch table uses item_id FK, need to JOIN with Item to filter by item_code
+<span class="nc" id="L451">        String sql = &quot;SELECT COALESCE(SUM(b.quantity), 0) as total_stock FROM Batch b &quot; +</span>
+                     &quot;JOIN Item i ON b.item_id = i.item_id &quot; +
+                     &quot;WHERE i.item_code = ? AND b.expiry_date &gt; CURDATE()&quot;;
+        
+<span class="nc" id="L455">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L456">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L458">            stmt.setString(1, itemCode);</span>
+<span class="nc" id="L459">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L461" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L462">                return rs.getInt(&quot;total_stock&quot;);</span>
+            }
+<span class="nc" id="L464">            return 0;</span>
+            
+<span class="nc bnc" id="L466" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L467">            logger.error(&quot;Error getting total stock for item: {}&quot;, itemCode, e);</span>
+<span class="nc" id="L468">            throw new DatabaseException(&quot;Failed to get total stock: &quot; + itemCode, e);</span>
+        }
+    }
+    
+    @Override
+    public boolean deductQuantity(Integer batchId, int quantity) {
+<span class="nc" id="L474">        String sql = &quot;UPDATE batch SET quantity = quantity - ? WHERE batch_id = ? AND quantity &gt;= ?&quot;;</span>
+        
+<span class="nc" id="L476">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L477">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L479">            stmt.setInt(1, quantity);</span>
+<span class="nc" id="L480">            stmt.setInt(2, batchId);</span>
+<span class="nc" id="L481">            stmt.setInt(3, quantity);</span>
+            
+<span class="nc" id="L483">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L485" title="All 2 branches missed.">            if (affectedRows &gt; 0) {</span>
+<span class="nc" id="L486">                logger.info(&quot;Deducted {} units from batch {}&quot;, quantity, batchId);</span>
+<span class="nc" id="L487">                return true;</span>
+            }
+<span class="nc" id="L489">            logger.warn(&quot;Failed to deduct quantity from batch {}: insufficient stock&quot;, batchId);</span>
+<span class="nc" id="L490">            return false;</span>
+            
+<span class="nc bnc" id="L492" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L493">            logger.error(&quot;Error deducting quantity from batch: {}&quot;, batchId, e);</span>
+<span class="nc" id="L494">            throw new DatabaseException(&quot;Failed to deduct quantity from batch: &quot; + batchId, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Batch&gt; findByItemIdWithStock(String itemCode) {
+        // Batch table uses item_id FK, so we need to JOIN with Item table to filter by item_code
+<span class="nc" id="L501">        String sql = &quot;SELECT b.* FROM Batch b &quot; +</span>
+                     &quot;JOIN Item i ON b.item_id = i.item_id &quot; +
+                     &quot;WHERE i.item_code = ? AND b.quantity &gt; 0 AND b.expiry_date &gt; CURDATE() &quot; +
+                     &quot;ORDER BY b.received_date&quot;;
+<span class="nc" id="L505">        List&lt;Batch&gt; batches = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L507">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L508">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L510">            stmt.setString(1, itemCode);</span>
+<span class="nc" id="L511">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L513" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L514">                batches.add(mapResultSetToBatch(rs, itemCode));</span>
+            }
+<span class="nc" id="L516">            return batches;</span>
+            
+<span class="nc" id="L518">        } catch (SQLException e) {</span>
+<span class="nc" id="L519">            logger.error(&quot;Error finding batches with stock for item: {}&quot;, itemCode, e);</span>
+<span class="nc" id="L520">            throw new DatabaseException(&quot;Failed to find batches with stock: &quot; + itemCode, e);</span>
+        }
+    }
+    
+    @Override
+    public boolean deductStock(Integer batchId, int quantity) {
+<span class="nc" id="L526">        return deductQuantity(batchId, quantity);</span>
+    }
+    
+    // Mapper for queries that JOIN with Item table and include item_code in SELECT
+    private Batch mapResultSetToBatchWithItemCode(ResultSet rs) throws SQLException {
+<span class="nc" id="L531">        Batch batch = new Batch();</span>
+<span class="nc" id="L532">        batch.setBatchId(rs.getInt(&quot;batch_id&quot;));  // Schema uses batch_id as PK</span>
+<span class="nc" id="L533">        batch.setItemCode(rs.getString(&quot;item_code&quot;));  // Read from JOIN result</span>
+<span class="nc" id="L534">        batch.setBatchNumber(rs.getString(&quot;batch_number&quot;));</span>
+<span class="nc" id="L535">        batch.setLocationId(rs.getInt(&quot;location_id&quot;));</span>
+<span class="nc" id="L536">        batch.setReceivedDate(rs.getDate(&quot;received_date&quot;).toLocalDate());</span>
+        
+        // Handle NULL expiry date
+<span class="nc" id="L539">        java.sql.Date expiryDate = rs.getDate(&quot;expiry_date&quot;);</span>
+<span class="nc bnc" id="L540" title="All 2 branches missed.">        if (expiryDate != null) {</span>
+<span class="nc" id="L541">            batch.setExpiryDate(expiryDate.toLocalDate());</span>
+        }
+        
+<span class="nc" id="L544">        batch.setBuyingPrice(rs.getBigDecimal(&quot;buying_price&quot;));</span>
+<span class="nc" id="L545">        batch.setQuantity(rs.getInt(&quot;quantity&quot;));</span>
+<span class="nc" id="L546">        batch.setInitialQuantity(rs.getInt(&quot;initial_quantity&quot;));</span>
+<span class="nc" id="L547">        return batch;</span>
+    }
+    
+    // Mapper for queries that only SELECT from Batch table (no item_code in ResultSet)
+    private Batch mapResultSetToBatch(ResultSet rs, String itemCode) throws SQLException {
+<span class="nc" id="L552">        Batch batch = new Batch();</span>
+<span class="nc" id="L553">        batch.setBatchId(rs.getInt(&quot;batch_id&quot;));  // Schema uses batch_id as PK</span>
+<span class="nc" id="L554">        batch.setItemCode(itemCode);  // Use provided itemCode parameter</span>
+<span class="nc" id="L555">        batch.setBatchNumber(rs.getString(&quot;batch_number&quot;));</span>
+<span class="nc" id="L556">        batch.setLocationId(rs.getInt(&quot;location_id&quot;));</span>
+<span class="nc" id="L557">        batch.setReceivedDate(rs.getDate(&quot;received_date&quot;).toLocalDate());</span>
+        
+        // Handle NULL expiry date
+<span class="nc" id="L560">        java.sql.Date expiryDate = rs.getDate(&quot;expiry_date&quot;);</span>
+<span class="nc bnc" id="L561" title="All 2 branches missed.">        if (expiryDate != null) {</span>
+<span class="nc" id="L562">            batch.setExpiryDate(expiryDate.toLocalDate());</span>
+        }
+        
+<span class="nc" id="L565">        batch.setBuyingPrice(rs.getBigDecimal(&quot;buying_price&quot;));</span>
+<span class="nc" id="L566">        batch.setQuantity(rs.getInt(&quot;quantity&quot;));</span>
+<span class="nc" id="L567">        batch.setInitialQuantity(rs.getInt(&quot;initial_quantity&quot;));</span>
+<span class="nc" id="L568">        return batch;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

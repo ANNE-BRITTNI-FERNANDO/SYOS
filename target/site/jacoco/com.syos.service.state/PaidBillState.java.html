@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PaidBillState.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.service.state</a> &gt; <span class="el_source">PaidBillState.java</span></div><h1>PaidBillState.java</h1><pre class="source lang-java linenums">package com.syos.service.state;
+
+import com.syos.exception.InvalidBillException;
+import com.syos.model.Bill;
+import com.syos.model.enums.BillStatus;
+import com.syos.util.ApplicationLogger;
+
+/**
+ * State representing a PAID bill.
+ * In this state, the bill is finalized and cannot be modified.
+ * Implements State Pattern.
+ */
+<span class="nc" id="L13">public class PaidBillState implements BillState {</span>
+    
+<span class="nc" id="L15">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    
+    @Override
+    public void process(Bill bill) {
+        // Already paid, nothing to process
+<span class="nc" id="L20">        logger.warn(&quot;Bill {} is already PAID, cannot process again&quot;, bill.getSerialNo());</span>
+<span class="nc" id="L21">        throw new InvalidBillException(&quot;Bill is already paid&quot;);</span>
+    }
+    
+    @Override
+    public void cancel(Bill bill) {
+        // Cannot cancel a paid bill (business rule)
+<span class="nc" id="L27">        logger.error(&quot;Attempt to cancel PAID bill {}&quot;, bill.getSerialNo());</span>
+<span class="nc" id="L28">        throw new InvalidBillException(&quot;Cannot cancel a bill that has been paid. Issue a refund instead.&quot;);</span>
+    }
+    
+    @Override
+    public BillStatus getStatus() {
+<span class="nc" id="L33">        return BillStatus.PAID;</span>
+    }
+    
+    @Override
+    public boolean canAddItems() {
+        // PAID bills are finalized, no more items can be added
+<span class="nc" id="L39">        return false;</span>
+    }
+    
+    @Override
+    public boolean canModify() {
+        // PAID bills cannot be modified
+<span class="nc" id="L45">        return false;</span>
+    }
+    
+    @Override
+    public String getDescription() {
+<span class="nc" id="L50">        return &quot;Bill is PAID - finalized and cannot be modified&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

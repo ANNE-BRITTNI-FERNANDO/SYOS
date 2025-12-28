@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MySQLCategoryRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.repository.mysql</a> &gt; <span class="el_source">MySQLCategoryRepository.java</span></div><h1>MySQLCategoryRepository.java</h1><pre class="source lang-java linenums">package com.syos.repository.mysql;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import com.syos.exception.DatabaseException;
+import com.syos.model.Category;
+import com.syos.repository.CategoryRepository;
+import com.syos.util.ApplicationLogger;
+import com.syos.util.DatabaseConnection;
+
+/**
+ * MySQL implementation of CategoryRepository.
+ * Implements DAO pattern with JDBC operations.
+ */
+public class MySQLCategoryRepository implements CategoryRepository {
+    
+<span class="nc" id="L24">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final DatabaseConnection dbConnection;
+    
+<span class="nc" id="L27">    public MySQLCategoryRepository() {</span>
+<span class="nc" id="L28">        this.dbConnection = DatabaseConnection.getInstance();</span>
+<span class="nc" id="L29">    }</span>
+    
+    @Override
+    public Optional&lt;Category&gt; findById(Integer categoryId) {
+<span class="nc" id="L33">        String sql = &quot;SELECT * FROM category WHERE category_id = ?&quot;;</span>
+        
+<span class="nc" id="L35">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L36">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L38">            stmt.setInt(1, categoryId);</span>
+<span class="nc" id="L39">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L41" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L42">                return Optional.of(mapResultSetToCategory(rs));</span>
+            }
+<span class="nc" id="L44">            return Optional.empty();</span>
+            
+<span class="nc bnc" id="L46" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L47">            logger.error(&quot;Error finding category by ID: {}&quot;, categoryId, e);</span>
+<span class="nc" id="L48">            throw new DatabaseException(&quot;Failed to find category by ID: &quot; + categoryId, e);</span>
+        }
+    }
+    
+    @Override
+    public Optional&lt;Category&gt; findByCode(String code) {
+<span class="nc" id="L54">        String sql = &quot;SELECT * FROM category WHERE code = ?&quot;;</span>
+        
+<span class="nc" id="L56">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L57">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L59">            stmt.setString(1, code);</span>
+<span class="nc" id="L60">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L62" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L63">                return Optional.of(mapResultSetToCategory(rs));</span>
+            }
+<span class="nc" id="L65">            return Optional.empty();</span>
+            
+<span class="nc bnc" id="L67" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L68">            logger.error(&quot;Error finding category by code: {}&quot;, code, e);</span>
+<span class="nc" id="L69">            throw new DatabaseException(&quot;Failed to find category by code: &quot; + code, e);</span>
+        }
+    }
+    
+    @Override
+    public Optional&lt;Category&gt; findByName(String name) {
+<span class="nc" id="L75">        String sql = &quot;SELECT * FROM category WHERE name = ?&quot;;</span>
+        
+<span class="nc" id="L77">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L78">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L80">            stmt.setString(1, name);</span>
+<span class="nc" id="L81">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L83" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L84">                return Optional.of(mapResultSetToCategory(rs));</span>
+            }
+<span class="nc" id="L86">            return Optional.empty();</span>
+            
+<span class="nc bnc" id="L88" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L89">            logger.error(&quot;Error finding category by name: {}&quot;, name, e);</span>
+<span class="nc" id="L90">            throw new DatabaseException(&quot;Failed to find category by name: &quot; + name, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Category&gt; findAll() {
+<span class="nc" id="L96">        String sql = &quot;SELECT * FROM category ORDER BY name&quot;;</span>
+<span class="nc" id="L97">        List&lt;Category&gt; categories = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L99">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L100">             Statement stmt = conn.createStatement();</span>
+<span class="nc" id="L101">             ResultSet rs = stmt.executeQuery(sql)) {</span>
+            
+<span class="nc bnc" id="L103" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L104">                categories.add(mapResultSetToCategory(rs));</span>
+            }
+<span class="nc" id="L106">            return categories;</span>
+            
+<span class="nc" id="L108">        } catch (SQLException e) {</span>
+<span class="nc" id="L109">            logger.error(&quot;Error finding all categories&quot;, e);</span>
+<span class="nc" id="L110">            throw new DatabaseException(&quot;Failed to retrieve all categories&quot;, e);</span>
+        }
+    }
+    
+    @Override
+    public Category save(Category category) {
+<span class="nc" id="L116">        String sql = &quot;INSERT INTO category (code, name, description) VALUES (?, ?, ?)&quot;;</span>
+        
+<span class="nc" id="L118">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L119">             PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {</span>
+            
+<span class="nc" id="L121">            stmt.setString(1, category.getCode());</span>
+<span class="nc" id="L122">            stmt.setString(2, category.getName());</span>
+<span class="nc" id="L123">            stmt.setString(3, category.getDescription());</span>
+            
+<span class="nc" id="L125">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L127" title="All 2 branches missed.">            if (affectedRows == 0) {</span>
+<span class="nc" id="L128">                throw new DatabaseException(&quot;Creating category failed, no rows affected.&quot;);</span>
+            }
+            
+<span class="nc" id="L131">            try (ResultSet generatedKeys = stmt.getGeneratedKeys()) {</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">                if (generatedKeys.next()) {</span>
+<span class="nc" id="L133">                    category.setCategoryId(generatedKeys.getInt(1));</span>
+<span class="nc" id="L134">                    logger.info(&quot;Category created successfully with ID: {}&quot;, category.getCategoryId());</span>
+<span class="nc" id="L135">                    return category;</span>
+                } else {
+<span class="nc" id="L137">                    throw new DatabaseException(&quot;Creating category failed, no ID obtained.&quot;);</span>
+                }
+            }
+            
+<span class="nc" id="L141">        } catch (SQLException e) {</span>
+<span class="nc" id="L142">            logger.error(&quot;Error saving category: {}&quot;, category.getName(), e);</span>
+<span class="nc" id="L143">            throw new DatabaseException(&quot;Failed to save category: &quot; + category.getName(), e);</span>
+        }
+    }
+    
+    @Override
+    public Category update(Category category) {
+<span class="nc" id="L149">        String sql = &quot;UPDATE category SET code = ?, name = ?, description = ? WHERE category_id = ?&quot;;</span>
+        
+<span class="nc" id="L151">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L152">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L154">            stmt.setString(1, category.getCode());</span>
+<span class="nc" id="L155">            stmt.setString(2, category.getName());</span>
+<span class="nc" id="L156">            stmt.setString(3, category.getDescription());</span>
+<span class="nc" id="L157">            stmt.setInt(4, category.getCategoryId());</span>
+            
+<span class="nc" id="L159">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L161" title="All 2 branches missed.">            if (affectedRows == 0) {</span>
+<span class="nc" id="L162">                throw new DatabaseException(&quot;Updating category failed, no rows affected.&quot;);</span>
+            }
+            
+<span class="nc" id="L165">            logger.info(&quot;Category updated successfully: {}&quot;, category.getCategoryId());</span>
+<span class="nc" id="L166">            return category;</span>
+            
+<span class="nc" id="L168">        } catch (SQLException e) {</span>
+<span class="nc" id="L169">            logger.error(&quot;Error updating category: {}&quot;, category.getCategoryId(), e);</span>
+<span class="nc" id="L170">            throw new DatabaseException(&quot;Failed to update category: &quot; + category.getCategoryId(), e);</span>
+        }
+    }
+    
+    @Override
+    public boolean delete(Integer categoryId) {
+<span class="nc" id="L176">        String sql = &quot;DELETE FROM category WHERE category_id = ?&quot;;</span>
+        
+<span class="nc" id="L178">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L179">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L181">            stmt.setInt(1, categoryId);</span>
+<span class="nc" id="L182">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L184" title="All 2 branches missed.">            if (affectedRows &gt; 0) {</span>
+<span class="nc" id="L185">                logger.info(&quot;Category deleted successfully: {}&quot;, categoryId);</span>
+<span class="nc" id="L186">                return true;</span>
+            }
+<span class="nc" id="L188">            return false;</span>
+            
+<span class="nc bnc" id="L190" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L191">            logger.error(&quot;Error deleting category: {}&quot;, categoryId, e);</span>
+<span class="nc" id="L192">            throw new DatabaseException(&quot;Failed to delete category: &quot; + categoryId, e);</span>
+        }
+    }
+    
+    @Override
+    public boolean hasItems(Integer categoryId) {
+<span class="nc" id="L198">        String sql = &quot;SELECT COUNT(*) FROM item WHERE category_id = ?&quot;;</span>
+        
+<span class="nc" id="L200">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L201">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L203">            stmt.setInt(1, categoryId);</span>
+<span class="nc" id="L204">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L206" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc bnc" id="L207" title="All 2 branches missed.">                return rs.getInt(1) &gt; 0;</span>
+            }
+<span class="nc" id="L209">            return false;</span>
+            
+<span class="nc bnc" id="L211" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L212">            logger.error(&quot;Error checking if category has items: {}&quot;, categoryId, e);</span>
+<span class="nc" id="L213">            throw new DatabaseException(&quot;Failed to check if category has items: &quot; + categoryId, e);</span>
+        }
+    }
+    
+    private Category mapResultSetToCategory(ResultSet rs) throws SQLException {
+<span class="nc" id="L218">        Category category = new Category();</span>
+<span class="nc" id="L219">        category.setCategoryId(rs.getInt(&quot;category_id&quot;));</span>
+<span class="nc" id="L220">        category.setCode(rs.getString(&quot;code&quot;));</span>
+<span class="nc" id="L221">        category.setName(rs.getString(&quot;name&quot;));</span>
+<span class="nc" id="L222">        category.setDescription(rs.getString(&quot;description&quot;));</span>
+<span class="nc" id="L223">        return category;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

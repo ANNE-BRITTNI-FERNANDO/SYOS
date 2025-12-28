@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BatchService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.service</a> &gt; <span class="el_source">BatchService.java</span></div><h1>BatchService.java</h1><pre class="source lang-java linenums">package com.syos.service;
+
+import com.syos.model.Batch;
+import com.syos.repository.BatchRepository;
+import com.syos.util.ApplicationLogger;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * Service for batch management operations.
+ */
+public class BatchService {
+    
+<span class="nc" id="L16">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final BatchRepository batchRepository;
+    
+<span class="nc" id="L19">    public BatchService(BatchRepository batchRepository) {</span>
+<span class="nc" id="L20">        this.batchRepository = batchRepository;</span>
+<span class="nc" id="L21">    }</span>
+    
+    /**
+     * Create a new batch.
+     */
+    public Batch createBatch(String itemCode, String batchNumber, Integer locationId, 
+                            LocalDate receivedDate, LocalDate expiryDate, 
+                            BigDecimal buyingPrice, Integer quantity) {
+<span class="nc bnc" id="L29" title="All 2 branches missed.">        if (quantity &lt;= 0) {</span>
+<span class="nc" id="L30">            throw new IllegalArgumentException(&quot;Quantity must be positive&quot;);</span>
+        }
+        
+<span class="nc" id="L33">        Batch batch = new Batch(itemCode, batchNumber, locationId, receivedDate, buyingPrice, quantity);</span>
+<span class="nc" id="L34">        batch.setExpiryDate(expiryDate);</span>
+<span class="nc" id="L35">        return batchRepository.save(batch);</span>
+    }
+    
+    /**
+     * Transfer stock from one batch to another location.
+     */
+    public Batch transferStock(Integer fromBatchId, Integer toLocationId, Integer quantity) {
+<span class="nc" id="L42">        Batch sourceBatch = batchRepository.findById(fromBatchId)</span>
+<span class="nc" id="L43">                .orElseThrow(() -&gt; new RuntimeException(&quot;Source batch not found&quot;));</span>
+        
+<span class="nc bnc" id="L45" title="All 2 branches missed.">        if (sourceBatch.getCurrentStock() &lt; quantity) {</span>
+<span class="nc" id="L46">            throw new RuntimeException(&quot;Insufficient stock in source batch&quot;);</span>
+        }
+        
+        // Reduce stock from source
+<span class="nc" id="L50">        batchRepository.deductQuantity(fromBatchId, quantity);</span>
+        
+        // Create new batch at destination with same item and expiry
+<span class="nc" id="L53">        String newBatchNumber = sourceBatch.getBatchNumber() + &quot;-T-&quot; + System.currentTimeMillis();</span>
+<span class="nc" id="L54">        Batch newBatch = new Batch(sourceBatch.getItemCode(), newBatchNumber, toLocationId, </span>
+<span class="nc" id="L55">                                   LocalDate.now(), sourceBatch.getBuyingPrice(), quantity);</span>
+<span class="nc" id="L56">        newBatch.setExpiryDate(sourceBatch.getExpiryDate());</span>
+        
+<span class="nc" id="L58">        return batchRepository.save(newBatch);</span>
+    }
+    
+    /**
+     * Adjust batch stock (for corrections).
+     */
+    public void adjustStock(Integer batchId, Integer newQuantity) {
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if (newQuantity &lt; 0) {</span>
+<span class="nc" id="L66">            throw new IllegalArgumentException(&quot;Stock cannot be negative&quot;);</span>
+        }
+        
+<span class="nc" id="L69">        Batch batch = batchRepository.findById(batchId)</span>
+<span class="nc" id="L70">                .orElseThrow(() -&gt; new RuntimeException(&quot;Batch not found&quot;));</span>
+<span class="nc" id="L71">        batch.setQuantity(newQuantity);</span>
+<span class="nc" id="L72">        batchRepository.update(batch);</span>
+<span class="nc" id="L73">        logger.info(&quot;Batch {} stock adjusted to {}&quot;, batchId, newQuantity);</span>
+<span class="nc" id="L74">    }</span>
+    
+    /**
+     * Get all batches for an item by code.
+     */
+    public List&lt;Batch&gt; getBatchesByItemCode(String itemCode) {
+<span class="nc" id="L80">        return batchRepository.findByItemCode(itemCode);</span>
+    }
+    
+    /**
+     * Get all batches at a location.
+     */
+    public List&lt;Batch&gt; getBatchesByLocation(Integer locationId) {
+<span class="nc" id="L87">        return batchRepository.findByLocation(locationId);</span>
+    }
+    
+    /**
+     * Get all batches.
+     */
+    public List&lt;Batch&gt; getAllBatches() {
+<span class="nc" id="L94">        return batchRepository.findAll();</span>
+    }
+    
+    /**
+     * Get expiring batches.
+     */
+    public List&lt;Batch&gt; getExpiringBatches(int withinDays) {
+<span class="nc" id="L101">        return batchRepository.findExpiringSoon(withinDays);</span>
+    }
+    
+    /**
+     * Delete a batch (only if stock is 0).
+     */
+    public void deleteBatch(Integer batchId) {
+<span class="nc" id="L108">        Batch batch = batchRepository.findById(batchId)</span>
+<span class="nc" id="L109">                .orElseThrow(() -&gt; new RuntimeException(&quot;Batch not found&quot;));</span>
+        
+<span class="nc bnc" id="L111" title="All 2 branches missed.">        if (batch.getCurrentStock() &gt; 0) {</span>
+<span class="nc" id="L112">            throw new RuntimeException(&quot;Cannot delete batch with remaining stock&quot;);</span>
+        }
+        
+<span class="nc" id="L115">        batchRepository.delete(batchId);</span>
+<span class="nc" id="L116">    }</span>
+    
+    /**
+     * Get total stock for an item.
+     */
+    public int getTotalStock(String itemCode) {
+<span class="nc" id="L122">        return batchRepository.getTotalStock(itemCode);</span>
+    }
+    
+    /**
+     * Get next batch sequence number for an item.
+     * This generates a unique sequence number for batches created on the same day.
+     */
+    public int getNextBatchSequence(String itemCode) {
+        try {
+<span class="nc" id="L131">            List&lt;Batch&gt; batches = batchRepository.findByItemCode(itemCode);</span>
+<span class="nc bnc" id="L132" title="All 4 branches missed.">            if (batches == null || batches.isEmpty()) {</span>
+<span class="nc" id="L133">                return 1;</span>
+            }
+            
+            // Find the highest sequence number for today's date
+<span class="nc" id="L137">            String today = LocalDate.now().toString().replace(&quot;-&quot;, &quot;&quot;);</span>
+<span class="nc" id="L138">            int maxSequence = 0;</span>
+            
+<span class="nc bnc" id="L140" title="All 2 branches missed.">            for (Batch batch : batches) {</span>
+<span class="nc" id="L141">                String batchNumber = batch.getBatchNumber();</span>
+<span class="nc bnc" id="L142" title="All 4 branches missed.">                if (batchNumber != null &amp;&amp; batchNumber.contains(today)) {</span>
+                    // Extract sequence from format: ITEMCODE-YYYYMMDD-XXX
+<span class="nc" id="L144">                    String[] parts = batchNumber.split(&quot;-&quot;);</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">                    if (parts.length &gt;= 3) {</span>
+                        try {
+<span class="nc" id="L147">                            int sequence = Integer.parseInt(parts[parts.length - 1]);</span>
+<span class="nc bnc" id="L148" title="All 2 branches missed.">                            if (sequence &gt; maxSequence) {</span>
+<span class="nc" id="L149">                                maxSequence = sequence;</span>
+                            }
+<span class="nc" id="L151">                        } catch (NumberFormatException e) {</span>
+                            // Ignore non-numeric sequences
+<span class="nc" id="L153">                        }</span>
+                    }
+                }
+<span class="nc" id="L156">            }</span>
+            
+<span class="nc" id="L158">            return maxSequence + 1;</span>
+<span class="nc" id="L159">        } catch (Exception e) {</span>
+<span class="nc" id="L160">            logger.error(&quot;Error getting next batch sequence for item: &quot; + itemCode, e);</span>
+<span class="nc" id="L161">            return 1; // Default to 1 if error</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

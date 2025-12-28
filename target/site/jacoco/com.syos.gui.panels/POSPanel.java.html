@@ -1,0 +1,502 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>POSPanel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.gui.panels</a> &gt; <span class="el_source">POSPanel.java</span></div><h1>POSPanel.java</h1><pre class="source lang-java linenums">package com.syos.gui.panels;
+
+import com.syos.client.ServerConnection;
+import com.syos.network.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * POS Terminal Panel for processing sales transactions.
+ * Used by both Admin and Cashier roles.
+ */
+public class POSPanel extends JPanel {
+    
+<span class="nc" id="L22">    private static final Logger logger = LoggerFactory.getLogger(&quot;SYOS_APPLICATION&quot;);</span>
+    
+    private ServerConnection serverConnection;
+    private String username;
+    
+    private JTextField itemCodeField;
+    private JSpinner quantitySpinner;
+    private JTable cartTable;
+    private DefaultTableModel cartTableModel;
+    private JLabel subtotalLabel, discountLabel, totalLabel;
+    private JButton addItemButton, checkoutButton, clearCartButton;
+    private JTextArea customerInfoArea;
+    private JTextField discountInputField;
+    private JComboBox&lt;String&gt; discountTypeCombo;
+<span class="nc" id="L36">    private BigDecimal appliedDiscountAmount = BigDecimal.ZERO;</span>
+<span class="nc" id="L37">    private boolean isUpdatingTable = false; // Prevent infinite loop in table listener</span>
+    
+    private List&lt;CartItem&gt; cartItems;
+    private BigDecimal currentBillId;
+    
+<span class="nc" id="L42">    public POSPanel(ServerConnection serverConnection, String username) {</span>
+<span class="nc" id="L43">        this.serverConnection = serverConnection;</span>
+<span class="nc" id="L44">        this.username = username;</span>
+<span class="nc" id="L45">        this.cartItems = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L46">        this.currentBillId = null;</span>
+        
+<span class="nc" id="L48">        initializeUI();</span>
+<span class="nc" id="L49">    }</span>
+    
+    private void initializeUI() {
+<span class="nc" id="L52">        setLayout(new BorderLayout(10, 10));</span>
+<span class="nc" id="L53">        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));</span>
+        
+        // Left panel - Item search and cart
+<span class="nc" id="L56">        JPanel leftPanel = new JPanel(new BorderLayout(5, 5));</span>
+<span class="nc" id="L57">        leftPanel.setBorder(BorderFactory.createTitledBorder(&quot;Shopping Cart&quot;));</span>
+        
+        // Item search panel
+<span class="nc" id="L60">        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));</span>
+<span class="nc" id="L61">        searchPanel.add(new JLabel(&quot;Item Code:&quot;));</span>
+<span class="nc" id="L62">        itemCodeField = new JTextField(15);</span>
+<span class="nc" id="L63">        searchPanel.add(itemCodeField);</span>
+<span class="nc" id="L64">        searchPanel.add(new JLabel(&quot;Qty:&quot;));</span>
+<span class="nc" id="L65">        quantitySpinner = new JSpinner(new SpinnerNumberModel(1, 1, 999, 1));</span>
+<span class="nc" id="L66">        quantitySpinner.setPreferredSize(new Dimension(60, 25));</span>
+<span class="nc" id="L67">        searchPanel.add(quantitySpinner);</span>
+<span class="nc" id="L68">        addItemButton = new JButton(&quot;Add to Cart&quot;);</span>
+<span class="nc" id="L69">        addItemButton.addActionListener(e -&gt; handleAddItem());</span>
+<span class="nc" id="L70">        searchPanel.add(addItemButton);</span>
+        
+        // Cart table
+<span class="nc" id="L73">        String[] columns = {&quot;Item Code&quot;, &quot;Item Name&quot;, &quot;Price&quot;, &quot;Qty&quot;, &quot;Discount&quot;, &quot;Total&quot;};</span>
+<span class="nc" id="L74">        cartTableModel = new DefaultTableModel(columns, 0) {</span>
+            @Override
+            public boolean isCellEditable(int row, int column) {
+<span class="nc bnc" id="L77" title="All 4 branches missed.">                return column == 3 || column == 4; // Qty and Discount columns are editable</span>
+            }
+            
+            @Override
+            public Class&lt;?&gt; getColumnClass(int columnIndex) {
+<span class="nc bnc" id="L82" title="All 2 branches missed.">                if (columnIndex == 3) return Integer.class; // Qty as Integer</span>
+<span class="nc" id="L83">                return String.class;</span>
+            }
+        };
+<span class="nc" id="L86">        cartTable = new JTable(cartTableModel);</span>
+        
+        // Add listener to handle quantity and discount changes
+<span class="nc" id="L89">        cartTableModel.addTableModelListener(e -&gt; {</span>
+<span class="nc bnc" id="L90" title="All 2 branches missed.">            if (isUpdatingTable) return; // Prevent infinite recursion</span>
+            
+<span class="nc" id="L92">            int col = e.getColumn();</span>
+<span class="nc bnc" id="L93" title="All 4 branches missed.">            if (col == 3 || col == 4) { // Qty or Discount column changed</span>
+<span class="nc" id="L94">                int row = e.getFirstRow();</span>
+<span class="nc bnc" id="L95" title="All 4 branches missed.">                if (row &gt;= 0 &amp;&amp; row &lt; cartItems.size()) {</span>
+<span class="nc" id="L96">                    isUpdatingTable = true;</span>
+                    try {
+<span class="nc bnc" id="L98" title="All 2 branches missed.">                        if (col == 3) {</span>
+                            // Quantity changed
+<span class="nc" id="L100">                            Object qtyObj = cartTableModel.getValueAt(row, 3);</span>
+<span class="nc" id="L101">                            int newQty = Integer.parseInt(qtyObj.toString());</span>
+<span class="nc bnc" id="L102" title="All 2 branches missed.">                            if (newQty &gt; 0) {</span>
+<span class="nc" id="L103">                                CartItem item = cartItems.get(row);</span>
+<span class="nc" id="L104">                                item.quantity = newQty;</span>
+<span class="nc" id="L105">                                BigDecimal itemTotal = item.price.multiply(new BigDecimal(newQty))</span>
+<span class="nc" id="L106">                                        .subtract(item.itemDiscount).setScale(2, RoundingMode.HALF_UP);</span>
+<span class="nc" id="L107">                                cartTableModel.setValueAt(&quot;Rs. &quot; + itemTotal, row, 5);</span>
+<span class="nc" id="L108">                                updateTotals();</span>
+<span class="nc" id="L109">                            } else {</span>
+<span class="nc" id="L110">                                JOptionPane.showMessageDialog(POSPanel.this, </span>
+                                    &quot;Quantity must be greater than 0&quot;, &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);
+<span class="nc" id="L112">                                cartTableModel.setValueAt(1, row, 3);</span>
+                            }
+<span class="nc bnc" id="L114" title="All 2 branches missed.">                        } else if (col == 4) {</span>
+                            // Discount changed
+<span class="nc" id="L116">                            Object discountObj = cartTableModel.getValueAt(row, 4);</span>
+<span class="nc" id="L117">                            String discountStr = discountObj.toString().replace(&quot;Rs. &quot;, &quot;&quot;).trim();</span>
+<span class="nc bnc" id="L118" title="All 2 branches missed.">                            if (discountStr.isEmpty()) discountStr = &quot;0&quot;;</span>
+<span class="nc" id="L119">                            BigDecimal discount = new BigDecimal(discountStr).setScale(2, RoundingMode.HALF_UP);</span>
+<span class="nc" id="L120">                            CartItem item = cartItems.get(row);</span>
+<span class="nc" id="L121">                            BigDecimal maxDiscount = item.price.multiply(new BigDecimal(item.quantity));</span>
+<span class="nc bnc" id="L122" title="All 4 branches missed.">                            if (discount.compareTo(BigDecimal.ZERO) &lt; 0 || discount.compareTo(maxDiscount) &gt; 0) {</span>
+<span class="nc" id="L123">                                JOptionPane.showMessageDialog(POSPanel.this, </span>
+                                    &quot;Discount must be between 0 and &quot; + maxDiscount, &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);
+<span class="nc" id="L125">                                item.itemDiscount = BigDecimal.ZERO;</span>
+<span class="nc" id="L126">                                cartTableModel.setValueAt(&quot;Rs. 0.00&quot;, row, 4);</span>
+<span class="nc" id="L127">                                BigDecimal itemTotal = item.price.multiply(new BigDecimal(item.quantity))</span>
+<span class="nc" id="L128">                                        .setScale(2, RoundingMode.HALF_UP);</span>
+<span class="nc" id="L129">                                cartTableModel.setValueAt(&quot;Rs. &quot; + itemTotal, row, 5);</span>
+<span class="nc" id="L130">                            } else {</span>
+<span class="nc" id="L131">                                item.itemDiscount = discount;</span>
+<span class="nc" id="L132">                                BigDecimal itemTotal = item.price.multiply(new BigDecimal(item.quantity))</span>
+<span class="nc" id="L133">                                        .subtract(discount).setScale(2, RoundingMode.HALF_UP);</span>
+<span class="nc" id="L134">                                cartTableModel.setValueAt(&quot;Rs. &quot; + discount.setScale(2, RoundingMode.HALF_UP), row, 4);</span>
+<span class="nc" id="L135">                                cartTableModel.setValueAt(&quot;Rs. &quot; + itemTotal, row, 5);</span>
+                            }
+<span class="nc" id="L137">                            updateTotals();</span>
+                        }
+<span class="nc" id="L139">                    } catch (NumberFormatException ex) {</span>
+<span class="nc" id="L140">                        JOptionPane.showMessageDialog(POSPanel.this, </span>
+                            &quot;Invalid input&quot;, &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);
+<span class="nc bnc" id="L142" title="All 2 branches missed.">                        if (col == 3) {</span>
+<span class="nc" id="L143">                            cartTableModel.setValueAt(1, row, 3);</span>
+                        } else {
+<span class="nc" id="L145">                            cartTableModel.setValueAt(&quot;Rs. 0.00&quot;, row, 4);</span>
+                        }
+                    } finally {
+<span class="nc" id="L148">                        isUpdatingTable = false;</span>
+                    }
+                }
+            }
+<span class="nc" id="L152">        });</span>
+        
+<span class="nc" id="L154">        JScrollPane cartScroll = new JScrollPane(cartTable);</span>
+        
+        // Cart actions
+<span class="nc" id="L157">        JPanel cartActionsPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));</span>
+<span class="nc" id="L158">        clearCartButton = new JButton(&quot;Clear Cart&quot;);</span>
+<span class="nc" id="L159">        clearCartButton.addActionListener(e -&gt; handleClearCart());</span>
+<span class="nc" id="L160">        cartActionsPanel.add(clearCartButton);</span>
+        
+<span class="nc" id="L162">        leftPanel.add(searchPanel, BorderLayout.NORTH);</span>
+<span class="nc" id="L163">        leftPanel.add(cartScroll, BorderLayout.CENTER);</span>
+<span class="nc" id="L164">        leftPanel.add(cartActionsPanel, BorderLayout.SOUTH);</span>
+        
+        // Right panel - Customer info and totals
+<span class="nc" id="L167">        JPanel rightPanel = new JPanel(new BorderLayout(5, 5));</span>
+<span class="nc" id="L168">        rightPanel.setPreferredSize(new Dimension(350, 0));</span>
+        
+        // Customer info
+<span class="nc" id="L171">        JPanel customerPanel = new JPanel(new BorderLayout());</span>
+<span class="nc" id="L172">        customerPanel.setBorder(BorderFactory.createTitledBorder(&quot;Customer Information (Optional)&quot;));</span>
+<span class="nc" id="L173">        customerInfoArea = new JTextArea(3, 20);</span>
+<span class="nc" id="L174">        customerInfoArea.setText(&quot;Walk-in Customer&quot;);</span>
+<span class="nc" id="L175">        customerPanel.add(new JScrollPane(customerInfoArea), BorderLayout.CENTER);</span>
+        
+<span class="nc" id="L177">        JButton searchCustomerBtn = new JButton(&quot;Search Customer&quot;);</span>
+<span class="nc" id="L178">        searchCustomerBtn.addActionListener(e -&gt; handleSearchCustomer());</span>
+<span class="nc" id="L179">        customerPanel.add(searchCustomerBtn, BorderLayout.SOUTH);</span>
+        
+        // Totals panel
+<span class="nc" id="L182">        JPanel totalsPanel = new JPanel(new GridBagLayout());</span>
+<span class="nc" id="L183">        totalsPanel.setBorder(BorderFactory.createTitledBorder(&quot;Bill Summary&quot;));</span>
+<span class="nc" id="L184">        GridBagConstraints gbc = new GridBagConstraints();</span>
+<span class="nc" id="L185">        gbc.insets = new Insets(5, 5, 5, 5);</span>
+<span class="nc" id="L186">        gbc.anchor = GridBagConstraints.WEST;</span>
+        
+        // Subtotal row
+<span class="nc" id="L189">        gbc.gridx = 0; gbc.gridy = 0;</span>
+<span class="nc" id="L190">        totalsPanel.add(new JLabel(&quot;Subtotal:&quot;), gbc);</span>
+<span class="nc" id="L191">        gbc.gridx = 1; gbc.gridwidth = 2;</span>
+<span class="nc" id="L192">        subtotalLabel = new JLabel(&quot;Rs. 0.00&quot;);</span>
+<span class="nc" id="L193">        subtotalLabel.setFont(new Font(&quot;Arial&quot;, Font.BOLD, 14));</span>
+<span class="nc" id="L194">        totalsPanel.add(subtotalLabel, gbc);</span>
+        
+        // Discount input row
+<span class="nc" id="L197">        gbc.gridx = 0; gbc.gridy = 1; gbc.gridwidth = 1;</span>
+<span class="nc" id="L198">        totalsPanel.add(new JLabel(&quot;Apply Discount:&quot;), gbc);</span>
+        
+<span class="nc" id="L200">        gbc.gridx = 1;</span>
+<span class="nc" id="L201">        discountInputField = new JTextField(8);</span>
+<span class="nc" id="L202">        totalsPanel.add(discountInputField, gbc);</span>
+        
+<span class="nc" id="L204">        gbc.gridx = 2;</span>
+<span class="nc" id="L205">        discountTypeCombo = new JComboBox&lt;&gt;(new String[]{&quot;Rs.&quot;, &quot;%&quot;});</span>
+<span class="nc" id="L206">        discountTypeCombo.setPreferredSize(new Dimension(60, 25));</span>
+<span class="nc" id="L207">        totalsPanel.add(discountTypeCombo, gbc);</span>
+        
+        // Apply discount button
+<span class="nc" id="L210">        gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 3; gbc.fill = GridBagConstraints.HORIZONTAL;</span>
+<span class="nc" id="L211">        JButton applyDiscountBtn = new JButton(&quot;Apply Discount&quot;);</span>
+<span class="nc" id="L212">        applyDiscountBtn.addActionListener(e -&gt; handleApplyDiscount());</span>
+<span class="nc" id="L213">        totalsPanel.add(applyDiscountBtn, gbc);</span>
+        
+        // Discount display row
+<span class="nc" id="L216">        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 1; gbc.fill = GridBagConstraints.NONE;</span>
+<span class="nc" id="L217">        totalsPanel.add(new JLabel(&quot;Discount:&quot;), gbc);</span>
+<span class="nc" id="L218">        gbc.gridx = 1; gbc.gridwidth = 2;</span>
+<span class="nc" id="L219">        discountLabel = new JLabel(&quot;Rs. 0.00&quot;);</span>
+<span class="nc" id="L220">        discountLabel.setFont(new Font(&quot;Arial&quot;, Font.BOLD, 14));</span>
+<span class="nc" id="L221">        totalsPanel.add(discountLabel, gbc);</span>
+        
+        // Total row
+<span class="nc" id="L224">        gbc.gridx = 0; gbc.gridy = 4; gbc.gridwidth = 1;</span>
+<span class="nc" id="L225">        totalsPanel.add(new JLabel(&quot;Total:&quot;), gbc);</span>
+<span class="nc" id="L226">        gbc.gridx = 1; gbc.gridwidth = 2;</span>
+<span class="nc" id="L227">        totalLabel = new JLabel(&quot;Rs. 0.00&quot;);</span>
+<span class="nc" id="L228">        totalLabel.setFont(new Font(&quot;Arial&quot;, Font.BOLD, 16));</span>
+<span class="nc" id="L229">        totalLabel.setForeground(new Color(0, 128, 0));</span>
+<span class="nc" id="L230">        totalsPanel.add(totalLabel, gbc);</span>
+        
+        // Checkout button
+<span class="nc" id="L233">        gbc.gridx = 0; gbc.gridy = 5; gbc.gridwidth = 3; gbc.fill = GridBagConstraints.HORIZONTAL;</span>
+<span class="nc" id="L234">        checkoutButton = new JButton(&quot;Checkout&quot;);</span>
+<span class="nc" id="L235">        checkoutButton.setFont(new Font(&quot;Arial&quot;, Font.BOLD, 14));</span>
+<span class="nc" id="L236">        checkoutButton.setBackground(new Color(76, 175, 80));</span>
+<span class="nc" id="L237">        checkoutButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L238">        checkoutButton.addActionListener(e -&gt; handleCheckout());</span>
+<span class="nc" id="L239">        totalsPanel.add(checkoutButton, gbc);</span>
+        
+<span class="nc" id="L241">        rightPanel.add(customerPanel, BorderLayout.NORTH);</span>
+<span class="nc" id="L242">        rightPanel.add(totalsPanel, BorderLayout.CENTER);</span>
+        
+<span class="nc" id="L244">        add(leftPanel, BorderLayout.CENTER);</span>
+<span class="nc" id="L245">        add(rightPanel, BorderLayout.EAST);</span>
+        
+        // Enter key handlers
+<span class="nc" id="L248">        itemCodeField.addActionListener(e -&gt; handleAddItem());</span>
+<span class="nc" id="L249">    }</span>
+    
+    private void createNewBill() {
+<span class="nc" id="L252">        Request request = new Request(RequestType.CREATE_BILL, &quot;create&quot;);</span>
+<span class="nc" id="L253">        request.addParameter(&quot;billType&quot;, &quot;STORE&quot;);</span>
+<span class="nc" id="L254">        request.addParameter(&quot;processedByUsername&quot;, username);</span>
+        
+<span class="nc" id="L256">        Response response = serverConnection.sendRequest(request);</span>
+        
+<span class="nc bnc" id="L258" title="All 2 branches missed.">        if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L259">            Integer billIdInt = (Integer) response.getData(&quot;billId&quot;);</span>
+<span class="nc" id="L260">            currentBillId = new BigDecimal(billIdInt);</span>
+<span class="nc" id="L261">            logger.info(&quot;New bill created: {}&quot;, currentBillId);</span>
+<span class="nc" id="L262">        } else {</span>
+<span class="nc" id="L263">            logger.error(&quot;Failed to create bill: {}&quot;, response.getMessage());</span>
+<span class="nc" id="L264">            JOptionPane.showMessageDialog(this, &quot;Failed to create bill&quot;, &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+        }
+<span class="nc" id="L266">    }</span>
+    
+    private void handleAddItem() {
+<span class="nc" id="L269">        String itemCode = itemCodeField.getText().trim();</span>
+<span class="nc" id="L270">        int quantity = (Integer) quantitySpinner.getValue();</span>
+        
+<span class="nc bnc" id="L272" title="All 2 branches missed.">        if (itemCode.isEmpty()) return;</span>
+        
+        // First, verify item exists BEFORE creating a bill
+<span class="nc" id="L275">        Request request = new Request(RequestType.GET_ITEM, &quot;getByCode&quot;);</span>
+<span class="nc" id="L276">        request.addParameter(&quot;itemCode&quot;, itemCode);</span>
+        
+<span class="nc" id="L278">        Response response = serverConnection.sendRequest(request);</span>
+        
+<span class="nc bnc" id="L280" title="All 2 branches missed.">        if (response.getStatus() != ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L281">            JOptionPane.showMessageDialog(this, &quot;Item not found: &quot; + itemCode, &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+<span class="nc" id="L282">            return;</span>
+        }
+        
+<span class="nc" id="L285">        String itemName = (String) response.getData(&quot;itemName&quot;);</span>
+<span class="nc" id="L286">        BigDecimal price = (BigDecimal) response.getData(&quot;price&quot;);</span>
+        
+        // Verify we got the data
+<span class="nc bnc" id="L289" title="All 4 branches missed.">        if (itemName == null || price == null) {</span>
+<span class="nc" id="L290">            logger.error(&quot;Item data is null - itemName: {}, price: {}&quot;, itemName, price);</span>
+<span class="nc" id="L291">            JOptionPane.showMessageDialog(this, &quot;Error retrieving item details for: &quot; + itemCode, &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+<span class="nc" id="L292">            return;</span>
+        }
+        
+        // Now create bill if this is the first item (only after confirming item exists)
+<span class="nc bnc" id="L296" title="All 2 branches missed.">        if (currentBillId == null) {</span>
+<span class="nc" id="L297">            createNewBill();</span>
+<span class="nc bnc" id="L298" title="All 2 branches missed.">            if (currentBillId == null) {</span>
+<span class="nc" id="L299">                JOptionPane.showMessageDialog(this, &quot;Failed to create bill&quot;, &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+<span class="nc" id="L300">                return;</span>
+            }
+        }
+        
+        // Add to bill
+<span class="nc" id="L305">        Request addRequest = new Request(RequestType.ADD_ITEM_TO_BILL, &quot;add&quot;);</span>
+<span class="nc" id="L306">        addRequest.addParameter(&quot;billId&quot;, currentBillId.intValue());</span>
+<span class="nc" id="L307">        addRequest.addParameter(&quot;itemCode&quot;, itemCode);</span>
+<span class="nc" id="L308">        addRequest.addParameter(&quot;quantity&quot;, quantity);</span>
+        
+<span class="nc" id="L310">        Response addResponse = serverConnection.sendRequest(addRequest);</span>
+        
+<span class="nc bnc" id="L312" title="All 2 branches missed.">        if (addResponse.getStatus() == ResponseStatus.SUCCESS) {</span>
+            // Add to cart display
+<span class="nc" id="L314">            BigDecimal total = price.multiply(new BigDecimal(quantity)).setScale(2, RoundingMode.HALF_UP);</span>
+<span class="nc" id="L315">            cartTableModel.addRow(new Object[]{itemCode, itemName, &quot;Rs. &quot; + price, quantity, &quot;Rs. 0.00&quot;, &quot;Rs. &quot; + total});</span>
+<span class="nc" id="L316">            cartItems.add(new CartItem(itemCode, itemName, price, quantity));</span>
+            
+<span class="nc" id="L318">            updateTotals();</span>
+<span class="nc" id="L319">            itemCodeField.setText(&quot;&quot;);</span>
+<span class="nc" id="L320">            quantitySpinner.setValue(1);</span>
+<span class="nc" id="L321">        } else {</span>
+<span class="nc" id="L322">            JOptionPane.showMessageDialog(this, addResponse.getMessage(), &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+        }
+<span class="nc" id="L324">    }</span>
+    
+    private void handleClearCart() {
+<span class="nc" id="L327">        cartTableModel.setRowCount(0);</span>
+<span class="nc" id="L328">        cartItems.clear();</span>
+<span class="nc" id="L329">        currentBillId = null;</span>
+<span class="nc" id="L330">        appliedDiscountAmount = BigDecimal.ZERO;</span>
+<span class="nc" id="L331">        discountInputField.setText(&quot;&quot;);</span>
+<span class="nc" id="L332">        updateTotals();</span>
+<span class="nc" id="L333">    }</span>
+    
+    private void handleSearchCustomer() {
+<span class="nc" id="L336">        String phone = JOptionPane.showInputDialog(this, &quot;Enter customer phone number:&quot;);</span>
+<span class="nc bnc" id="L337" title="All 4 branches missed.">        if (phone != null &amp;&amp; !phone.trim().isEmpty()) {</span>
+<span class="nc" id="L338">            Request request = new Request(RequestType.CUSTOMER_MANAGEMENT, &quot;searchByPhone&quot;);</span>
+<span class="nc" id="L339">            request.addParameter(&quot;phone&quot;, phone.trim());</span>
+            
+<span class="nc" id="L341">            Response response = serverConnection.sendRequest(request);</span>
+            
+<span class="nc bnc" id="L343" title="All 2 branches missed.">            if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L344">                String name = (String) response.getData(&quot;name&quot;);</span>
+<span class="nc" id="L345">                String email = (String) response.getData(&quot;email&quot;);</span>
+<span class="nc" id="L346">                customerInfoArea.setText(&quot;Customer: &quot; + name + &quot;\nPhone: &quot; + phone + &quot;\nEmail: &quot; + email);</span>
+<span class="nc" id="L347">            } else {</span>
+<span class="nc" id="L348">                JOptionPane.showMessageDialog(this, &quot;Customer not found&quot;, &quot;Info&quot;, JOptionPane.INFORMATION_MESSAGE);</span>
+            }
+        }
+<span class="nc" id="L351">    }</span>
+    
+    private void handleCheckout() {
+<span class="nc bnc" id="L354" title="All 2 branches missed.">        if (cartItems.isEmpty()) {</span>
+<span class="nc" id="L355">            JOptionPane.showMessageDialog(this, &quot;Cart is empty&quot;, &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+<span class="nc" id="L356">            return;</span>
+        }
+        
+<span class="nc" id="L359">        BigDecimal totalAmount = calculateTotal();</span>
+        
+        // Payment method selection
+<span class="nc" id="L362">        String[] paymentMethods = {&quot;CASH&quot;, &quot;CARD&quot;, &quot;MOBILE&quot;};</span>
+<span class="nc" id="L363">        String paymentMethod = (String) JOptionPane.showInputDialog(this,</span>
+                &quot;Select Payment Method:&quot;,
+                &quot;Payment Method&quot;,
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                paymentMethods,
+                paymentMethods[0]);
+        
+<span class="nc bnc" id="L371" title="All 2 branches missed.">        if (paymentMethod == null) {</span>
+<span class="nc" id="L372">            return; // User cancelled</span>
+        }
+        
+        // Show amount tendered dialog
+<span class="nc" id="L376">        String amountStr = JOptionPane.showInputDialog(this, </span>
+<span class="nc" id="L377">                &quot;Payment Method: &quot; + paymentMethod + &quot;\nTotal Amount: Rs. &quot; + totalAmount.setScale(2, RoundingMode.HALF_UP) + &quot;\n\nEnter amount tendered:&quot;,</span>
+                &quot;Payment&quot;, 
+                JOptionPane.QUESTION_MESSAGE);
+        
+<span class="nc bnc" id="L381" title="All 4 branches missed.">        if (amountStr == null || amountStr.trim().isEmpty()) {</span>
+<span class="nc" id="L382">            return; // User cancelled</span>
+        }
+        
+        try {
+<span class="nc" id="L386">            BigDecimal amountTendered = new BigDecimal(amountStr.trim()).setScale(2, RoundingMode.HALF_UP);</span>
+            
+<span class="nc bnc" id="L388" title="All 2 branches missed.">            if (amountTendered.compareTo(totalAmount) &lt; 0) {</span>
+<span class="nc" id="L389">                JOptionPane.showMessageDialog(this, </span>
+<span class="nc" id="L390">                        &quot;Insufficient amount! Need Rs. &quot; + totalAmount.setScale(2, RoundingMode.HALF_UP),</span>
+                        &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);
+<span class="nc" id="L392">                return;</span>
+            }
+            
+<span class="nc" id="L395">            BigDecimal change = amountTendered.subtract(totalAmount).setScale(2, RoundingMode.HALF_UP);</span>
+            
+<span class="nc" id="L397">            Request request = new Request(RequestType.PROCESS_PAYMENT, &quot;process&quot;);</span>
+<span class="nc" id="L398">            request.addParameter(&quot;billId&quot;, currentBillId.intValue());</span>
+<span class="nc" id="L399">            request.addParameter(&quot;amountTendered&quot;, amountTendered);</span>
+            
+<span class="nc" id="L401">            Response response = serverConnection.sendRequest(request);</span>
+            
+<span class="nc bnc" id="L403" title="All 2 branches missed.">            if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L404">                JOptionPane.showMessageDialog(this, </span>
+                        &quot;Payment processed successfully!\n&quot; +
+                        &quot;Bill ID: &quot; + currentBillId + &quot;\n&quot; +
+<span class="nc" id="L407">                        &quot;Amount Tendered: Rs. &quot; + amountTendered.setScale(2, RoundingMode.HALF_UP) + &quot;\n&quot; +</span>
+<span class="nc" id="L408">                        &quot;Change: Rs. &quot; + change.setScale(2, RoundingMode.HALF_UP),</span>
+                        &quot;Success&quot;, JOptionPane.INFORMATION_MESSAGE);
+<span class="nc" id="L410">                handleClearCart();</span>
+            } else {
+<span class="nc" id="L412">                JOptionPane.showMessageDialog(this, &quot;Payment failed: &quot; + response.getMessage(),</span>
+                        &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);
+            }
+<span class="nc" id="L415">        } catch (NumberFormatException e) {</span>
+<span class="nc" id="L416">            JOptionPane.showMessageDialog(this, &quot;Invalid amount entered&quot;,</span>
+                    &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);
+<span class="nc" id="L418">        }</span>
+<span class="nc" id="L419">    }</span>
+    
+    private void updateTotals() {
+<span class="nc" id="L422">        BigDecimal subtotal = cartItems.stream()</span>
+<span class="nc" id="L423">                .map(item -&gt; item.price.multiply(new BigDecimal(item.quantity)).subtract(item.itemDiscount))</span>
+<span class="nc" id="L424">                .reduce(BigDecimal.ZERO, BigDecimal::add)</span>
+<span class="nc" id="L425">                .setScale(2, RoundingMode.HALF_UP);</span>
+        
+        // Apply bill-level discount
+<span class="nc" id="L428">        BigDecimal total = subtotal.subtract(appliedDiscountAmount).setScale(2, RoundingMode.HALF_UP);</span>
+        
+<span class="nc" id="L430">        subtotalLabel.setText(&quot;Rs. &quot; + subtotal);</span>
+<span class="nc" id="L431">        discountLabel.setText(&quot;Rs. &quot; + appliedDiscountAmount.setScale(2, RoundingMode.HALF_UP));</span>
+<span class="nc" id="L432">        totalLabel.setText(&quot;Rs. &quot; + total);</span>
+<span class="nc" id="L433">    }</span>
+    
+    private void handleApplyDiscount() {
+        try {
+<span class="nc" id="L437">            String discountStr = discountInputField.getText().trim();</span>
+<span class="nc bnc" id="L438" title="All 2 branches missed.">            if (discountStr.isEmpty()) {</span>
+<span class="nc" id="L439">                appliedDiscountAmount = BigDecimal.ZERO;</span>
+<span class="nc" id="L440">                updateTotals();</span>
+<span class="nc" id="L441">                return;</span>
+            }
+            
+<span class="nc" id="L444">            BigDecimal discountValue = new BigDecimal(discountStr);</span>
+<span class="nc" id="L445">            BigDecimal subtotal = cartItems.stream()</span>
+<span class="nc" id="L446">                    .map(item -&gt; item.price.multiply(new BigDecimal(item.quantity)).subtract(item.itemDiscount))</span>
+<span class="nc" id="L447">                    .reduce(BigDecimal.ZERO, BigDecimal::add)</span>
+<span class="nc" id="L448">                    .setScale(2, RoundingMode.HALF_UP);</span>
+            
+<span class="nc bnc" id="L450" title="All 2 branches missed.">            if (discountTypeCombo.getSelectedItem().equals(&quot;%&quot;)) {</span>
+                // Percentage discount
+<span class="nc bnc" id="L452" title="All 4 branches missed.">                if (discountValue.compareTo(BigDecimal.ZERO) &lt; 0 || discountValue.compareTo(new BigDecimal(&quot;100&quot;)) &gt; 0) {</span>
+<span class="nc" id="L453">                    JOptionPane.showMessageDialog(this, &quot;Percentage must be between 0 and 100&quot;, </span>
+                            &quot;Invalid Discount&quot;, JOptionPane.ERROR_MESSAGE);
+<span class="nc" id="L455">                    return;</span>
+                }
+<span class="nc" id="L457">                appliedDiscountAmount = subtotal.multiply(discountValue).divide(new BigDecimal(&quot;100&quot;), 2, RoundingMode.HALF_UP);</span>
+            } else {
+                // Fixed amount discount
+<span class="nc bnc" id="L460" title="All 4 branches missed.">                if (discountValue.compareTo(BigDecimal.ZERO) &lt; 0 || discountValue.compareTo(subtotal) &gt; 0) {</span>
+<span class="nc" id="L461">                    JOptionPane.showMessageDialog(this, &quot;Discount amount cannot be negative or exceed subtotal&quot;, </span>
+                            &quot;Invalid Discount&quot;, JOptionPane.ERROR_MESSAGE);
+<span class="nc" id="L463">                    return;</span>
+                }
+<span class="nc" id="L465">                appliedDiscountAmount = discountValue.setScale(2, RoundingMode.HALF_UP);</span>
+            }
+            
+<span class="nc" id="L468">            updateTotals();</span>
+            
+<span class="nc" id="L470">        } catch (NumberFormatException e) {</span>
+<span class="nc" id="L471">            JOptionPane.showMessageDialog(this, &quot;Please enter a valid number&quot;, </span>
+                    &quot;Invalid Input&quot;, JOptionPane.ERROR_MESSAGE);
+<span class="nc" id="L473">        }</span>
+<span class="nc" id="L474">    }</span>
+    
+    private BigDecimal calculateTotal() {
+<span class="nc" id="L477">        BigDecimal subtotal = cartItems.stream()</span>
+<span class="nc" id="L478">                .map(item -&gt; item.price.multiply(new BigDecimal(item.quantity)).subtract(item.itemDiscount))</span>
+<span class="nc" id="L479">                .reduce(BigDecimal.ZERO, BigDecimal::add)</span>
+<span class="nc" id="L480">                .setScale(2, RoundingMode.HALF_UP);</span>
+        
+        // Apply bill-level discount
+<span class="nc" id="L483">        return subtotal.subtract(appliedDiscountAmount).setScale(2, RoundingMode.HALF_UP);</span>
+    }
+    
+    private static class CartItem {
+        String itemCode;
+        String itemName;
+        BigDecimal price;
+        int quantity;
+        BigDecimal itemDiscount; // Discount for this specific item
+        
+<span class="nc" id="L493">        CartItem(String itemCode, String itemName, BigDecimal price, int quantity) {</span>
+<span class="nc" id="L494">            this.itemCode = itemCode;</span>
+<span class="nc" id="L495">            this.itemName = itemName;</span>
+<span class="nc" id="L496">            this.price = price;</span>
+<span class="nc" id="L497">            this.quantity = quantity;</span>
+<span class="nc" id="L498">            this.itemDiscount = BigDecimal.ZERO;</span>
+<span class="nc" id="L499">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

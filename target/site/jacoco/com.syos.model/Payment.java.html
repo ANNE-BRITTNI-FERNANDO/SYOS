@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Payment.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.model</a> &gt; <span class="el_source">Payment.java</span></div><h1>Payment.java</h1><pre class="source lang-java linenums">package com.syos.model;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Objects;
+
+import com.syos.model.enums.PaymentMethod;
+
+/**
+ * Entity representing a payment transaction.
+ * 
+ * &lt;p&gt;This class records payment details for bills, supporting multiple payment methods
+ * through the Strategy pattern (currently CASH, extensible for CARD, ONLINE).&lt;/p&gt;
+ * 
+ * &lt;p&gt;&lt;strong&gt;SOLID Principle:&lt;/strong&gt; SRP - Manages only payment data&lt;/p&gt;
+ * &lt;p&gt;&lt;strong&gt;Design Pattern:&lt;/strong&gt; Part of Strategy pattern for payment processing&lt;/p&gt;
+ * 
+ * @author SYOS Development Team
+ * @version 1.0.0
+ */
+public class Payment implements Serializable {
+    private static final long serialVersionUID = 1L;
+    private Integer id;
+    private Integer billSerialNo;
+    private PaymentMethod paymentMethod;
+    private BigDecimal amountTendered;
+    private BigDecimal changeAmount;
+    private LocalDateTime paymentTimestamp;
+    
+<span class="fc" id="L31">    public Payment() {</span>
+<span class="fc" id="L32">        this.paymentMethod = PaymentMethod.CASH;</span>
+<span class="fc" id="L33">        this.changeAmount = BigDecimal.ZERO;</span>
+<span class="fc" id="L34">        this.paymentTimestamp = LocalDateTime.now();</span>
+<span class="fc" id="L35">    }</span>
+    
+    public Payment(Integer billSerialNo, PaymentMethod paymentMethod, BigDecimal amountTendered) {
+<span class="fc" id="L38">        this();</span>
+<span class="fc" id="L39">        this.billSerialNo = billSerialNo;</span>
+<span class="fc" id="L40">        this.paymentMethod = paymentMethod;</span>
+<span class="fc" id="L41">        this.amountTendered = amountTendered;</span>
+<span class="fc" id="L42">    }</span>
+    
+    public Integer getId() {
+<span class="fc" id="L45">        return id;</span>
+    }
+    
+    public void setId(Integer id) {
+<span class="fc" id="L49">        this.id = id;</span>
+<span class="fc" id="L50">    }</span>
+    
+    public Integer getPaymentId() {
+<span class="fc" id="L53">        return id;</span>
+    }
+    
+    public void setPaymentId(Integer id) {
+<span class="fc" id="L57">        this.id = id;</span>
+<span class="fc" id="L58">    }</span>
+    
+    public Integer getBillSerialNo() {
+<span class="fc" id="L61">        return billSerialNo;</span>
+    }
+    
+    public void setBillSerialNo(Integer billSerialNo) {
+<span class="fc" id="L65">        this.billSerialNo = billSerialNo;</span>
+<span class="fc" id="L66">    }</span>
+    
+    public PaymentMethod getPaymentMethod() {
+<span class="fc" id="L69">        return paymentMethod;</span>
+    }
+    
+    public void setPaymentMethod(PaymentMethod paymentMethod) {
+<span class="fc" id="L73">        this.paymentMethod = paymentMethod;</span>
+<span class="fc" id="L74">    }</span>
+    
+    public BigDecimal getAmountPaid() {
+<span class="fc" id="L77">        return amountTendered;</span>
+    }
+    
+    public void setAmountPaid(BigDecimal amountPaid) {
+<span class="fc" id="L81">        this.amountTendered = amountPaid;</span>
+<span class="fc" id="L82">    }</span>
+    
+    public BigDecimal getAmountTendered() {
+<span class="fc" id="L85">        return amountTendered;</span>
+    }
+    
+    public void setAmountTendered(BigDecimal amountTendered) {
+<span class="fc" id="L89">        this.amountTendered = amountTendered;</span>
+<span class="fc" id="L90">    }</span>
+    
+    public BigDecimal getChangeAmount() {
+<span class="fc" id="L93">        return changeAmount;</span>
+    }
+    
+    public void setChangeAmount(BigDecimal changeAmount) {
+<span class="fc" id="L97">        this.changeAmount = changeAmount;</span>
+<span class="fc" id="L98">    }</span>
+    
+    public LocalDateTime getPaymentTimestamp() {
+<span class="fc" id="L101">        return paymentTimestamp;</span>
+    }
+    
+    public void setPaymentTimestamp(LocalDateTime paymentTimestamp) {
+<span class="fc" id="L105">        this.paymentTimestamp = paymentTimestamp;</span>
+<span class="fc" id="L106">    }</span>
+    
+    public void calculateChange(BigDecimal billAmount) {
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (amountTendered.compareTo(billAmount) &lt; 0) {</span>
+<span class="fc" id="L110">            throw new IllegalArgumentException(</span>
+                &quot;Amount tendered (&quot; + amountTendered + 
+                &quot;) is less than bill amount (&quot; + billAmount + &quot;)&quot;
+            );
+        }
+<span class="fc" id="L115">        this.changeAmount = amountTendered.subtract(billAmount);</span>
+<span class="fc" id="L116">    }</span>
+    
+    public boolean isCashPayment() {
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        return paymentMethod == PaymentMethod.CASH;</span>
+    }
+    
+    public boolean isCardPayment() {
+<span class="nc bnc" id="L123" title="All 2 branches missed.">        return paymentMethod == PaymentMethod.CARD;</span>
+    }
+    
+    public boolean isOnlinePayment() {
+<span class="nc bnc" id="L127" title="All 2 branches missed.">        return paymentMethod == PaymentMethod.ONLINE;</span>
+    }
+    
+    @Override
+    public boolean equals(Object o) {
+<span class="nc bnc" id="L132" title="All 2 branches missed.">        if (this == o) return true;</span>
+<span class="nc bnc" id="L133" title="All 4 branches missed.">        if (o == null || getClass() != o.getClass()) return false;</span>
+<span class="nc" id="L134">        Payment payment = (Payment) o;</span>
+<span class="nc" id="L135">        return Objects.equals(id, payment.id);</span>
+    }
+    
+    @Override
+    public int hashCode() {
+<span class="nc" id="L140">        return Objects.hash(id);</span>
+    }
+    
+    @Override
+    public String toString() {
+<span class="fc" id="L145">        return &quot;Payment{&quot; +</span>
+                &quot;id=&quot; + id +
+                &quot;, billSerialNo=&quot; + billSerialNo +
+                &quot;, paymentMethod=&quot; + paymentMethod +
+                &quot;, amountTendered=&quot; + amountTendered +
+                &quot;, changeAmount=&quot; + changeAmount +
+                '}';
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

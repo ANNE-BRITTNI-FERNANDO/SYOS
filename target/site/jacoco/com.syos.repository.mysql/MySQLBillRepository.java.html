@@ -1,0 +1,472 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MySQLBillRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.repository.mysql</a> &gt; <span class="el_source">MySQLBillRepository.java</span></div><h1>MySQLBillRepository.java</h1><pre class="source lang-java linenums">package com.syos.repository.mysql;
+
+import com.syos.exception.DatabaseException;
+import com.syos.model.Bill;
+import com.syos.model.enums.BillStatus;
+import com.syos.model.enums.BillType;
+import com.syos.repository.BillRepository;
+import com.syos.util.ApplicationLogger;
+import com.syos.util.DatabaseConnection;
+
+import java.math.BigDecimal;
+import java.sql.*;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * MySQL implementation of BillRepository.
+ * Implements DAO pattern with JDBC operations.
+ */
+public class MySQLBillRepository implements BillRepository {
+    
+<span class="nc" id="L26">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final DatabaseConnection dbConnection;
+    
+<span class="nc" id="L29">    public MySQLBillRepository() {</span>
+<span class="nc" id="L30">        this.dbConnection = DatabaseConnection.getInstance();</span>
+<span class="nc" id="L31">    }</span>
+    
+    @Override
+    public Optional&lt;Bill&gt; findBySerialNo(Integer serialNo) {
+<span class="nc" id="L35">        String sql = &quot;SELECT * FROM bill WHERE serial_no = ?&quot;;</span>
+        
+<span class="nc" id="L37">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L38">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L40">            stmt.setInt(1, serialNo);</span>
+<span class="nc" id="L41">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L43" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L44">                return Optional.of(mapResultSetToBill(rs));</span>
+            }
+<span class="nc" id="L46">            return Optional.empty();</span>
+            
+<span class="nc bnc" id="L48" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L49">            logger.error(&quot;Error finding bill by serial number: {}&quot;, serialNo, e);</span>
+<span class="nc" id="L50">            throw new DatabaseException(&quot;Failed to find bill by serial number: &quot; + serialNo, e);</span>
+        }
+    }
+    
+    @Override
+    public Optional&lt;Bill&gt; findById(Integer billId) {
+<span class="nc" id="L56">        String sql = &quot;SELECT * FROM Bill WHERE bill_id = ?&quot;;</span>
+        
+<span class="nc" id="L58">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L59">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L61">            stmt.setInt(1, billId);</span>
+<span class="nc" id="L62">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L64" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L65">                return Optional.of(mapResultSetToBill(rs));</span>
+            }
+<span class="nc" id="L67">            return Optional.empty();</span>
+            
+<span class="nc bnc" id="L69" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L70">            logger.error(&quot;Error finding bill by ID: {}&quot;, billId, e);</span>
+<span class="nc" id="L71">            throw new DatabaseException(&quot;Failed to find bill by ID: &quot; + billId, e);</span>
+        }
+    }
+    
+    @Override
+    public Bill create(Bill bill) {
+<span class="nc" id="L77">        return save(bill);</span>
+    }
+    
+    @Override
+    public List&lt;Bill&gt; findByCustomer(Integer customerId) {
+<span class="nc" id="L82">        String sql = &quot;SELECT * FROM bill WHERE customer_id = ? ORDER BY bill_date DESC&quot;;</span>
+<span class="nc" id="L83">        List&lt;Bill&gt; bills = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L85">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L86">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L88">            stmt.setInt(1, customerId);</span>
+<span class="nc" id="L89">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L91" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L92">                bills.add(mapResultSetToBill(rs));</span>
+            }
+<span class="nc" id="L94">            return bills;</span>
+            
+<span class="nc" id="L96">        } catch (SQLException e) {</span>
+<span class="nc" id="L97">            logger.error(&quot;Error finding bills by customer: {}&quot;, customerId, e);</span>
+<span class="nc" id="L98">            throw new DatabaseException(&quot;Failed to find bills by customer: &quot; + customerId, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Bill&gt; findByType(BillType billType) {
+<span class="nc" id="L104">        String sql = &quot;SELECT * FROM bill WHERE bill_type = ? ORDER BY bill_date DESC&quot;;</span>
+<span class="nc" id="L105">        List&lt;Bill&gt; bills = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L107">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L108">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L110">            stmt.setString(1, billType.name());</span>
+<span class="nc" id="L111">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L113" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L114">                bills.add(mapResultSetToBill(rs));</span>
+            }
+<span class="nc" id="L116">            return bills;</span>
+            
+<span class="nc" id="L118">        } catch (SQLException e) {</span>
+<span class="nc" id="L119">            logger.error(&quot;Error finding bills by type: {}&quot;, billType, e);</span>
+<span class="nc" id="L120">            throw new DatabaseException(&quot;Failed to find bills by type: &quot; + billType, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Bill&gt; findByStatus(BillStatus billStatus) {
+<span class="nc" id="L126">        String sql = &quot;SELECT * FROM bill WHERE bill_status = ? ORDER BY bill_date DESC&quot;;</span>
+<span class="nc" id="L127">        List&lt;Bill&gt; bills = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L129">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L130">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L132">            stmt.setString(1, billStatus.name());</span>
+<span class="nc" id="L133">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L135" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L136">                bills.add(mapResultSetToBill(rs));</span>
+            }
+<span class="nc" id="L138">            return bills;</span>
+            
+<span class="nc" id="L140">        } catch (SQLException e) {</span>
+<span class="nc" id="L141">            logger.error(&quot;Error finding bills by status: {}&quot;, billStatus, e);</span>
+<span class="nc" id="L142">            throw new DatabaseException(&quot;Failed to find bills by status: &quot; + billStatus, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Bill&gt; findByProcessedBy(String username) {
+<span class="nc" id="L148">        String sql = &quot;SELECT * FROM bill WHERE processed_by = ? ORDER BY bill_date DESC&quot;;</span>
+<span class="nc" id="L149">        List&lt;Bill&gt; bills = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L151">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L152">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L154">            stmt.setString(1, username);</span>
+<span class="nc" id="L155">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L157" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L158">                bills.add(mapResultSetToBill(rs));</span>
+            }
+<span class="nc" id="L160">            return bills;</span>
+            
+<span class="nc" id="L162">        } catch (SQLException e) {</span>
+<span class="nc" id="L163">            logger.error(&quot;Error finding bills processed by: {}&quot;, username, e);</span>
+<span class="nc" id="L164">            throw new DatabaseException(&quot;Failed to find bills processed by: &quot; + username, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Bill&gt; findByDateRange(LocalDate startDate, LocalDate endDate) {
+<span class="nc" id="L170">        String sql = &quot;SELECT * FROM bill WHERE bill_date BETWEEN ? AND ? ORDER BY bill_date DESC&quot;;</span>
+<span class="nc" id="L171">        List&lt;Bill&gt; bills = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L173">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L174">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L176">            stmt.setDate(1, Date.valueOf(startDate));</span>
+<span class="nc" id="L177">            stmt.setDate(2, Date.valueOf(endDate));</span>
+<span class="nc" id="L178">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L180" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L181">                bills.add(mapResultSetToBill(rs));</span>
+            }
+<span class="nc" id="L183">            return bills;</span>
+            
+<span class="nc" id="L185">        } catch (SQLException e) {</span>
+<span class="nc" id="L186">            logger.error(&quot;Error finding bills by date range: {} to {}&quot;, startDate, endDate, e);</span>
+<span class="nc" id="L187">            throw new DatabaseException(&quot;Failed to find bills by date range&quot;, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Bill&gt; findByDate(LocalDate date) {
+<span class="nc" id="L193">        String sql = &quot;SELECT * FROM bill WHERE bill_date = ? ORDER BY serial_no DESC&quot;;</span>
+<span class="nc" id="L194">        List&lt;Bill&gt; bills = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L196">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L197">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L199">            stmt.setDate(1, Date.valueOf(date));</span>
+<span class="nc" id="L200">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L202" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L203">                bills.add(mapResultSetToBill(rs));</span>
+            }
+<span class="nc" id="L205">            return bills;</span>
+            
+<span class="nc" id="L207">        } catch (SQLException e) {</span>
+<span class="nc" id="L208">            logger.error(&quot;Error finding bills by date: {}&quot;, date, e);</span>
+<span class="nc" id="L209">            throw new DatabaseException(&quot;Failed to find bills by date: &quot; + date, e);</span>
+        }
+    }
+    
+    @Override
+    public List&lt;Bill&gt; findAll() {
+<span class="nc" id="L215">        String sql = &quot;SELECT * FROM bill ORDER BY bill_date DESC, serial_no DESC&quot;;</span>
+<span class="nc" id="L216">        List&lt;Bill&gt; bills = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L218">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L219">             Statement stmt = conn.createStatement();</span>
+<span class="nc" id="L220">             ResultSet rs = stmt.executeQuery(sql)) {</span>
+            
+<span class="nc bnc" id="L222" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L223">                bills.add(mapResultSetToBill(rs));</span>
+            }
+<span class="nc" id="L225">            return bills;</span>
+            
+<span class="nc" id="L227">        } catch (SQLException e) {</span>
+<span class="nc" id="L228">            logger.error(&quot;Error finding all bills&quot;, e);</span>
+<span class="nc" id="L229">            throw new DatabaseException(&quot;Failed to retrieve all bills&quot;, e);</span>
+        }
+    }
+    
+    @Override
+    public Bill save(Bill bill) {
+        // Generate serial number if not already set
+<span class="nc bnc" id="L236" title="All 4 branches missed.">        if (bill.getSerialNo() == null || bill.getSerialNo().isEmpty()) {</span>
+<span class="nc" id="L237">            bill.setSerialNo(generateSerialNumber());</span>
+        }
+        
+        // Try INSERT with discount_amount first, fall back to without if column doesn't exist
+<span class="nc" id="L241">        String sql = &quot;INSERT INTO bill (serial_no, bill_date, bill_type, customer_id, issued_by_user_id, &quot; +</span>
+                     &quot;subtotal, discount_amount, tax_amount, total_amount, status, created_at) &quot; +
+                     &quot;VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)&quot;;
+        
+<span class="nc" id="L245">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L246">             PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {</span>
+            
+<span class="nc" id="L248">            stmt.setString(1, bill.getSerialNo());</span>
+<span class="nc" id="L249">            stmt.setTimestamp(2, Timestamp.valueOf(bill.getBillDate()));</span>
+<span class="nc" id="L250">            stmt.setString(3, bill.getBillType().name());</span>
+<span class="nc bnc" id="L251" title="All 2 branches missed.">            if (bill.getCustomerId() != null) {</span>
+<span class="nc" id="L252">                stmt.setInt(4, bill.getCustomerId());</span>
+            } else {
+<span class="nc" id="L254">                stmt.setNull(4, Types.INTEGER);</span>
+            }
+<span class="nc" id="L256">            stmt.setInt(5, bill.getIssuedByUserId());</span>
+<span class="nc" id="L257">            stmt.setBigDecimal(6, bill.getSubtotal());</span>
+<span class="nc bnc" id="L258" title="All 2 branches missed.">            stmt.setBigDecimal(7, bill.getDiscountAmount() != null ? bill.getDiscountAmount() : BigDecimal.ZERO);</span>
+<span class="nc" id="L259">            stmt.setBigDecimal(8, bill.getTaxAmount());</span>
+<span class="nc" id="L260">            stmt.setBigDecimal(9, bill.getTotalAmount());</span>
+<span class="nc" id="L261">            stmt.setString(10, bill.getBillStatus().name());</span>
+<span class="nc" id="L262">            stmt.setTimestamp(11, Timestamp.valueOf(bill.getCreatedAt()));</span>
+            
+<span class="nc" id="L264">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L266" title="All 2 branches missed.">            if (affectedRows == 0) {</span>
+<span class="nc" id="L267">                throw new DatabaseException(&quot;Creating bill failed, no rows affected.&quot;);</span>
+            }
+            
+<span class="nc" id="L270">            try (ResultSet generatedKeys = stmt.getGeneratedKeys()) {</span>
+<span class="nc bnc" id="L271" title="All 2 branches missed.">                if (generatedKeys.next()) {</span>
+<span class="nc" id="L272">                    bill.setBillId(generatedKeys.getInt(1));</span>
+<span class="nc" id="L273">                    logger.info(&quot;Bill created successfully with ID: {} and serial number: {}&quot;, </span>
+<span class="nc" id="L274">                               bill.getBillId(), bill.getSerialNo());</span>
+<span class="nc" id="L275">                    return bill;</span>
+                } else {
+<span class="nc" id="L277">                    throw new DatabaseException(&quot;Creating bill failed, no bill ID obtained.&quot;);</span>
+                }
+            }
+            
+<span class="nc" id="L281">        } catch (SQLException e) {</span>
+<span class="nc" id="L282">            logger.error(&quot;Error saving bill&quot;, e);</span>
+<span class="nc" id="L283">            throw new DatabaseException(&quot;Failed to save bill&quot;, e);</span>
+        }
+    }
+    
+    public String generateSerialNumber() {
+        // Generate serial number format: BILL-YYYYMMDD-NNNN
+<span class="nc" id="L289">        LocalDateTime now = LocalDateTime.now();</span>
+<span class="nc" id="L290">        String datePart = now.format(DateTimeFormatter.ofPattern(&quot;yyyyMMdd&quot;));</span>
+        
+        // Get count of bills today
+<span class="nc" id="L293">        String countSql = &quot;SELECT COUNT(*) FROM bill WHERE DATE(bill_date) = CURDATE()&quot;;</span>
+<span class="nc" id="L294">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L295">             PreparedStatement stmt = conn.prepareStatement(countSql);</span>
+<span class="nc" id="L296">             ResultSet rs = stmt.executeQuery()) {</span>
+            
+<span class="nc" id="L298">            int count = 0;</span>
+<span class="nc bnc" id="L299" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L300">                count = rs.getInt(1) + 1;</span>
+            }
+            
+<span class="nc" id="L303">            return String.format(&quot;BILL-%s-%04d&quot;, datePart, count);</span>
+            
+<span class="nc" id="L305">        } catch (SQLException e) {</span>
+<span class="nc" id="L306">            logger.error(&quot;Error generating serial number&quot;, e);</span>
+            // Fallback to timestamp-based serial number
+<span class="nc" id="L308">            return String.format(&quot;BILL-%s-%d&quot;, datePart, System.currentTimeMillis() % 10000);</span>
+        }
+    }
+    
+    @Override
+    public Bill update(Bill bill) {
+<span class="nc" id="L314">        String sql = &quot;UPDATE bill SET bill_date = ?, bill_type = ?, customer_id = ?, &quot; +</span>
+                     &quot;issued_by_user_id = ?, subtotal = ?, tax_amount = ?, total_amount = ?, &quot; +
+                     &quot;status = ?, updated_at = ? WHERE serial_no = ?&quot;;
+        
+<span class="nc" id="L318">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L319">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L321">            stmt.setTimestamp(1, Timestamp.valueOf(bill.getBillDate()));</span>
+<span class="nc" id="L322">            stmt.setString(2, bill.getBillType().name());</span>
+<span class="nc bnc" id="L323" title="All 2 branches missed.">            if (bill.getCustomerId() != null) {</span>
+<span class="nc" id="L324">                stmt.setInt(3, bill.getCustomerId());</span>
+            } else {
+<span class="nc" id="L326">                stmt.setNull(3, Types.INTEGER);</span>
+            }
+<span class="nc" id="L328">            stmt.setInt(4, bill.getIssuedByUserId());</span>
+<span class="nc" id="L329">            stmt.setBigDecimal(5, bill.getSubtotal());</span>
+<span class="nc" id="L330">            stmt.setBigDecimal(6, bill.getTaxAmount());</span>
+<span class="nc" id="L331">            stmt.setBigDecimal(7, bill.getTotalAmount());</span>
+<span class="nc" id="L332">            stmt.setString(8, bill.getBillStatus().name());</span>
+<span class="nc" id="L333">            stmt.setTimestamp(9, Timestamp.valueOf(bill.getUpdatedAt()));</span>
+<span class="nc" id="L334">            stmt.setString(10, bill.getSerialNo());</span>
+            
+<span class="nc" id="L336">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L338" title="All 2 branches missed.">            if (affectedRows == 0) {</span>
+<span class="nc" id="L339">                throw new DatabaseException(&quot;Updating bill failed, no rows affected.&quot;);</span>
+            }
+            
+<span class="nc" id="L342">            logger.info(&quot;Bill updated successfully: {}&quot;, bill.getSerialNo());</span>
+<span class="nc" id="L343">            return bill;</span>
+            
+<span class="nc" id="L345">        } catch (SQLException e) {</span>
+<span class="nc" id="L346">            logger.error(&quot;Error updating bill: {}&quot;, bill.getSerialNo(), e);</span>
+<span class="nc" id="L347">            throw new DatabaseException(&quot;Failed to update bill: &quot; + bill.getSerialNo(), e);</span>
+        }
+    }
+    
+    @Override
+    public boolean delete(Integer serialNo) {
+<span class="nc" id="L353">        String sql = &quot;DELETE FROM bill WHERE serial_no = ?&quot;;</span>
+        
+<span class="nc" id="L355">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L356">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L358">            stmt.setString(1, serialNo.toString());</span>
+<span class="nc" id="L359">            int affectedRows = stmt.executeUpdate();</span>
+            
+<span class="nc bnc" id="L361" title="All 2 branches missed.">            if (affectedRows &gt; 0) {</span>
+<span class="nc" id="L362">                logger.info(&quot;Bill deleted successfully: {}&quot;, serialNo);</span>
+<span class="nc" id="L363">                return true;</span>
+            }
+<span class="nc" id="L365">            return false;</span>
+            
+<span class="nc bnc" id="L367" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L368">            logger.error(&quot;Error deleting bill: {}&quot;, serialNo, e);</span>
+<span class="nc" id="L369">            throw new DatabaseException(&quot;Failed to delete bill: &quot; + serialNo, e);</span>
+        }
+    }
+    
+    @Override
+    public BigDecimal getTotalSales(LocalDate startDate, LocalDate endDate) {
+<span class="nc" id="L375">        String sql = &quot;SELECT COALESCE(SUM(total_amount), 0) as total_sales FROM bill &quot; +</span>
+                     &quot;WHERE bill_date BETWEEN ? AND ? AND bill_status = 'PAID'&quot;;
+        
+<span class="nc" id="L378">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L379">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L381">            stmt.setDate(1, Date.valueOf(startDate));</span>
+<span class="nc" id="L382">            stmt.setDate(2, Date.valueOf(endDate));</span>
+<span class="nc" id="L383">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L385" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L386">                return rs.getBigDecimal(&quot;total_sales&quot;);</span>
+            }
+<span class="nc" id="L388">            return BigDecimal.ZERO;</span>
+            
+<span class="nc bnc" id="L390" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L391">            logger.error(&quot;Error getting total sales for date range: {} to {}&quot;, startDate, endDate, e);</span>
+<span class="nc" id="L392">            throw new DatabaseException(&quot;Failed to get total sales&quot;, e);</span>
+        }
+    }
+    
+    @Override
+    public int countByStatus(BillStatus billStatus) {
+<span class="nc" id="L398">        String sql = &quot;SELECT COUNT(*) as bill_count FROM bill WHERE bill_status = ?&quot;;</span>
+        
+<span class="nc" id="L400">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L401">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L403">            stmt.setString(1, billStatus.name());</span>
+<span class="nc" id="L404">            ResultSet rs = stmt.executeQuery();</span>
+            
+<span class="nc bnc" id="L406" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L407">                return rs.getInt(&quot;bill_count&quot;);</span>
+            }
+<span class="nc" id="L409">            return 0;</span>
+            
+<span class="nc bnc" id="L411" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L412">            logger.error(&quot;Error counting bills by status: {}&quot;, billStatus, e);</span>
+<span class="nc" id="L413">            throw new DatabaseException(&quot;Failed to count bills by status: &quot; + billStatus, e);</span>
+        }
+    }
+    
+    @Override
+    public int generateNextSerialNo() {
+<span class="nc" id="L419">        String sql = &quot;SELECT COALESCE(MAX(serial_no), 0) + 1 as next_serial FROM bill&quot;;</span>
+        
+<span class="nc" id="L421">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L422">             Statement stmt = conn.createStatement();</span>
+<span class="nc" id="L423">             ResultSet rs = stmt.executeQuery(sql)) {</span>
+            
+<span class="nc bnc" id="L425" title="All 2 branches missed.">            if (rs.next()) {</span>
+<span class="nc" id="L426">                return rs.getInt(&quot;next_serial&quot;);</span>
+            }
+<span class="nc" id="L428">            return 1;</span>
+            
+<span class="nc bnc" id="L430" title="All 6 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L431">            logger.error(&quot;Error generating next bill serial number&quot;, e);</span>
+<span class="nc" id="L432">            throw new DatabaseException(&quot;Failed to generate next bill serial number&quot;, e);</span>
+        }
+    }
+    
+    private Bill mapResultSetToBill(ResultSet rs) throws SQLException {
+<span class="nc" id="L437">        Bill bill = new Bill();</span>
+<span class="nc" id="L438">        bill.setBillId(rs.getInt(&quot;bill_id&quot;));</span>
+<span class="nc" id="L439">        bill.setSerialNo(rs.getString(&quot;serial_no&quot;));</span>
+<span class="nc" id="L440">        bill.setBillDate(rs.getTimestamp(&quot;bill_date&quot;).toLocalDateTime());</span>
+<span class="nc" id="L441">        bill.setBillType(BillType.valueOf(rs.getString(&quot;bill_type&quot;)));</span>
+        
+<span class="nc" id="L443">        int customerId = rs.getInt(&quot;customer_id&quot;);</span>
+<span class="nc bnc" id="L444" title="All 2 branches missed.">        if (!rs.wasNull()) {</span>
+<span class="nc" id="L445">            bill.setCustomerId(customerId);</span>
+        }
+        
+<span class="nc" id="L448">        bill.setIssuedByUserId(rs.getInt(&quot;issued_by_user_id&quot;));</span>
+<span class="nc" id="L449">        bill.setSubtotal(rs.getBigDecimal(&quot;subtotal&quot;));</span>
+        
+        // Try to read discount_amount column (may not exist in older schema)
+        try {
+<span class="nc" id="L453">            BigDecimal discount = rs.getBigDecimal(&quot;discount_amount&quot;);</span>
+<span class="nc bnc" id="L454" title="All 2 branches missed.">            bill.setDiscountAmount(discount != null ? discount : BigDecimal.ZERO);</span>
+<span class="nc" id="L455">        } catch (SQLException e) {</span>
+<span class="nc" id="L456">            bill.setDiscountAmount(BigDecimal.ZERO);</span>
+<span class="nc" id="L457">        }</span>
+        
+<span class="nc" id="L459">        bill.setTaxAmount(rs.getBigDecimal(&quot;tax_amount&quot;));</span>
+<span class="nc" id="L460">        bill.setTotalAmount(rs.getBigDecimal(&quot;total_amount&quot;));</span>
+<span class="nc" id="L461">        bill.setBillStatus(BillStatus.valueOf(rs.getString(&quot;status&quot;)));</span>
+<span class="nc" id="L462">        bill.setCreatedAt(rs.getTimestamp(&quot;created_at&quot;).toLocalDateTime());</span>
+        
+<span class="nc" id="L464">        Timestamp updatedAt = rs.getTimestamp(&quot;updated_at&quot;);</span>
+<span class="nc bnc" id="L465" title="All 2 branches missed.">        if (updatedAt != null) {</span>
+<span class="nc" id="L466">            bill.setUpdatedAt(updatedAt.toLocalDateTime());</span>
+        }
+        
+<span class="nc" id="L469">        return bill;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

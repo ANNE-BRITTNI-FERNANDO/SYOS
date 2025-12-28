@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.service</a> &gt; <span class="el_source">UserService.java</span></div><h1>UserService.java</h1><pre class="source lang-java linenums">package com.syos.service;
+
+import com.syos.exception.ResourceNotFoundException;
+import com.syos.exception.ValidationException;
+import com.syos.model.Role;
+import com.syos.model.User;
+import com.syos.repository.RoleRepository;
+import com.syos.repository.UserRepository;
+import com.syos.util.ApplicationLogger;
+import com.syos.util.PasswordHasher;
+import com.syos.util.Validator;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Service for user management operations.
+ * Handles CRUD operations for users and role assignments.
+ * Implements SRP - focused only on user management.
+ */
+public class UserService {
+    
+<span class="nc" id="L23">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
+    private final PasswordHasher passwordHasher;
+    
+    /**
+     * Constructor with dependency injection.
+     * @param userRepository repository for user data access
+     * @param roleRepository repository for role data access
+     */
+<span class="nc" id="L33">    public UserService(UserRepository userRepository, RoleRepository roleRepository) {</span>
+<span class="nc" id="L34">        this.userRepository = userRepository;</span>
+<span class="nc" id="L35">        this.roleRepository = roleRepository;</span>
+<span class="nc" id="L36">        this.passwordHasher = PasswordHasher.getInstance();</span>
+<span class="nc" id="L37">    }</span>
+    
+    /**
+     * Create a new user.
+     * 
+     * @param username user's username
+     * @param password user's plain-text password
+     * @param fullName user's full name
+     * @param email user's email
+     * @param phoneNumber user's phone number
+     * @param roleId user's role ID
+     * @return created user
+     */
+    public User createUser(String username, String password, String fullName,
+                          String email, String phoneNumber, Integer roleId) {
+        // Validate inputs
+<span class="nc" id="L53">        validateUserInput(username, password, fullName, email, phoneNumber);</span>
+        
+        // Check if username already exists
+<span class="nc bnc" id="L56" title="All 2 branches missed.">        if (userRepository.findByUsername(username).isPresent()) {</span>
+<span class="nc" id="L57">            throw new ValidationException(&quot;Username '&quot; + username + &quot;' already exists&quot;);</span>
+        }
+        
+        // Check if email already exists
+<span class="nc bnc" id="L61" title="All 4 branches missed.">        if (Validator.isValidString(email) &amp;&amp; userRepository.findByEmail(email).isPresent()) {</span>
+<span class="nc" id="L62">            throw new ValidationException(&quot;Email '&quot; + email + &quot;' is already registered&quot;);</span>
+        }
+        
+        // Verify role exists
+<span class="nc" id="L66">        Role role = roleRepository.findById(roleId)</span>
+<span class="nc" id="L67">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Role with ID &quot; + roleId + &quot; not found&quot;));</span>
+        
+        // Hash password
+<span class="nc" id="L70">        String passwordHash = passwordHasher.hash(password);</span>
+        
+        // Create user object
+<span class="nc" id="L73">        User user = new User();</span>
+<span class="nc" id="L74">        user.setUsername(username);</span>
+<span class="nc" id="L75">        user.setPasswordHash(passwordHash);</span>
+<span class="nc" id="L76">        user.setFullName(fullName);</span>
+<span class="nc" id="L77">        user.setEmail(email);</span>
+<span class="nc" id="L78">        user.setPhoneNumber(phoneNumber);</span>
+<span class="nc" id="L79">        user.setRole(role);</span>
+<span class="nc" id="L80">        user.setActive(true);</span>
+        
+        // Save to database
+<span class="nc" id="L83">        User createdUser = userRepository.create(user);</span>
+<span class="nc" id="L84">        logger.info(&quot;Created new user: '{}' with role '{}'&quot;, username, role.getRoleName());</span>
+        
+<span class="nc" id="L86">        return createdUser;</span>
+    }
+    
+    /**
+     * Update an existing user.
+     * 
+     * @param userId user ID
+     * @param fullName new full name
+     * @param email new email
+     * @param phoneNumber new phone number
+     * @return updated user
+     */
+    public User updateUser(Integer userId, String fullName, String email, String phoneNumber) {
+<span class="nc" id="L99">        User user = getUserById(userId);</span>
+        
+        // Validate inputs
+<span class="nc bnc" id="L102" title="All 2 branches missed.">        if (!Validator.isValidString(fullName)) {</span>
+<span class="nc" id="L103">            throw new ValidationException(&quot;Full name cannot be empty&quot;);</span>
+        }
+        
+<span class="nc bnc" id="L106" title="All 4 branches missed.">        if (Validator.isValidString(email) &amp;&amp; !Validator.isValidEmail(email)) {</span>
+<span class="nc" id="L107">            throw new ValidationException(&quot;Invalid email format&quot;);</span>
+        }
+        
+        // Check if email is taken by another user
+<span class="nc bnc" id="L111" title="All 2 branches missed.">        if (Validator.isValidString(email)) {</span>
+<span class="nc" id="L112">            Optional&lt;User&gt; existingUser = userRepository.findByEmail(email);</span>
+<span class="nc bnc" id="L113" title="All 4 branches missed.">            if (existingUser.isPresent() &amp;&amp; !existingUser.get().getUserId().equals(userId)) {</span>
+<span class="nc" id="L114">                throw new ValidationException(&quot;Email '&quot; + email + &quot;' is already registered&quot;);</span>
+            }
+        }
+        
+        // Update fields
+<span class="nc" id="L119">        user.setFullName(fullName);</span>
+<span class="nc" id="L120">        user.setEmail(email);</span>
+<span class="nc" id="L121">        user.setPhoneNumber(phoneNumber);</span>
+        
+<span class="nc" id="L123">        userRepository.update(user);</span>
+<span class="nc" id="L124">        logger.info(&quot;Updated user: '{}'&quot;, user.getUsername());</span>
+        
+<span class="nc" id="L126">        return user;</span>
+    }
+    
+    /**
+     * Change a user's password.
+     * 
+     * @param userId user ID
+     * @param currentPassword current password
+     * @param newPassword new password
+     */
+    public void changePassword(Integer userId, String currentPassword, String newPassword) {
+<span class="nc" id="L137">        User user = getUserById(userId);</span>
+        
+        // Verify current password
+<span class="nc bnc" id="L140" title="All 2 branches missed.">        if (!passwordHasher.verify(currentPassword, user.getPasswordHash())) {</span>
+<span class="nc" id="L141">            throw new ValidationException(&quot;Current password is incorrect&quot;);</span>
+        }
+        
+        // Validate new password
+<span class="nc bnc" id="L145" title="All 4 branches missed.">        if (!Validator.isValidString(newPassword) || newPassword.length() &lt; 6) {</span>
+<span class="nc" id="L146">            throw new ValidationException(&quot;New password must be at least 6 characters long&quot;);</span>
+        }
+        
+        // Hash and update password
+<span class="nc" id="L150">        String newPasswordHash = passwordHasher.hash(newPassword);</span>
+<span class="nc" id="L151">        user.setPasswordHash(newPasswordHash);</span>
+<span class="nc" id="L152">        userRepository.update(user);</span>
+        
+<span class="nc" id="L154">        logger.info(&quot;Password changed for user: '{}'&quot;, user.getUsername());</span>
+<span class="nc" id="L155">    }</span>
+    
+    /**
+     * Deactivate a user account.
+     * 
+     * @param userId user ID
+     */
+    public void deactivateUser(Integer userId) {
+<span class="nc" id="L163">        User user = getUserById(userId);</span>
+<span class="nc" id="L164">        user.setActive(false);</span>
+<span class="nc" id="L165">        userRepository.update(user);</span>
+<span class="nc" id="L166">        logger.info(&quot;Deactivated user: '{}'&quot;, user.getUsername());</span>
+<span class="nc" id="L167">    }</span>
+    
+    /**
+     * Activate a user account.
+     * 
+     * @param userId user ID
+     */
+    public void activateUser(Integer userId) {
+<span class="nc" id="L175">        User user = getUserById(userId);</span>
+<span class="nc" id="L176">        user.setActive(true);</span>
+<span class="nc" id="L177">        userRepository.update(user);</span>
+<span class="nc" id="L178">        logger.info(&quot;Activated user: '{}'&quot;, user.getUsername());</span>
+<span class="nc" id="L179">    }</span>
+    
+    /**
+     * Change a user's role.
+     * 
+     * @param userId user ID
+     * @param newRoleId new role ID
+     */
+    public void changeUserRole(Integer userId, Integer newRoleId) {
+<span class="nc" id="L188">        User user = getUserById(userId);</span>
+<span class="nc" id="L189">        Role newRole = roleRepository.findById(newRoleId)</span>
+<span class="nc" id="L190">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Role with ID &quot; + newRoleId + &quot; not found&quot;));</span>
+        
+<span class="nc" id="L192">        String oldRole = user.getRole().getRoleName();</span>
+<span class="nc" id="L193">        user.setRole(newRole);</span>
+<span class="nc" id="L194">        userRepository.update(user);</span>
+        
+<span class="nc" id="L196">        logger.info(&quot;Changed role for user '{}' from '{}' to '{}'&quot;,</span>
+<span class="nc" id="L197">                user.getUsername(), oldRole, newRole.getRoleName());</span>
+<span class="nc" id="L198">    }</span>
+    
+    /**
+     * Get user by ID.
+     * 
+     * @param userId user ID
+     * @return user
+     * @throws ResourceNotFoundException if user not found
+     */
+    public User getUserById(Integer userId) {
+<span class="nc" id="L208">        return userRepository.findById(userId)</span>
+<span class="nc" id="L209">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;User with ID &quot; + userId + &quot; not found&quot;));</span>
+    }
+    
+    /**
+     * Get user by username.
+     * 
+     * @param username username
+     * @return user
+     * @throws ResourceNotFoundException if user not found
+     */
+    public User getUserByUsername(String username) {
+<span class="nc" id="L220">        return userRepository.findByUsername(username)</span>
+<span class="nc" id="L221">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;User '&quot; + username + &quot;' not found&quot;));</span>
+    }
+    
+    /**
+     * Get all users.
+     * 
+     * @return list of all users
+     */
+    public List&lt;User&gt; getAllUsers() {
+<span class="nc" id="L230">        return userRepository.findAll();</span>
+    }
+    
+    /**
+     * Get all users with a specific role.
+     * 
+     * @param roleId role ID
+     * @return list of users with that role
+     */
+    public List&lt;User&gt; getUsersByRole(Integer roleId) {
+<span class="nc" id="L240">        return userRepository.findByRoleId(roleId);</span>
+    }
+    
+    /**
+     * Get all active users.
+     * 
+     * @return list of active users
+     */
+    public List&lt;User&gt; getActiveUsers() {
+<span class="nc" id="L249">        return userRepository.findActiveUsers();</span>
+    }
+    
+    /**
+     * Validate user input.
+     */
+    private void validateUserInput(String username, String password, String fullName,
+                                   String email, String phoneNumber) {
+<span class="nc bnc" id="L257" title="All 4 branches missed.">        if (!Validator.isValidString(username) || username.length() &lt; 3) {</span>
+<span class="nc" id="L258">            throw new ValidationException(&quot;Username must be at least 3 characters long&quot;);</span>
+        }
+        
+<span class="nc bnc" id="L261" title="All 4 branches missed.">        if (!Validator.isValidString(password) || password.length() &lt; 6) {</span>
+<span class="nc" id="L262">            throw new ValidationException(&quot;Password must be at least 6 characters long&quot;);</span>
+        }
+        
+<span class="nc bnc" id="L265" title="All 2 branches missed.">        if (!Validator.isValidString(fullName)) {</span>
+<span class="nc" id="L266">            throw new ValidationException(&quot;Full name cannot be empty&quot;);</span>
+        }
+        
+<span class="nc bnc" id="L269" title="All 4 branches missed.">        if (Validator.isValidString(email) &amp;&amp; !Validator.isValidEmail(email)) {</span>
+<span class="nc" id="L270">            throw new ValidationException(&quot;Invalid email format&quot;);</span>
+        }
+        
+<span class="nc bnc" id="L273" title="All 4 branches missed.">        if (Validator.isValidString(phoneNumber) &amp;&amp; !Validator.isValidPhoneNumber(phoneNumber)) {</span>
+<span class="nc" id="L274">            throw new ValidationException(&quot;Invalid phone number format&quot;);</span>
+        }
+<span class="nc" id="L276">    }</span>
+    
+    /**
+     * Delete a user by ID.
+     * 
+     * @param userId user ID to delete
+     */
+    public void deleteUser(Integer userId) {
+<span class="nc bnc" id="L284" title="All 2 branches missed.">        if (userId == null) {</span>
+<span class="nc" id="L285">            throw new ValidationException(&quot;User ID is required&quot;);</span>
+        }
+        
+        // Soft delete - deactivate user instead of hard delete
+<span class="nc" id="L289">        User user = userRepository.findById(userId).orElse(null);</span>
+<span class="nc bnc" id="L290" title="All 2 branches missed.">        if (user != null) {</span>
+<span class="nc" id="L291">            user.setIsActive(false);</span>
+<span class="nc" id="L292">            userRepository.update(user);</span>
+<span class="nc" id="L293">            logger.info(&quot;Deactivated (soft deleted) user: '{}' (ID: {})&quot;, user.getUsername(), userId);</span>
+        }
+<span class="nc" id="L295">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

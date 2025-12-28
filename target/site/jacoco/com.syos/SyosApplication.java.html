@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SyosApplication.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos</a> &gt; <span class="el_source">SyosApplication.java</span></div><h1>SyosApplication.java</h1><pre class="source lang-java linenums">package com.syos;
+
+import com.syos.cli.ConsoleUI;
+import com.syos.util.ApplicationLogger;
+
+/**
+ * Main application entry point for SYOS Grocery Management System.
+ * 
+ * This system demonstrates the following design patterns:
+ * 1. Singleton Pattern - DatabaseConnection, ConfigurationManager, ApplicationLogger
+ * 2. DAO Pattern - Repository interfaces and implementations
+ * 3. Factory Method Pattern - DAOFactory, ReportFactory
+ * 4. Strategy Pattern - PaymentStrategy, RestockingStrategy
+ * 5. Observer Pattern - StockObserver
+ * 6. State Pattern - BillState (Open, Paid, Cancelled)
+ * 7. Builder Pattern - BillBuilder, ReportBuilder
+ * 8. Facade Pattern - SyosSystemFacade
+ * 9. Command Pattern - CLI commands
+ * 10. Template Method Pattern - Implicit in service methods
+ * 
+ * SOLID Principles demonstrated throughout:
+ * - Single Responsibility Principle (SRP): Each class has one reason to change
+ * - Open/Closed Principle (OCP): Open for extension, closed for modification
+ * - Liskov Substitution Principle (LSP): Implementations substitutable for interfaces
+ * - Interface Segregation Principle (ISP): Focused, role-specific interfaces
+ * - Dependency Inversion Principle (DIP): Depend on abstractions, not concretions
+ * 
+ * @author SYOS Development Team
+ * @version 1.0.0
+ */
+<span class="nc" id="L31">public class SyosApplication {</span>
+    
+<span class="nc" id="L33">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    
+    /**
+     * Application entry point.
+     * 
+     * @param args command line arguments (not used)
+     */
+    public static void main(String[] args) {
+<span class="nc" id="L41">        logger.info(&quot;=&quot;.repeat(60));</span>
+<span class="nc" id="L42">        logger.info(&quot;Starting SYOS Grocery Management System...&quot;);</span>
+<span class="nc" id="L43">        logger.info(&quot;=&quot;.repeat(60));</span>
+        
+        try {
+            // Initialize and start console UI
+<span class="nc" id="L47">            ConsoleUI consoleUI = new ConsoleUI();</span>
+<span class="nc" id="L48">            consoleUI.start();</span>
+            
+<span class="nc" id="L50">        } catch (Exception e) {</span>
+<span class="nc" id="L51">            logger.error(&quot;Fatal error during application startup&quot;, e);</span>
+<span class="nc" id="L52">            System.err.println(&quot;\n✗ Fatal error: &quot; + e.getMessage());</span>
+<span class="nc" id="L53">            System.err.println(&quot;Please check the logs for details.&quot;);</span>
+<span class="nc" id="L54">            System.exit(1);</span>
+<span class="nc" id="L55">        }</span>
+        
+<span class="nc" id="L57">        logger.info(&quot;=&quot;.repeat(60));</span>
+<span class="nc" id="L58">        logger.info(&quot;SYOS Grocery Management System terminated&quot;);</span>
+<span class="nc" id="L59">        logger.info(&quot;=&quot;.repeat(60));</span>
+<span class="nc" id="L60">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

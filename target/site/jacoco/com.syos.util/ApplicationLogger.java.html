@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApplicationLogger.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.util</a> &gt; <span class="el_source">ApplicationLogger.java</span></div><h1>ApplicationLogger.java</h1><pre class="source lang-java linenums">package com.syos.util;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Singleton wrapper for application-wide logging.
+ * 
+ * &lt;p&gt;This class provides a centralized logging facility using SLF4J.
+ * It implements the Singleton pattern to ensure consistent logging
+ * configuration across the application.&lt;/p&gt;
+ * 
+ * &lt;p&gt;&lt;strong&gt;Design Pattern:&lt;/strong&gt; Singleton (Thread-safe)&lt;/p&gt;
+ * &lt;p&gt;&lt;strong&gt;SOLID Principle:&lt;/strong&gt; SRP - Manages only application logging&lt;/p&gt;
+ * 
+ * @author SYOS Development Team
+ * @version 1.0.0
+ */
+public class ApplicationLogger {
+    private static volatile ApplicationLogger instance;
+    private final Logger logger;
+    
+    private static final String APPLICATION_LOGGER_NAME = &quot;SYOS_APPLICATION&quot;;
+    
+    /**
+     * Private constructor initializes the logger.
+     */
+<span class="fc" id="L28">    private ApplicationLogger() {</span>
+<span class="fc" id="L29">        this.logger = LoggerFactory.getLogger(APPLICATION_LOGGER_NAME);</span>
+<span class="fc" id="L30">    }</span>
+    
+    /**
+     * Gets the singleton instance using double-checked locking.
+     * 
+     * @return the singleton instance
+     */
+    public static ApplicationLogger getInstance() {
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (instance == null) {</span>
+<span class="fc" id="L39">            synchronized (ApplicationLogger.class) {</span>
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">                if (instance == null) {</span>
+<span class="fc" id="L41">                    instance = new ApplicationLogger();</span>
+                }
+<span class="fc" id="L43">            }</span>
+        }
+<span class="fc" id="L45">        return instance;</span>
+    }
+    
+    /**
+     * Logs an info message.
+     * 
+     * @param message the message to log
+     */
+    public void info(String message) {
+<span class="nc" id="L54">        logger.info(message);</span>
+<span class="nc" id="L55">    }</span>
+    
+    /**
+     * Logs an info message with arguments.
+     * 
+     * @param format the message format
+     * @param arguments the arguments
+     */
+    public void info(String format, Object... arguments) {
+<span class="fc" id="L64">        logger.info(format, arguments);</span>
+<span class="fc" id="L65">    }</span>
+    
+    /**
+     * Logs a debug message.
+     * 
+     * @param message the message to log
+     */
+    public void debug(String message) {
+<span class="nc" id="L73">        logger.debug(message);</span>
+<span class="nc" id="L74">    }</span>
+    
+    /**
+     * Logs a debug message with arguments.
+     * 
+     * @param format the message format
+     * @param arguments the arguments
+     */
+    public void debug(String format, Object... arguments) {
+<span class="fc" id="L83">        logger.debug(format, arguments);</span>
+<span class="fc" id="L84">    }</span>
+    
+    /**
+     * Logs a warning message.
+     * 
+     * @param message the message to log
+     */
+    public void warn(String message) {
+<span class="nc" id="L92">        logger.warn(message);</span>
+<span class="nc" id="L93">    }</span>
+    
+    /**
+     * Logs a warning message with arguments.
+     * 
+     * @param format the message format
+     * @param arguments the arguments
+     */
+    public void warn(String format, Object... arguments) {
+<span class="nc" id="L102">        logger.warn(format, arguments);</span>
+<span class="nc" id="L103">    }</span>
+    
+    /**
+     * Logs an error message.
+     * 
+     * @param message the message to log
+     */
+    public void error(String message) {
+<span class="nc" id="L111">        logger.error(message);</span>
+<span class="nc" id="L112">    }</span>
+    
+    /**
+     * Logs an error message with arguments.
+     * 
+     * @param format the message format
+     * @param arguments the arguments
+     */
+    public void error(String format, Object... arguments) {
+<span class="nc" id="L121">        logger.error(format, arguments);</span>
+<span class="nc" id="L122">    }</span>
+    
+    /**
+     * Logs an error message with exception.
+     * 
+     * @param message the message to log
+     * @param throwable the exception
+     */
+    public void error(String message, Throwable throwable) {
+<span class="nc" id="L131">        logger.error(message, throwable);</span>
+<span class="nc" id="L132">    }</span>
+    
+    /**
+     * Gets the underlying SLF4J logger.
+     * 
+     * @return the logger instance
+     */
+    public Logger getLogger() {
+<span class="nc" id="L140">        return logger;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

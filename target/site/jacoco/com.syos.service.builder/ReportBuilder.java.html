@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReportBuilder.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.service.builder</a> &gt; <span class="el_source">ReportBuilder.java</span></div><h1>ReportBuilder.java</h1><pre class="source lang-java linenums">package com.syos.service.builder;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Builder for constructing Report configurations.
+ * Implements Builder Pattern for flexible report creation.
+ * Provides fluent API for configuring report parameters.
+ */
+public class ReportBuilder {
+    
+    private String reportTitle;
+    private LocalDate startDate;
+    private LocalDate endDate;
+    private String generatedBy;
+    private Map&lt;String, Object&gt; parameters;
+    private boolean includeSummary;
+    private boolean includeDetails;
+    private boolean includeCharts;
+    
+    /**
+     * Create a new ReportBuilder with defaults.
+     */
+<span class="nc" id="L27">    public ReportBuilder() {</span>
+<span class="nc" id="L28">        this.parameters = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L29">        this.includeSummary = true;</span>
+<span class="nc" id="L30">        this.includeDetails = true;</span>
+<span class="nc" id="L31">        this.includeCharts = false;</span>
+<span class="nc" id="L32">    }</span>
+    
+    public ReportBuilder title(String title) {
+<span class="nc" id="L35">        this.reportTitle = title;</span>
+<span class="nc" id="L36">        return this;</span>
+    }
+    
+    public ReportBuilder startDate(LocalDate startDate) {
+<span class="nc" id="L40">        this.startDate = startDate;</span>
+<span class="nc" id="L41">        return this;</span>
+    }
+    
+    public ReportBuilder endDate(LocalDate endDate) {
+<span class="nc" id="L45">        this.endDate = endDate;</span>
+<span class="nc" id="L46">        return this;</span>
+    }
+    
+    public ReportBuilder generatedBy(String generatedBy) {
+<span class="nc" id="L50">        this.generatedBy = generatedBy;</span>
+<span class="nc" id="L51">        return this;</span>
+    }
+    
+    public ReportBuilder parameter(String key, Object value) {
+<span class="nc" id="L55">        this.parameters.put(key, value);</span>
+<span class="nc" id="L56">        return this;</span>
+    }
+    
+    public ReportBuilder includeSummary(boolean include) {
+<span class="nc" id="L60">        this.includeSummary = include;</span>
+<span class="nc" id="L61">        return this;</span>
+    }
+    
+    public ReportBuilder includeDetails(boolean include) {
+<span class="nc" id="L65">        this.includeDetails = include;</span>
+<span class="nc" id="L66">        return this;</span>
+    }
+    
+    public ReportBuilder includeCharts(boolean include) {
+<span class="nc" id="L70">        this.includeCharts = include;</span>
+<span class="nc" id="L71">        return this;</span>
+    }
+    
+    /**
+     * Add minimum sale filter.
+     * @param minimumSale minimum sale amount to include
+     * @return this builder
+     */
+    public ReportBuilder minimumSale(BigDecimal minimumSale) {
+<span class="nc" id="L80">        this.parameters.put(&quot;minimumSale&quot;, minimumSale);</span>
+<span class="nc" id="L81">        return this;</span>
+    }
+    
+    /**
+     * Add maximum sale filter.
+     * @param maximumSale maximum sale amount to include
+     * @return this builder
+     */
+    public ReportBuilder maximumSale(BigDecimal maximumSale) {
+<span class="nc" id="L90">        this.parameters.put(&quot;maximumSale&quot;, maximumSale);</span>
+<span class="nc" id="L91">        return this;</span>
+    }
+    
+    /**
+     * Filter by bill type.
+     * @param billType the bill type to filter by
+     * @return this builder
+     */
+    public ReportBuilder billType(String billType) {
+<span class="nc" id="L100">        this.parameters.put(&quot;billType&quot;, billType);</span>
+<span class="nc" id="L101">        return this;</span>
+    }
+    
+    /**
+     * Filter by user ID.
+     * @param userId the user ID to filter by
+     * @return this builder
+     */
+    public ReportBuilder userId(Integer userId) {
+<span class="nc" id="L110">        this.parameters.put(&quot;userId&quot;, userId);</span>
+<span class="nc" id="L111">        return this;</span>
+    }
+    
+    /**
+     * Build the report configuration.
+     * @return map containing all report parameters
+     */
+    public Map&lt;String, Object&gt; build() {
+<span class="nc" id="L119">        Map&lt;String, Object&gt; config = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L120">        config.put(&quot;reportTitle&quot;, reportTitle);</span>
+<span class="nc" id="L121">        config.put(&quot;startDate&quot;, startDate);</span>
+<span class="nc" id="L122">        config.put(&quot;endDate&quot;, endDate);</span>
+<span class="nc" id="L123">        config.put(&quot;generatedBy&quot;, generatedBy);</span>
+<span class="nc" id="L124">        config.put(&quot;parameters&quot;, new HashMap&lt;&gt;(parameters));</span>
+<span class="nc" id="L125">        config.put(&quot;includeSummary&quot;, includeSummary);</span>
+<span class="nc" id="L126">        config.put(&quot;includeDetails&quot;, includeDetails);</span>
+<span class="nc" id="L127">        config.put(&quot;includeCharts&quot;, includeCharts);</span>
+<span class="nc" id="L128">        return config;</span>
+    }
+    
+    // Getters for individual properties (if needed by report generators)
+    
+    public String getReportTitle() {
+<span class="nc" id="L134">        return reportTitle;</span>
+    }
+    
+    public LocalDate getStartDate() {
+<span class="nc" id="L138">        return startDate;</span>
+    }
+    
+    public LocalDate getEndDate() {
+<span class="nc" id="L142">        return endDate;</span>
+    }
+    
+    public String getGeneratedBy() {
+<span class="nc" id="L146">        return generatedBy;</span>
+    }
+    
+    public Map&lt;String, Object&gt; getParameters() {
+<span class="nc" id="L150">        return new HashMap&lt;&gt;(parameters);</span>
+    }
+    
+    public boolean isIncludeSummary() {
+<span class="nc" id="L154">        return includeSummary;</span>
+    }
+    
+    public boolean isIncludeDetails() {
+<span class="nc" id="L158">        return includeDetails;</span>
+    }
+    
+    public boolean isIncludeCharts() {
+<span class="nc" id="L162">        return includeCharts;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

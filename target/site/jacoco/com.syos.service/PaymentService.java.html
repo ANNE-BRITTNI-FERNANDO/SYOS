@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PaymentService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.service</a> &gt; <span class="el_source">PaymentService.java</span></div><h1>PaymentService.java</h1><pre class="source lang-java linenums">package com.syos.service;
+
+import com.syos.exception.PaymentException;
+import com.syos.exception.ResourceNotFoundException;
+import com.syos.exception.ValidationException;
+import com.syos.model.Bill;
+import com.syos.model.Payment;
+import com.syos.model.enums.BillStatus;
+import com.syos.model.enums.PaymentMethod;
+import com.syos.repository.BillRepository;
+import com.syos.repository.PaymentRepository;
+import com.syos.service.strategy.PaymentStrategy;
+import com.syos.util.ApplicationLogger;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Service for payment processing operations.
+ * Handles payment creation and processing using different payment methods.
+ * Implements Strategy Pattern for payment processing.
+ */
+public class PaymentService {
+    
+<span class="nc" id="L27">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final PaymentRepository paymentRepository;
+    private final BillRepository billRepository;
+    private final BillingService billingService;
+    
+    /**
+     * Constructor with dependency injection.
+     * @param paymentRepository repository for payment data access
+     * @param billRepository repository for bill data access
+     * @param billingService service for billing operations
+     */
+    public PaymentService(PaymentRepository paymentRepository, BillRepository billRepository,
+<span class="nc" id="L39">                         BillingService billingService) {</span>
+<span class="nc" id="L40">        this.paymentRepository = paymentRepository;</span>
+<span class="nc" id="L41">        this.billRepository = billRepository;</span>
+<span class="nc" id="L42">        this.billingService = billingService;</span>
+<span class="nc" id="L43">    }</span>
+    
+    /**
+     * Process a payment using the specified payment strategy.
+     * 
+     * @param billId bill ID
+     * @param paymentStrategy payment strategy (e.g., Cash, Card)
+     * @param amountTendered amount tendered by customer
+     * @return created payment
+     */
+    public Payment processPayment(Integer billId, PaymentStrategy paymentStrategy, BigDecimal amountTendered) {
+        // Get bill
+<span class="nc" id="L55">        Bill bill = billRepository.findById(billId)</span>
+<span class="nc" id="L56">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Bill with ID &quot; + billId + &quot; not found&quot;));</span>
+        
+        // Verify bill is not already paid
+<span class="nc bnc" id="L59" title="All 2 branches missed.">        if (bill.getStatus() == BillStatus.PAID) {</span>
+<span class="nc" id="L60">            throw new PaymentException(&quot;Bill &quot; + bill.getSerialNo() + &quot; is already paid&quot;);</span>
+        }
+        
+        // Verify bill is not cancelled
+<span class="nc bnc" id="L64" title="All 2 branches missed.">        if (bill.getStatus() == BillStatus.CANCELLED) {</span>
+<span class="nc" id="L65">            throw new PaymentException(&quot;Cannot process payment for cancelled bill &quot; + bill.getSerialNo());</span>
+        }
+        
+        // Deduct stock for all items in the bill before processing payment
+<span class="nc" id="L69">        billingService.deductStockForBill(billId);</span>
+        
+        // Use strategy to process payment
+<span class="nc" id="L72">        Payment payment = paymentStrategy.processPayment(bill, amountTendered);</span>
+        
+        // Save payment to database
+<span class="nc" id="L75">        Payment createdPayment = paymentRepository.create(payment);</span>
+        
+        // Mark bill as paid
+<span class="nc" id="L78">        billingService.markBillAsPaid(billId);</span>
+        
+<span class="nc" id="L80">        logger.info(&quot;Processed {} payment for bill {}. Amount: {}, Change: {}&quot;,</span>
+<span class="nc" id="L81">                payment.getPaymentMethod(), bill.getSerialNo(),</span>
+<span class="nc" id="L82">                payment.getAmountPaid(), payment.getChangeAmount());</span>
+        
+<span class="nc" id="L84">        return createdPayment;</span>
+    }
+    
+    /**
+     * Get payment by ID.
+     * 
+     * @param paymentId payment ID
+     * @return payment
+     */
+    public Payment getPaymentById(Integer paymentId) {
+<span class="nc" id="L94">        return paymentRepository.findById(paymentId)</span>
+<span class="nc" id="L95">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Payment with ID &quot; + paymentId + &quot; not found&quot;));</span>
+    }
+    
+    /**
+     * Get payments for a bill.
+     * 
+     * @param billId bill ID
+     * @return list of payments (typically one, but could be multiple for partial payments)
+     */
+    public List&lt;Payment&gt; getPaymentsByBill(Integer billId) {
+<span class="nc" id="L105">        Optional&lt;Payment&gt; payment = paymentRepository.findByBillId(billId);</span>
+<span class="nc" id="L106">        return payment.map(List::of).orElse(List.of());</span>
+    }
+    
+    /**
+     * Get payments by payment method.
+     * 
+     * @param paymentMethod payment method
+     * @return list of payments
+     */
+    public List&lt;Payment&gt; getPaymentsByMethod(PaymentMethod paymentMethod) {
+<span class="nc" id="L116">        return paymentRepository.findByPaymentMethod(paymentMethod);</span>
+    }
+    
+    /**
+     * Get payments within a date range.
+     * 
+     * @param startDate start date
+     * @param endDate end date
+     * @return list of payments
+     */
+    public List&lt;Payment&gt; getPaymentsByDateRange(LocalDate startDate, LocalDate endDate) {
+<span class="nc" id="L127">        validateDateRange(startDate, endDate);</span>
+<span class="nc" id="L128">        return paymentRepository.findByDateRange(startDate, endDate);</span>
+    }
+    
+    /**
+     * Calculate total payments for a date range.
+     * 
+     * @param startDate start date
+     * @param endDate end date
+     * @return total payment amount
+     */
+    public BigDecimal getTotalPayments(LocalDate startDate, LocalDate endDate) {
+<span class="nc" id="L139">        validateDateRange(startDate, endDate);</span>
+<span class="nc" id="L140">        return paymentRepository.getTotalByDateRange(startDate, endDate);</span>
+    }
+    
+    /**
+     * Calculate total payments by payment method for a date range.
+     * 
+     * @param paymentMethod payment method
+     * @param startDate start date
+     * @param endDate end date
+     * @return total payment amount for that method
+     */
+    public BigDecimal getTotalPaymentsByMethod(PaymentMethod paymentMethod, LocalDate startDate, LocalDate endDate) {
+<span class="nc" id="L152">        validateDateRange(startDate, endDate);</span>
+<span class="nc" id="L153">        return paymentRepository.getTotalByPaymentMethod(paymentMethod, startDate, endDate);</span>
+    }
+    
+    /**
+     * Get all payments.
+     * 
+     * @return list of all payments
+     */
+    public List&lt;Payment&gt; getAllPayments() {
+<span class="nc" id="L162">        return paymentRepository.findAll();</span>
+    }
+    
+    /**
+     * Validate date range.
+     */
+    private void validateDateRange(LocalDate startDate, LocalDate endDate) {
+<span class="nc bnc" id="L169" title="All 4 branches missed.">        if (startDate == null || endDate == null) {</span>
+<span class="nc" id="L170">            throw new ValidationException(&quot;Start date and end date must be specified&quot;);</span>
+        }
+        
+<span class="nc bnc" id="L173" title="All 2 branches missed.">        if (startDate.isAfter(endDate)) {</span>
+<span class="nc" id="L174">            throw new ValidationException(&quot;Start date cannot be after end date&quot;);</span>
+        }
+<span class="nc" id="L176">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

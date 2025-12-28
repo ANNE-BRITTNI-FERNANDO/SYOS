@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LocationRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.repository</a> &gt; <span class="el_source">LocationRepository.java</span></div><h1>LocationRepository.java</h1><pre class="source lang-java linenums">package com.syos.repository;
+
+import com.syos.model.InventoryLocation;
+import com.syos.model.enums.LocationType;
+import com.syos.util.DatabaseConnection;
+import com.syos.util.ApplicationLogger;
+
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Repository for InventoryLocation data access.
+ */
+public class LocationRepository {
+    
+<span class="nc" id="L18">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final DatabaseConnection dbConnection;
+    
+<span class="nc" id="L21">    public LocationRepository() {</span>
+<span class="nc" id="L22">        this.dbConnection = DatabaseConnection.getInstance();</span>
+<span class="nc" id="L23">    }</span>
+    
+    /**
+     * Create a new location.
+     */
+    public InventoryLocation save(InventoryLocation location) {
+<span class="nc" id="L29">        String sql = &quot;INSERT INTO inventorylocation (location_name, location_type, description) &quot; +</span>
+                    &quot;VALUES (?, ?, ?)&quot;;
+        
+<span class="nc" id="L32">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L33">             PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {</span>
+            
+<span class="nc" id="L35">            stmt.setString(1, location.getLocationName());</span>
+<span class="nc" id="L36">            stmt.setString(2, location.getLocationType().name());</span>
+<span class="nc" id="L37">            stmt.setString(3, location.getDescription());</span>
+            
+<span class="nc" id="L39">            stmt.executeUpdate();</span>
+            
+<span class="nc" id="L41">            try (ResultSet rs = stmt.getGeneratedKeys()) {</span>
+<span class="nc bnc" id="L42" title="All 2 branches missed.">                if (rs.next()) {</span>
+<span class="nc" id="L43">                    location.setLocationId(rs.getInt(1));</span>
+                }
+            }
+            
+<span class="nc" id="L47">            logger.info(&quot;Location created: {}&quot;, location.getLocationName());</span>
+<span class="nc" id="L48">            return location;</span>
+            
+<span class="nc" id="L50">        } catch (SQLException e) {</span>
+<span class="nc" id="L51">            logger.error(&quot;Error creating location&quot;, e);</span>
+<span class="nc" id="L52">            throw new RuntimeException(&quot;Failed to create location: &quot; + e.getMessage(), e);</span>
+        }
+    }
+    
+    /**
+     * Find location by ID.
+     */
+    public Optional&lt;InventoryLocation&gt; findById(Integer locationId) {
+<span class="nc" id="L60">        String sql = &quot;SELECT * FROM inventorylocation WHERE location_id = ?&quot;;</span>
+        
+<span class="nc" id="L62">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L63">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L65">            stmt.setInt(1, locationId);</span>
+<span class="nc" id="L66">            try (ResultSet rs = stmt.executeQuery()) {</span>
+<span class="nc bnc" id="L67" title="All 2 branches missed.">                if (rs.next()) {</span>
+<span class="nc" id="L68">                    return Optional.of(mapResultSetToLocation(rs));</span>
+                }
+<span class="nc bnc" id="L70" title="All 2 branches missed.">            }</span>
+            
+<span class="nc bnc" id="L72" title="All 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L73">            logger.error(&quot;Error finding location by ID&quot;, e);</span>
+<span class="nc" id="L74">        }</span>
+        
+<span class="nc" id="L76">        return Optional.empty();</span>
+    }
+    
+    /**
+     * Find all locations.
+     */
+    public List&lt;InventoryLocation&gt; findAll() {
+<span class="nc" id="L83">        String sql = &quot;SELECT * FROM inventorylocation ORDER BY location_type, location_name&quot;;</span>
+<span class="nc" id="L84">        List&lt;InventoryLocation&gt; locations = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L86">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L87">             Statement stmt = conn.createStatement();</span>
+<span class="nc" id="L88">             ResultSet rs = stmt.executeQuery(sql)) {</span>
+            
+<span class="nc bnc" id="L90" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L91">                locations.add(mapResultSetToLocation(rs));</span>
+            }
+            
+<span class="nc" id="L94">        } catch (SQLException e) {</span>
+<span class="nc" id="L95">            logger.error(&quot;Error finding all locations&quot;, e);</span>
+<span class="nc" id="L96">        }</span>
+        
+<span class="nc" id="L98">        return locations;</span>
+    }
+    
+    /**
+     * Find locations by type.
+     */
+    public List&lt;InventoryLocation&gt; findByType(LocationType type) {
+<span class="nc" id="L105">        String sql = &quot;SELECT * FROM inventorylocation WHERE location_type = ? &quot; +</span>
+                    &quot;ORDER BY location_name&quot;;
+<span class="nc" id="L107">        List&lt;InventoryLocation&gt; locations = new ArrayList&lt;&gt;();</span>
+        
+<span class="nc" id="L109">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L110">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L112">            stmt.setString(1, type.name());</span>
+<span class="nc" id="L113">            try (ResultSet rs = stmt.executeQuery()) {</span>
+<span class="nc bnc" id="L114" title="All 2 branches missed.">                while (rs.next()) {</span>
+<span class="nc" id="L115">                    locations.add(mapResultSetToLocation(rs));</span>
+                }
+            }
+            
+<span class="nc" id="L119">        } catch (SQLException e) {</span>
+<span class="nc" id="L120">            logger.error(&quot;Error finding locations by type&quot;, e);</span>
+<span class="nc" id="L121">        }</span>
+        
+<span class="nc" id="L123">        return locations;</span>
+    }
+    
+    /**
+     * Update location.
+     */
+    public void update(InventoryLocation location) {
+<span class="nc" id="L130">        String sql = &quot;UPDATE inventorylocation SET location_name = ?, location_type = ?, &quot; +</span>
+                    &quot;description = ? WHERE location_id = ?&quot;;
+        
+<span class="nc" id="L133">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L134">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L136">            stmt.setString(1, location.getLocationName());</span>
+<span class="nc" id="L137">            stmt.setString(2, location.getLocationType().name());</span>
+<span class="nc" id="L138">            stmt.setString(3, location.getDescription());</span>
+<span class="nc" id="L139">            stmt.setInt(4, location.getLocationId());</span>
+            
+<span class="nc" id="L141">            stmt.executeUpdate();</span>
+<span class="nc" id="L142">            logger.info(&quot;Location updated: {}&quot;, location.getLocationName());</span>
+            
+<span class="nc" id="L144">        } catch (SQLException e) {</span>
+<span class="nc" id="L145">            logger.error(&quot;Error updating location&quot;, e);</span>
+<span class="nc" id="L146">            throw new RuntimeException(&quot;Failed to update location: &quot; + e.getMessage(), e);</span>
+<span class="nc" id="L147">        }</span>
+<span class="nc" id="L148">    }</span>
+    
+    /**
+     * Delete location.
+     */
+    public void delete(Integer locationId) {
+<span class="nc" id="L154">        String sql = &quot;DELETE FROM inventorylocation WHERE location_id = ?&quot;;</span>
+        
+<span class="nc" id="L156">        try (Connection conn = dbConnection.getConnection();</span>
+<span class="nc" id="L157">             PreparedStatement stmt = conn.prepareStatement(sql)) {</span>
+            
+<span class="nc" id="L159">            stmt.setInt(1, locationId);</span>
+<span class="nc" id="L160">            stmt.executeUpdate();</span>
+<span class="nc" id="L161">            logger.info(&quot;Location deleted: {}&quot;, locationId);</span>
+            
+<span class="nc" id="L163">        } catch (SQLException e) {</span>
+<span class="nc" id="L164">            logger.error(&quot;Error deleting location&quot;, e);</span>
+<span class="nc" id="L165">            throw new RuntimeException(&quot;Failed to delete location: &quot; + e.getMessage(), e);</span>
+<span class="nc" id="L166">        }</span>
+<span class="nc" id="L167">    }</span>
+    
+    private InventoryLocation mapResultSetToLocation(ResultSet rs) throws SQLException {
+<span class="nc" id="L170">        Integer id = rs.getInt(&quot;location_id&quot;);</span>
+<span class="nc" id="L171">        String name = rs.getString(&quot;location_name&quot;);</span>
+<span class="nc" id="L172">        String typeStr = rs.getString(&quot;location_type&quot;);</span>
+<span class="nc" id="L173">        String description = rs.getString(&quot;description&quot;);</span>
+        
+        // Map database enum value to LocationType (handle old and new values)
+        LocationType type;
+<span class="nc bnc" id="L177" title="All 4 branches missed.">        switch (typeStr) {</span>
+            case &quot;WAREHOUSE&quot;:
+            case &quot;STORE_WAREHOUSE&quot;:
+<span class="nc" id="L180">                type = LocationType.STORE_WAREHOUSE;</span>
+<span class="nc" id="L181">                break;</span>
+            case &quot;STORE&quot;:
+            case &quot;SHELF&quot;:
+            case &quot;STORE_SHELF&quot;:
+<span class="nc" id="L185">                type = LocationType.STORE_SHELF;</span>
+<span class="nc" id="L186">                break;</span>
+            case &quot;OTHER&quot;:
+            case &quot;ONLINE&quot;:
+            case &quot;ONLINE_WAREHOUSE&quot;:
+<span class="nc" id="L190">                type = LocationType.ONLINE_WAREHOUSE;</span>
+<span class="nc" id="L191">                break;</span>
+            default:
+<span class="nc" id="L193">                type = LocationType.valueOf(typeStr);</span>
+        }
+        
+<span class="nc" id="L196">        return new InventoryLocation(id, name, type, description, true);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RequestType.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.network</a> &gt; <span class="el_source">RequestType.java</span></div><h1>RequestType.java</h1><pre class="source lang-java linenums">package com.syos.network;
+
+/**
+ * Types of requests that can be sent to the server.
+ * 
+ * Clean Architecture: Part of Interface Adapters layer
+ */
+<span class="fc" id="L8">public enum RequestType {</span>
+    // Authentication
+<span class="fc" id="L10">    LOGIN,</span>
+<span class="fc" id="L11">    LOGOUT,</span>
+    
+    // Inventory Operations
+<span class="fc" id="L14">    GET_ITEM,</span>
+<span class="fc" id="L15">    SEARCH_ITEMS,</span>
+<span class="fc" id="L16">    GET_STOCK,</span>
+<span class="fc" id="L17">    UPDATE_STOCK,</span>
+    
+    // Billing Operations
+<span class="fc" id="L20">    CREATE_BILL,</span>
+<span class="fc" id="L21">    ADD_ITEM_TO_BILL,</span>
+<span class="fc" id="L22">    FINALIZE_BILL,</span>
+<span class="fc" id="L23">    GET_BILL_ITEMS,</span>
+<span class="fc" id="L24">    CANCEL_BILL,</span>
+    
+    // Payment Operations
+<span class="fc" id="L27">    PROCESS_PAYMENT,</span>
+    
+    // User Management (Admin only)
+<span class="fc" id="L30">    USER_MANAGEMENT,</span>
+    
+    // Product Management (Admin only)
+<span class="fc" id="L33">    PRODUCT_MANAGEMENT,</span>
+    
+    // Inventory Management (Admin only)
+<span class="fc" id="L36">    INVENTORY_MANAGEMENT,</span>
+    
+    // Customer Management
+<span class="fc" id="L39">    CUSTOMER_MANAGEMENT,</span>
+    
+    // Reports (Admin only)
+<span class="fc" id="L42">    REPORTS,</span>
+    
+    // Real-time Updates
+<span class="fc" id="L45">    SUBSCRIBE_UPDATES,</span>
+<span class="fc" id="L46">    UNSUBSCRIBE_UPDATES,</span>
+    
+    // System
+<span class="fc" id="L49">    PING,</span>
+<span class="fc" id="L50">    GET_SERVER_STATUS</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

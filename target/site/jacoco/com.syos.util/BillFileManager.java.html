@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BillFileManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.util</a> &gt; <span class="el_source">BillFileManager.java</span></div><h1>BillFileManager.java</h1><pre class="source lang-java linenums">package com.syos.util;
+
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.format.DateTimeFormatter;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.syos.model.Bill;
+
+/**
+ * Utility class for managing bill file operations.
+ * 
+ * &lt;p&gt;This class handles saving bills as text files with formatted content.
+ * Bills are saved in a configurable directory with sequential numbering.&lt;/p&gt;
+ * 
+ * &lt;p&gt;&lt;strong&gt;SOLID Principle:&lt;/strong&gt; SRP - Handles only bill file I/O&lt;/p&gt;
+ * 
+ * @author SYOS Development Team
+ * @version 1.0.0
+ */
+public class BillFileManager {
+<span class="nc" id="L29">    private static final Logger logger = LoggerFactory.getLogger(BillFileManager.class);</span>
+<span class="nc" id="L30">    private static final DateTimeFormatter DATE_FORMAT = </span>
+<span class="nc" id="L31">        DateTimeFormatter.ofPattern(&quot;yyyy-MM-dd HH:mm:ss&quot;);</span>
+    
+    private final String billStoragePath;
+    
+    /**
+     * Constructs a BillFileManager with the configured storage path.
+     */
+<span class="nc" id="L38">    public BillFileManager() {</span>
+<span class="nc" id="L39">        this.billStoragePath = ConfigurationManager.getInstance()</span>
+<span class="nc" id="L40">            .getProperty(&quot;app.bill.storage.path&quot;, &quot;bills/&quot;);</span>
+<span class="nc" id="L41">        ensureDirectoryExists();</span>
+<span class="nc" id="L42">    }</span>
+    
+    /**
+     * Constructs a BillFileManager with a custom storage path.
+     * 
+     * @param billStoragePath the directory path for storing bills
+     */
+<span class="nc" id="L49">    public BillFileManager(String billStoragePath) {</span>
+<span class="nc" id="L50">        this.billStoragePath = billStoragePath;</span>
+<span class="nc" id="L51">        ensureDirectoryExists();</span>
+<span class="nc" id="L52">    }</span>
+    
+    /**
+     * Ensures the bill storage directory exists, creating it if necessary.
+     */
+    private void ensureDirectoryExists() {
+        try {
+<span class="nc" id="L59">            Path path = Paths.get(billStoragePath);</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">            if (!Files.exists(path)) {</span>
+<span class="nc" id="L61">                Files.createDirectories(path);</span>
+<span class="nc" id="L62">                logger.info(&quot;Created bill storage directory: {}&quot;, billStoragePath);</span>
+            }
+<span class="nc" id="L64">        } catch (IOException e) {</span>
+<span class="nc" id="L65">            logger.error(&quot;Failed to create bill storage directory&quot;, e);</span>
+<span class="nc" id="L66">            throw new RuntimeException(&quot;Cannot create bill storage directory&quot;, e);</span>
+<span class="nc" id="L67">        }</span>
+<span class="nc" id="L68">    }</span>
+    
+    /**
+     * Saves a bill to a text file.
+     * 
+     * @param bill the bill to save
+     * @return the path to the saved file
+     * @throws IOException if file operations fail
+     */
+    public String saveBillToFile(Bill bill) throws IOException {
+<span class="nc" id="L78">        String fileName = generateFileName(bill);</span>
+<span class="nc" id="L79">        String fullPath = billStoragePath + fileName;</span>
+        
+<span class="nc" id="L81">        try (BufferedWriter writer = new BufferedWriter(new FileWriter(fullPath))) {</span>
+<span class="nc" id="L82">            writer.write(formatBillContent(bill));</span>
+<span class="nc" id="L83">            logger.info(&quot;Bill saved to file: {}&quot;, fullPath);</span>
+<span class="nc" id="L84">            return fullPath;</span>
+<span class="nc" id="L85">        } catch (IOException e) {</span>
+<span class="nc" id="L86">            logger.error(&quot;Failed to save bill to file: {}&quot;, fullPath, e);</span>
+<span class="nc" id="L87">            throw e;</span>
+        }
+    }
+    
+    /**
+     * Generates a file name for the bill.
+     * 
+     * @param bill the bill
+     * @return the generated file name
+     */
+    private String generateFileName(Bill bill) {
+<span class="nc" id="L98">        return String.format(&quot;BILL_%05d_%s.txt&quot;, </span>
+<span class="nc" id="L99">            bill.getSerialNo(),</span>
+<span class="nc" id="L100">            bill.getBillDate().format(DateTimeFormatter.ofPattern(&quot;yyyyMMdd_HHmmss&quot;)));</span>
+    }
+    
+    /**
+     * Formats the bill content for file output.
+     * 
+     * @param bill the bill to format
+     * @return formatted bill content
+     */
+    private String formatBillContent(Bill bill) {
+<span class="nc" id="L110">        StringBuilder sb = new StringBuilder();</span>
+        
+<span class="nc" id="L112">        sb.append(&quot;=&quot;.repeat(60)).append(&quot;\n&quot;);</span>
+<span class="nc" id="L113">        sb.append(&quot;            SYOS GROCERY MANAGEMENT SYSTEM\n&quot;);</span>
+<span class="nc" id="L114">        sb.append(&quot;=&quot;.repeat(60)).append(&quot;\n\n&quot;);</span>
+        
+<span class="nc" id="L116">        sb.append(String.format(&quot;Bill No: %d\n&quot;, bill.getSerialNo()));</span>
+<span class="nc" id="L117">        sb.append(String.format(&quot;Date: %s\n&quot;, bill.getBillDate().format(DATE_FORMAT)));</span>
+<span class="nc" id="L118">        sb.append(String.format(&quot;Type: %s\n&quot;, bill.getBillType()));</span>
+        
+<span class="nc bnc" id="L120" title="All 2 branches missed.">        if (bill.getProcessedBy() != null) {</span>
+<span class="nc" id="L121">            sb.append(String.format(&quot;Processed By: %s\n&quot;, bill.getProcessedBy()));</span>
+        }
+        
+<span class="nc" id="L124">        sb.append(&quot;-&quot;.repeat(60)).append(&quot;\n&quot;);</span>
+<span class="nc" id="L125">        sb.append(String.format(&quot;%-30s %8s %10s %10s\n&quot;, </span>
+            &quot;Item&quot;, &quot;Qty&quot;, &quot;Unit Price&quot;, &quot;Total&quot;));
+<span class="nc" id="L127">        sb.append(&quot;-&quot;.repeat(60)).append(&quot;\n&quot;);</span>
+        
+<span class="nc" id="L129">        bill.getBillItems().forEach(item -&gt; {</span>
+<span class="nc" id="L130">            sb.append(String.format(&quot;%-30s %8d %10.2f %10.2f\n&quot;,</span>
+<span class="nc" id="L131">                &quot;Item-&quot; + item.getItemId(),</span>
+<span class="nc" id="L132">                item.getQuantity(),</span>
+<span class="nc" id="L133">                item.getUnitPrice(),</span>
+<span class="nc" id="L134">                item.getTotalAmount()));</span>
+<span class="nc" id="L135">        });</span>
+        
+<span class="nc" id="L137">        sb.append(&quot;-&quot;.repeat(60)).append(&quot;\n&quot;);</span>
+<span class="nc" id="L138">        sb.append(String.format(&quot;%50s: %10.2f\n&quot;, &quot;Subtotal&quot;, bill.getSubtotal()));</span>
+<span class="nc" id="L139">        sb.append(String.format(&quot;%50s: %10.2f\n&quot;, &quot;Tax&quot;, bill.getTaxAmount()));</span>
+<span class="nc" id="L140">        sb.append(String.format(&quot;%50s: %10.2f\n&quot;, &quot;TOTAL&quot;, bill.getTotalAmount()));</span>
+<span class="nc" id="L141">        sb.append(&quot;=&quot;.repeat(60)).append(&quot;\n&quot;);</span>
+        
+<span class="nc" id="L143">        sb.append(&quot;\n          Thank you for shopping at SYOS!\n&quot;);</span>
+<span class="nc" id="L144">        sb.append(&quot;=&quot;.repeat(60)).append(&quot;\n&quot;);</span>
+        
+<span class="nc" id="L146">        return sb.toString();</span>
+    }
+    
+    /**
+     * Checks if a bill file exists.
+     * 
+     * @param billSerialNo the bill serial number
+     * @return true if file exists, false otherwise
+     */
+    public boolean billFileExists(int billSerialNo) {
+<span class="nc" id="L156">        File directory = new File(billStoragePath);</span>
+<span class="nc bnc" id="L157" title="All 4 branches missed.">        if (!directory.exists() || !directory.isDirectory()) {</span>
+<span class="nc" id="L158">            return false;</span>
+        }
+        
+<span class="nc" id="L161">        String prefix = String.format(&quot;BILL_%05d_&quot;, billSerialNo);</span>
+<span class="nc" id="L162">        File[] files = directory.listFiles((dir, name) -&gt; name.startsWith(prefix));</span>
+        
+<span class="nc bnc" id="L164" title="All 4 branches missed.">        return files != null &amp;&amp; files.length &gt; 0;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

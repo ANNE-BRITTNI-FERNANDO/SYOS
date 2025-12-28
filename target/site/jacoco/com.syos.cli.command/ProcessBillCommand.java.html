@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProcessBillCommand.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.cli.command</a> &gt; <span class="el_source">ProcessBillCommand.java</span></div><h1>ProcessBillCommand.java</h1><pre class="source lang-java linenums">package com.syos.cli.command;
+
+import com.syos.facade.SyosSystemFacade;
+import com.syos.model.*;
+import com.syos.model.enums.BillType;
+import com.syos.util.ApplicationLogger;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Scanner;
+
+/**
+ * Command for processing bills.
+ * Implements Command Pattern.
+ * Handles bill creation, item addition, and payment.
+ */
+public class ProcessBillCommand implements Command {
+    
+<span class="nc" id="L19">    private static final ApplicationLogger logger = ApplicationLogger.getInstance();</span>
+    private final SyosSystemFacade facade;
+    private final Scanner scanner;
+    
+<span class="nc" id="L23">    public ProcessBillCommand(SyosSystemFacade facade, Scanner scanner) {</span>
+<span class="nc" id="L24">        this.facade = facade;</span>
+<span class="nc" id="L25">        this.scanner = scanner;</span>
+<span class="nc" id="L26">    }</span>
+    
+    @Override
+    public void execute() {
+<span class="nc" id="L30">        System.out.println(&quot;\n&quot; + &quot;=&quot;.repeat(60));</span>
+<span class="nc" id="L31">        System.out.println(&quot;                    PROCESS BILL&quot;);</span>
+<span class="nc" id="L32">        System.out.println(&quot;=&quot;.repeat(60));</span>
+        
+        try {
+<span class="nc bnc" id="L35" title="All 2 branches missed.">            if (!facade.isLoggedIn()) {</span>
+<span class="nc" id="L36">                System.out.println(&quot;✗ You must be logged in to process bills.&quot;);</span>
+<span class="nc" id="L37">                return;</span>
+            }
+            
+            // Store purchase only - admin doesn't need online POS
+<span class="nc" id="L41">            BillType billType = BillType.STORE;</span>
+            
+            // Step 2: Create bill (no customer needed for walk-in store purchases)
+<span class="nc" id="L44">            Customer customer = null;</span>
+<span class="nc" id="L45">            Bill bill = facade.createBill(billType, customer);</span>
+<span class="nc" id="L46">            System.out.println(&quot;\n✓ Bill created: &quot; + bill.getSerialNo());</span>
+            
+            // Step 4: Add items
+<span class="nc" id="L49">            boolean addingItems = true;</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">            while (addingItems) {</span>
+<span class="nc" id="L51">                System.out.println(&quot;\n--- Add Item to Bill ---&quot;);</span>
+<span class="nc" id="L52">                System.out.print(&quot;Enter Item ID (or 0 to finish): &quot;);</span>
+<span class="nc" id="L53">                int itemId = Integer.parseInt(scanner.nextLine().trim());</span>
+                
+<span class="nc bnc" id="L55" title="All 2 branches missed.">                if (itemId == 0) {</span>
+<span class="nc" id="L56">                    addingItems = false;</span>
+<span class="nc" id="L57">                    continue;</span>
+                }
+                
+<span class="nc" id="L60">                System.out.print(&quot;Enter Quantity: &quot;);</span>
+<span class="nc" id="L61">                int quantity = Integer.parseInt(scanner.nextLine().trim());</span>
+                
+                // In real implementation, would fetch item from facade
+                // For demo purposes, this is simplified
+<span class="nc" id="L65">                System.out.println(&quot;✓ Item added to bill (simplified for demo)&quot;);</span>
+<span class="nc" id="L66">            }</span>
+            
+            // Step 5: Finalize bill
+<span class="nc" id="L69">            bill = facade.finalizeBill(bill.getBillId());</span>
+            
+            // Display bill summary
+<span class="nc" id="L72">            displayBillSummary(bill);</span>
+            
+            // Step 6: Payment
+<span class="nc" id="L75">            System.out.println(&quot;\n--- Payment ---&quot;);</span>
+<span class="nc" id="L76">            System.out.println(&quot;1. Cash&quot;);</span>
+<span class="nc" id="L77">            System.out.println(&quot;2. Card&quot;);</span>
+<span class="nc" id="L78">            System.out.print(&quot;Payment Method: &quot;);</span>
+<span class="nc" id="L79">            int paymentChoice = Integer.parseInt(scanner.nextLine().trim());</span>
+            
+<span class="nc" id="L81">            System.out.print(&quot;Amount Tendered: $&quot;);</span>
+<span class="nc" id="L82">            BigDecimal amountTendered = new BigDecimal(scanner.nextLine().trim());</span>
+            
+            Payment payment;
+<span class="nc bnc" id="L85" title="All 2 branches missed.">            if (paymentChoice == 1) {</span>
+<span class="nc" id="L86">                payment = facade.processCashPayment(bill.getBillId(), amountTendered);</span>
+<span class="nc" id="L87">                System.out.println(&quot;\n✓ Cash payment processed&quot;);</span>
+<span class="nc" id="L88">                System.out.println(&quot;Change: $&quot; + payment.getChangeAmount());</span>
+            } else {
+<span class="nc" id="L90">                payment = facade.processCardPayment(bill.getBillId(), amountTendered);</span>
+<span class="nc" id="L91">                System.out.println(&quot;\n✓ Card payment processed&quot;);</span>
+            }
+            
+<span class="nc" id="L94">            System.out.println(&quot;\n✓ Bill completed successfully!&quot;);</span>
+            
+<span class="nc" id="L96">        } catch (NumberFormatException e) {</span>
+<span class="nc" id="L97">            System.out.println(&quot;\n✗ Invalid input. Please enter valid numbers.&quot;);</span>
+<span class="nc" id="L98">        } catch (Exception e) {</span>
+<span class="nc" id="L99">            System.out.println(&quot;\n✗ Error processing bill: &quot; + e.getMessage());</span>
+<span class="nc" id="L100">            logger.error(&quot;Error processing bill&quot;, e);</span>
+<span class="nc" id="L101">        }</span>
+        
+<span class="nc" id="L103">        System.out.println(&quot;=&quot;.repeat(60));</span>
+<span class="nc" id="L104">    }</span>
+    
+    private void displayBillSummary(Bill bill) {
+<span class="nc" id="L107">        System.out.println(&quot;\n&quot; + &quot;-&quot;.repeat(60));</span>
+<span class="nc" id="L108">        System.out.println(&quot;                    BILL SUMMARY&quot;);</span>
+<span class="nc" id="L109">        System.out.println(&quot;-&quot;.repeat(60));</span>
+<span class="nc" id="L110">        System.out.println(&quot;Bill No:    &quot; + bill.getSerialNo());</span>
+<span class="nc" id="L111">        System.out.println(&quot;Date:       &quot; + bill.getBillDate());</span>
+<span class="nc" id="L112">        System.out.println(&quot;Type:       &quot; + bill.getBillType());</span>
+<span class="nc" id="L113">        System.out.println(&quot;-&quot;.repeat(60));</span>
+<span class="nc" id="L114">        System.out.println(&quot;Subtotal:   $&quot; + bill.getSubtotal());</span>
+<span class="nc" id="L115">        System.out.println(&quot;Tax:        $&quot; + bill.getTaxAmount());</span>
+<span class="nc" id="L116">        System.out.println(&quot;TOTAL:      $&quot; + bill.getTotalAmount());</span>
+<span class="nc" id="L117">        System.out.println(&quot;-&quot;.repeat(60));</span>
+<span class="nc" id="L118">    }</span>
+    
+    @Override
+    public String getName() {
+<span class="nc" id="L122">        return &quot;Process Bill&quot;;</span>
+    }
+    
+    @Override
+    public String getDescription() {
+<span class="nc" id="L127">        return &quot;Create and process a new bill&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

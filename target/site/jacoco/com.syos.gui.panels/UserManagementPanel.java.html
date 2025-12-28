@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserManagementPanel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SYOS Grocery Management System</a> &gt; <a href="index.source.html" class="el_package">com.syos.gui.panels</a> &gt; <span class="el_source">UserManagementPanel.java</span></div><h1>UserManagementPanel.java</h1><pre class="source lang-java linenums">package com.syos.gui.panels;
+
+import com.syos.client.ServerConnection;
+import com.syos.network.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * User Management Panel for admin.
+ * Allows creating and managing employees, customers, and admins.
+ */
+public class UserManagementPanel extends JPanel {
+    
+<span class="nc" id="L20">    private static final Logger logger = LoggerFactory.getLogger(&quot;SYOS_APPLICATION&quot;);</span>
+    
+    private ServerConnection serverConnection;
+    private String username;
+    
+    private JTable usersTable;
+    private DefaultTableModel usersTableModel;
+    private JComboBox&lt;String&gt; roleFilterComboBox;
+    private JButton addUserButton, refreshButton, deleteUserButton;
+    
+<span class="nc" id="L30">    public UserManagementPanel(ServerConnection serverConnection, String username) {</span>
+<span class="nc" id="L31">        this.serverConnection = serverConnection;</span>
+<span class="nc" id="L32">        this.username = username;</span>
+        
+<span class="nc" id="L34">        initializeUI();</span>
+<span class="nc" id="L35">        loadUsers();</span>
+<span class="nc" id="L36">    }</span>
+    
+    private void initializeUI() {
+<span class="nc" id="L39">        setLayout(new BorderLayout(10, 10));</span>
+<span class="nc" id="L40">        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));</span>
+        
+        // Top panel - filters and actions
+<span class="nc" id="L43">        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));</span>
+<span class="nc" id="L44">        topPanel.add(new JLabel(&quot;Filter by Role:&quot;));</span>
+        
+<span class="nc" id="L46">        roleFilterComboBox = new JComboBox&lt;&gt;(new String[]{&quot;All&quot;, &quot;ADMIN&quot;, &quot;CASHIER&quot;, &quot;CUSTOMER&quot;});</span>
+<span class="nc" id="L47">        roleFilterComboBox.addActionListener(e -&gt; loadUsers());</span>
+<span class="nc" id="L48">        topPanel.add(roleFilterComboBox);</span>
+        
+<span class="nc" id="L50">        refreshButton = new JButton(&quot;Refresh&quot;);</span>
+<span class="nc" id="L51">        refreshButton.addActionListener(e -&gt; loadUsers());</span>
+<span class="nc" id="L52">        topPanel.add(refreshButton);</span>
+        
+<span class="nc" id="L54">        addUserButton = new JButton(&quot;Add New User&quot;);</span>
+<span class="nc" id="L55">        addUserButton.setBackground(new Color(76, 175, 80));</span>
+<span class="nc" id="L56">        addUserButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L57">        addUserButton.addActionListener(e -&gt; showAddUserDialog());</span>
+<span class="nc" id="L58">        topPanel.add(addUserButton);</span>
+        
+<span class="nc" id="L60">        deleteUserButton = new JButton(&quot;Delete Selected&quot;);</span>
+<span class="nc" id="L61">        deleteUserButton.setBackground(new Color(244, 67, 54));</span>
+<span class="nc" id="L62">        deleteUserButton.setForeground(Color.WHITE);</span>
+<span class="nc" id="L63">        deleteUserButton.addActionListener(e -&gt; handleDeleteUser());</span>
+<span class="nc" id="L64">        topPanel.add(deleteUserButton);</span>
+        
+        // Center - users table
+<span class="nc" id="L67">        String[] columns = {&quot;User ID&quot;, &quot;Username&quot;, &quot;Role&quot;, &quot;Full Name&quot;, &quot;Email&quot;, &quot;Phone&quot;, &quot;Status&quot;};</span>
+<span class="nc" id="L68">        usersTableModel = new DefaultTableModel(columns, 0) {</span>
+            @Override
+            public boolean isCellEditable(int row, int column) {
+<span class="nc" id="L71">                return false;</span>
+            }
+        };
+<span class="nc" id="L74">        usersTable = new JTable(usersTableModel);</span>
+<span class="nc" id="L75">        usersTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);</span>
+<span class="nc" id="L76">        JScrollPane scrollPane = new JScrollPane(usersTable);</span>
+        
+        // Info panel
+<span class="nc" id="L79">        JPanel infoPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));</span>
+<span class="nc" id="L80">        JLabel infoLabel = new JLabel(&quot;Manage system users: Admins, Cashiers (Employees), and Customers&quot;);</span>
+<span class="nc" id="L81">        infoLabel.setFont(new Font(&quot;Arial&quot;, Font.ITALIC, 12));</span>
+<span class="nc" id="L82">        infoPanel.add(infoLabel);</span>
+        
+<span class="nc" id="L84">        add(topPanel, BorderLayout.NORTH);</span>
+<span class="nc" id="L85">        add(scrollPane, BorderLayout.CENTER);</span>
+<span class="nc" id="L86">        add(infoPanel, BorderLayout.SOUTH);</span>
+<span class="nc" id="L87">    }</span>
+    
+    private void loadUsers() {
+<span class="nc" id="L90">        String roleFilter = (String) roleFilterComboBox.getSelectedItem();</span>
+        
+<span class="nc" id="L92">        Request request = new Request(RequestType.USER_MANAGEMENT, &quot;listUsers&quot;);</span>
+<span class="nc" id="L93">        request.addParameter(&quot;activeOnly&quot;, true); // Only show active (non-deleted) users</span>
+<span class="nc bnc" id="L94" title="All 2 branches missed.">        if (!&quot;All&quot;.equals(roleFilter)) {</span>
+<span class="nc" id="L95">            request.addParameter(&quot;roleFilter&quot;, roleFilter);</span>
+        }
+        
+<span class="nc" id="L98">        Response response = serverConnection.sendRequest(request);</span>
+        
+<span class="nc bnc" id="L100" title="All 2 branches missed.">        if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L101">            usersTableModel.setRowCount(0);</span>
+            
+            @SuppressWarnings(&quot;unchecked&quot;)
+<span class="nc" id="L104">            List&lt;com.syos.model.User&gt; users = (List&lt;com.syos.model.User&gt;) response.getData(&quot;users&quot;);</span>
+            
+<span class="nc bnc" id="L106" title="All 2 branches missed.">            if (users != null) {</span>
+<span class="nc bnc" id="L107" title="All 2 branches missed.">                for (com.syos.model.User user : users) {</span>
+                    // Map role ID to role name
+<span class="nc bnc" id="L109" title="All 4 branches missed.">                    String roleName = switch (user.getRoleId()) {</span>
+<span class="nc" id="L110">                        case 1 -&gt; &quot;ADMIN&quot;;</span>
+<span class="nc" id="L111">                        case 2 -&gt; &quot;CASHIER&quot;;</span>
+<span class="nc" id="L112">                        case 3 -&gt; &quot;CUSTOMER&quot;;</span>
+<span class="nc" id="L113">                        default -&gt; &quot;UNKNOWN&quot;;</span>
+<span class="nc" id="L114">                    };</span>
+                    
+<span class="nc" id="L116">                    usersTableModel.addRow(new Object[]{</span>
+<span class="nc" id="L117">                            user.getUserId(),</span>
+<span class="nc" id="L118">                            user.getUsername(),</span>
+                            roleName,
+<span class="nc" id="L120">                            user.getFullName(),</span>
+<span class="nc" id="L121">                            user.getEmail(),</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">                            user.getPhoneNumber() != null ? user.getPhoneNumber() : &quot;&quot;,</span>
+<span class="nc bnc" id="L123" title="All 2 branches missed.">                            user.isActive() ? &quot;Active&quot; : &quot;Inactive&quot;</span>
+                    });
+<span class="nc" id="L125">                }</span>
+            }
+<span class="nc" id="L127">        } else {</span>
+<span class="nc" id="L128">            JOptionPane.showMessageDialog(this, &quot;Failed to load users: &quot; + response.getMessage(),</span>
+                    &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);
+        }
+<span class="nc" id="L131">    }</span>
+    
+    private void showAddUserDialog() {
+<span class="nc" id="L134">        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), &quot;Add New User&quot;, true);</span>
+<span class="nc" id="L135">        dialog.setSize(500, 500);</span>
+<span class="nc" id="L136">        dialog.setLocationRelativeTo(this);</span>
+        
+<span class="nc" id="L138">        JPanel panel = new JPanel(new GridBagLayout());</span>
+<span class="nc" id="L139">        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));</span>
+<span class="nc" id="L140">        GridBagConstraints gbc = new GridBagConstraints();</span>
+<span class="nc" id="L141">        gbc.fill = GridBagConstraints.HORIZONTAL;</span>
+<span class="nc" id="L142">        gbc.insets = new Insets(5, 5, 5, 5);</span>
+        
+<span class="nc" id="L144">        int row = 0;</span>
+        
+        // Role selection
+<span class="nc" id="L147">        gbc.gridx = 0;</span>
+<span class="nc" id="L148">        gbc.gridy = row;</span>
+<span class="nc" id="L149">        panel.add(new JLabel(&quot;User Role:&quot;), gbc);</span>
+        
+<span class="nc" id="L151">        gbc.gridx = 1;</span>
+<span class="nc" id="L152">        JComboBox&lt;String&gt; roleComboBox = new JComboBox&lt;&gt;(new String[]{&quot;ADMIN&quot;, &quot;CASHIER&quot;, &quot;CUSTOMER&quot;});</span>
+<span class="nc" id="L153">        panel.add(roleComboBox, gbc);</span>
+        
+        // Username
+<span class="nc" id="L156">        row++;</span>
+<span class="nc" id="L157">        gbc.gridx = 0;</span>
+<span class="nc" id="L158">        gbc.gridy = row;</span>
+<span class="nc" id="L159">        panel.add(new JLabel(&quot;Username:&quot;), gbc);</span>
+        
+<span class="nc" id="L161">        gbc.gridx = 1;</span>
+<span class="nc" id="L162">        JTextField usernameField = new JTextField(20);</span>
+<span class="nc" id="L163">        panel.add(usernameField, gbc);</span>
+        
+        // Password
+<span class="nc" id="L166">        row++;</span>
+<span class="nc" id="L167">        gbc.gridx = 0;</span>
+<span class="nc" id="L168">        gbc.gridy = row;</span>
+<span class="nc" id="L169">        panel.add(new JLabel(&quot;Password:&quot;), gbc);</span>
+        
+<span class="nc" id="L171">        gbc.gridx = 1;</span>
+<span class="nc" id="L172">        JPasswordField passwordField = new JPasswordField(20);</span>
+<span class="nc" id="L173">        panel.add(passwordField, gbc);</span>
+        
+        // Full Name
+<span class="nc" id="L176">        row++;</span>
+<span class="nc" id="L177">        gbc.gridx = 0;</span>
+<span class="nc" id="L178">        gbc.gridy = row;</span>
+<span class="nc" id="L179">        panel.add(new JLabel(&quot;Full Name:&quot;), gbc);</span>
+        
+<span class="nc" id="L181">        gbc.gridx = 1;</span>
+<span class="nc" id="L182">        JTextField nameField = new JTextField(20);</span>
+<span class="nc" id="L183">        panel.add(nameField, gbc);</span>
+        
+        // Email
+<span class="nc" id="L186">        row++;</span>
+<span class="nc" id="L187">        gbc.gridx = 0;</span>
+<span class="nc" id="L188">        gbc.gridy = row;</span>
+<span class="nc" id="L189">        panel.add(new JLabel(&quot;Email:&quot;), gbc);</span>
+        
+<span class="nc" id="L191">        gbc.gridx = 1;</span>
+<span class="nc" id="L192">        JTextField emailField = new JTextField(20);</span>
+<span class="nc" id="L193">        panel.add(emailField, gbc);</span>
+        
+        // Phone (optional for store customers)
+<span class="nc" id="L196">        row++;</span>
+<span class="nc" id="L197">        gbc.gridx = 0;</span>
+<span class="nc" id="L198">        gbc.gridy = row;</span>
+<span class="nc" id="L199">        panel.add(new JLabel(&quot;Phone (optional):&quot;), gbc);</span>
+        
+<span class="nc" id="L201">        gbc.gridx = 1;</span>
+<span class="nc" id="L202">        JTextField phoneField = new JTextField(20);</span>
+<span class="nc" id="L203">        panel.add(phoneField, gbc);</span>
+        
+        // Buttons
+<span class="nc" id="L206">        row++;</span>
+<span class="nc" id="L207">        gbc.gridx = 0;</span>
+<span class="nc" id="L208">        gbc.gridy = row;</span>
+<span class="nc" id="L209">        gbc.gridwidth = 2;</span>
+        
+<span class="nc" id="L211">        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));</span>
+        
+<span class="nc" id="L213">        JButton saveButton = new JButton(&quot;Save&quot;);</span>
+<span class="nc" id="L214">        saveButton.addActionListener(e -&gt; {</span>
+<span class="nc" id="L215">            String role = (String) roleComboBox.getSelectedItem();</span>
+<span class="nc" id="L216">            String uname = usernameField.getText().trim();</span>
+<span class="nc" id="L217">            String password = new String(passwordField.getPassword());</span>
+<span class="nc" id="L218">            String name = nameField.getText().trim();</span>
+<span class="nc" id="L219">            String email = emailField.getText().trim();</span>
+<span class="nc" id="L220">            String phone = phoneField.getText().trim();</span>
+            
+<span class="nc bnc" id="L222" title="All 8 branches missed.">            if (uname.isEmpty() || password.isEmpty() || name.isEmpty() || email.isEmpty()) {</span>
+<span class="nc" id="L223">                JOptionPane.showMessageDialog(dialog, &quot;Please fill all required fields&quot;, &quot;Validation Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+<span class="nc" id="L224">                return;</span>
+            }
+            
+<span class="nc" id="L227">            Request request = new Request(RequestType.USER_MANAGEMENT, &quot;createUser&quot;);</span>
+<span class="nc" id="L228">            request.addParameter(&quot;username&quot;, uname);</span>
+<span class="nc" id="L229">            request.addParameter(&quot;password&quot;, password);</span>
+<span class="nc" id="L230">            request.addParameter(&quot;role&quot;, role);</span>
+<span class="nc" id="L231">            request.addParameter(&quot;name&quot;, name);</span>
+<span class="nc" id="L232">            request.addParameter(&quot;email&quot;, email);</span>
+<span class="nc bnc" id="L233" title="All 2 branches missed.">            request.addParameter(&quot;phone&quot;, phone.isEmpty() ? null : phone);</span>
+            
+<span class="nc" id="L235">            Response response = serverConnection.sendRequest(request);</span>
+            
+<span class="nc bnc" id="L237" title="All 2 branches missed.">            if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L238">                JOptionPane.showMessageDialog(dialog, &quot;User created successfully!&quot;, &quot;Success&quot;, JOptionPane.INFORMATION_MESSAGE);</span>
+<span class="nc" id="L239">                dialog.dispose();</span>
+<span class="nc" id="L240">                loadUsers();</span>
+            } else {
+<span class="nc" id="L242">                JOptionPane.showMessageDialog(dialog, &quot;Failed to create user: &quot; + response.getMessage(), &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+            }
+<span class="nc" id="L244">        });</span>
+        
+<span class="nc" id="L246">        JButton cancelButton = new JButton(&quot;Cancel&quot;);</span>
+<span class="nc" id="L247">        cancelButton.addActionListener(e -&gt; dialog.dispose());</span>
+        
+<span class="nc" id="L249">        buttonPanel.add(saveButton);</span>
+<span class="nc" id="L250">        buttonPanel.add(cancelButton);</span>
+<span class="nc" id="L251">        panel.add(buttonPanel, gbc);</span>
+        
+<span class="nc" id="L253">        dialog.add(panel);</span>
+<span class="nc" id="L254">        dialog.setVisible(true);</span>
+<span class="nc" id="L255">    }</span>
+    
+    private void handleDeleteUser() {
+<span class="nc" id="L258">        int selectedRow = usersTable.getSelectedRow();</span>
+<span class="nc bnc" id="L259" title="All 2 branches missed.">        if (selectedRow == -1) {</span>
+<span class="nc" id="L260">            JOptionPane.showMessageDialog(this, &quot;Please select a user to delete&quot;, &quot;Info&quot;, JOptionPane.INFORMATION_MESSAGE);</span>
+<span class="nc" id="L261">            return;</span>
+        }
+        
+<span class="nc" id="L264">        Integer userId = (Integer) usersTableModel.getValueAt(selectedRow, 0);</span>
+<span class="nc" id="L265">        String username = (String) usersTableModel.getValueAt(selectedRow, 1);</span>
+        
+<span class="nc" id="L267">        int confirm = JOptionPane.showConfirmDialog(this,</span>
+                &quot;Are you sure you want to delete user: &quot; + username + &quot;?&quot;,
+                &quot;Confirm Delete&quot;,
+                JOptionPane.YES_NO_OPTION);
+        
+<span class="nc bnc" id="L272" title="All 2 branches missed.">        if (confirm == JOptionPane.YES_OPTION) {</span>
+<span class="nc" id="L273">            Request request = new Request(RequestType.USER_MANAGEMENT, &quot;deleteUser&quot;);</span>
+<span class="nc" id="L274">            request.addParameter(&quot;userId&quot;, userId);</span>
+            
+<span class="nc" id="L276">            Response response = serverConnection.sendRequest(request);</span>
+            
+<span class="nc bnc" id="L278" title="All 2 branches missed.">            if (response.getStatus() == ResponseStatus.SUCCESS) {</span>
+<span class="nc" id="L279">                JOptionPane.showMessageDialog(this, &quot;User deleted successfully&quot;, &quot;Success&quot;, JOptionPane.INFORMATION_MESSAGE);</span>
+<span class="nc" id="L280">                loadUsers();</span>
+            } else {
+<span class="nc" id="L282">                JOptionPane.showMessageDialog(this, &quot;Failed to delete user: &quot; + response.getMessage(), &quot;Error&quot;, JOptionPane.ERROR_MESSAGE);</span>
+            }
+        }
+<span class="nc" id="L285">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>
